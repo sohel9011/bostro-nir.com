@@ -4,9 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>বস্ত্রনীড় | Bostronir — প্রিমিয়াম কালেকশন</title>
-    <meta name="description" content="বস্ত্রনীড় — আধুনিক বাংলাদেশি প্রিমিয়াম ফ্যাশন ও অ্যাপারেল ই-কমার্স স্টোর। ট্রাউজার, ত্রি-কোয়ার্টার, টু-কোয়ার্টার, টু-ইন-ওয়ান, জার্সি ও সুইফ শার্ট।" />
+    <meta
+      name="description"
+      content="বস্ত্রনীড় — আধুনিক বাংলাদেশি প্রিমিয়াম ফ্যাশন ও অ্যাপারেল ই-কমার্স স্টোর। ট্রাউজার, ত্রি-কোয়ার্টার, টু-কোয়ার্টার, টু-ইন-ওয়ান, জার্সি ও সুইফ শার্ট।"
+    />
     <meta property="og:title" content="বস্ত্রনীড় | Bostronir — প্রিমিয়াম কালেকশন" />
-    <meta property="og:description" content="বস্ত্রনীড় — প্রিমিয়াম ট্রাউজার, জার্সি, সুইফ শার্ট ও আধুনিক বাংলাদেশি অ্যাপারেল।" />
+    <meta
+      property="og:description"
+      content="বস্ত্রনীড় — প্রিমিয়াম ট্রাউজার, জার্সি, সুইফ শার্ট ও আধুনিক বাংলাদেশি অ্যাপারেল।"
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,9 +21,3942 @@
       href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Bengali:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      :root {
+        --primary: #111827;
+        --accent: #b91c1c;
+        --bg: #fafafa;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --muted: #64748b;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--primary);
+        font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.5;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font-family: inherit;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .font-brand-display {
+        font-family: 'Galada', 'Noto Serif Bengali', 'Hind Siliguri', serif;
+        font-weight: 400;
+        letter-spacing: 0.01em;
+      }
+
+      .font-mono-nums {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .container {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+
+      @media (min-width: 640px) {
+        .container {
+          padding: 0 24px;
+        }
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Header & Announcement */
+      .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+      }
+
+      .announcement-bar {
+        background: var(--primary);
+        color: #fff;
+        font-size: 12px;
+        padding: 6px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .announcement-bar p {
+        margin: 0;
+        text-align: center;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .icon-btn-plain {
+        background: transparent;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        padding: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+      }
+
+      .site-header {
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header-inner {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .brand-logo-img {
+        height: 36px;
+        width: 36px;
+        border-radius: 8px;
+        object-fit: contain;
+      }
+
+      .brand-wordmark {
+        font-size: 28px;
+        line-height: 1;
+        padding-top: 4px;
+        color: var(--primary);
+      }
+
+      .desktop-nav {
+        display: none;
+        align-items: center;
+        gap: 24px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+      }
+
+      @media (min-width: 1024px) {
+        .desktop-nav {
+          display: flex;
+        }
+        .mobile-only {
+          display: none !important;
+        }
+      }
+
+      .nav-link {
+        background: none;
+        border: none;
+        color: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 4px 0;
+      }
+
+      .nav-link:hover {
+        color: var(--primary);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .lang-btn {
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: #334155;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .header-icon-btn {
+        padding: 8px;
+        border: none;
+        background: transparent;
+        color: #334155;
+        border-radius: 8px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .header-icon-btn:hover {
+        background: #f1f5f9;
+        color: var(--primary);
+      }
+
+      .bag-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .search-bar-wrap {
+        border-top: 1px solid #f1f5f9;
+        background: #fff;
+        padding: 10px 16px;
+      }
+
+      .search-bar-inner {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .search-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        font-size: 14px;
+        color: var(--primary);
+      }
+
+      /* Hero Slider */
+      .hero-section {
+        background: #111827;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .hero-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+      }
+
+      @media (min-width: 640px) {
+        .hero-frame {
+          aspect-ratio: 16 / 7;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .hero-frame {
+          aspect-ratio: 16 / 6;
+        }
+      }
+
+      .hero-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.15));
+      }
+
+      .hero-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+      }
+
+      @media (min-width: 640px) {
+        .hero-content {
+          align-items: center;
+        }
+      }
+
+      .hero-text-box {
+        padding: 0 24px 28px;
+        max-width: 660px;
+      }
+
+      @media (min-width: 640px) {
+        .hero-text-box {
+          padding: 0 48px;
+        }
+      }
+
+      .hero-tagline {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.82);
+        margin: 0 0 8px;
+      }
+
+      .hero-title {
+        font-size: clamp(1.5rem, 4vw, 3rem);
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.18;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+
+      .hero-subtitle {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.88);
+        margin: 0 0 20px;
+        max-width: 540px;
+      }
+
+      .btn-primary-accent {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-dark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 14px;
+        background: #fff;
+        color: var(--primary);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .hero-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      @media (min-width: 640px) {
+        .hero-arrow {
+          display: flex;
+        }
+      }
+
+      .hero-dots {
+        position: absolute;
+        bottom: 12px;
+        right: 24px;
+        display: flex;
+        gap: 6px;
+      }
+
+      .hero-dot {
+        height: 6px;
+        border-radius: 9999px;
+        border: none;
+        cursor: pointer;
+        transition: width 0.2s;
+      }
+
+      /* Sections & Grids */
+      .section-block {
+        padding: 36px 0;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .section-title {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--primary);
+      }
+
+      .section-sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 4px 0 0;
+      }
+
+      .cat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      @media (min-width: 640px) {
+        .cat-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .cat-grid {
+          grid-template-columns: repeat(6, 1fr);
+        }
+      }
+
+      .cat-card {
+        text-align: left;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        padding: 0;
+        cursor: pointer;
+        transition: border-color 0.2s, transform 0.2s;
+      }
+
+      .cat-card.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+
+      .cat-img-box {
+        aspect-ratio: 4 / 3;
+        background: #f4f4f5;
+        overflow: hidden;
+      }
+
+      .cat-img-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .cat-meta {
+        padding: 10px 12px;
+      }
+
+      .cat-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--primary);
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .cat-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 0 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .prod-grid {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        gap: 20px;
+      }
+
+      @media (min-width: 640px) {
+        .prod-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .prod-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      .prod-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.2s;
+      }
+
+      .prod-card:hover {
+        transform: translateY(-2px);
+      }
+
+      .prod-img-wrap {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        background: #f4f4f5;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .prod-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .prod-float-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .round-mini-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.92);
+        color: #334155;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .round-mini-btn.active-red {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .round-mini-btn.active-dark {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .prod-body {
+        padding: 14px;
+      }
+
+      .prod-meta-line {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+
+      .prod-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--primary);
+        margin: 0;
+        cursor: pointer;
+        line-height: 1.35;
+      }
+
+      .prod-footer {
+        padding: 0 14px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .price-now {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .price-old {
+        font-size: 12px;
+        color: #94a3b8;
+        text-decoration: line-through;
+        margin-left: 6px;
+      }
+
+      .empty-box {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 48px 24px;
+        text-align: center;
+        max-width: 640px;
+        margin: 0 auto;
+      }
+
+      /* Modals & Drawers */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(0, 0, 0, 0.58);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        overflow-y: auto;
+      }
+
+      .modal-card {
+        background: #fff;
+        width: 100%;
+        max-width: 960px;
+        max-height: 92vh;
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+      }
+
+      .modal-head {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .modal-body {
+        padding: 20px;
+        overflow-y: auto;
+      }
+
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+      }
+
+      .drawer-right {
+        justify-content: flex-end;
+      }
+
+      .drawer-panel {
+        width: 100%;
+        max-width: 400px;
+        background: #fff;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      }
+
+      .drawer-left-panel {
+        width: 300px;
+        max-width: 85vw;
+        background: #fff;
+        height: 100%;
+        padding: 20px;
+        overflow-y: auto;
+      }
+
+      /* Forms */
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 4px;
+      }
+
+      .input {
+        width: 100%;
+        padding: 9px 12px;
+        font-size: 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--primary);
+        outline: none;
+      }
+
+      .input:focus {
+        border-color: var(--primary);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      @media (min-width: 768px) {
+        .grid-2 {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 640px) {
+        .grid-3 {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      @media (min-width: 1024px) {
+        .grid-4 {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      /* Footer & Official Brand Buttons */
+      .site-footer {
+        background: #111827;
+        color: #cbd5e1;
+        border-top: 1px solid #1e293b;
+        margin-top: 56px;
+      }
+
+      .footer-grid {
+        padding: 44px 16px;
+        max-width: 1280px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      @media (min-width: 768px) {
+        .footer-grid {
+          grid-template-columns: repeat(2, 1fr);
+          padding: 48px 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .footer-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      .footer-logo-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: none;
+        border: none;
+        padding: 0;
+        margin-bottom: 12px;
+        text-align: left;
+        cursor: default;
+        user-select: none;
+      }
+
+      .footer-logo-white {
+        height: 44px;
+        width: 44px;
+        border-radius: 10px;
+        object-fit: contain;
+        background: #ffffff;
+        padding: 4px;
+        flex-shrink: 0;
+      }
+
+      .social-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .brand-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+      }
+
+      .btn-whatsapp {
+        background: #25d366;
+      }
+      .btn-facebook {
+        background: #1877f2;
+      }
+      .btn-youtube {
+        background: #ff0000;
+      }
+      .btn-tiktok {
+        background: #010101;
+        border: 1px solid rgba(254, 44, 85, 0.85);
+      }
+
+      .pay-copy-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: none;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+
+      .btn-bkash {
+        background: #e2136e;
+      }
+      .btn-nagad {
+        background: #f6921e;
+      }
+      .btn-rocket {
+        background: #8c3494;
+      }
+
+      /* Floating Action Dock */
+      .floating-dock {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        z-index: 45;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .float-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        border: none;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+        cursor: pointer;
+      }
+
+      /* Admin Dashboard Layout */
+      .admin-shell {
+        min-height: 100vh;
+        display: flex;
+        background: #f8fafc;
+      }
+
+      .admin-sidebar {
+        width: 256px;
+        background: #111827;
+        color: #cbd5e1;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 55;
+        transform: translateX(-100%);
+        transition: transform 0.2s;
+      }
+
+      .admin-sidebar.open {
+        transform: translateX(0);
+      }
+
+      @media (min-width: 1024px) {
+        .admin-sidebar {
+          position: sticky;
+          height: 100vh;
+          transform: translateX(0);
+        }
+      }
+
+      .admin-tab-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border: none;
+        background: transparent;
+        color: #cbd5e1;
+        font-size: 12.5px;
+        font-weight: 500;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .admin-tab-btn.active {
+        background: #b91c1c;
+        color: #fff;
+      }
+
+      .admin-tab-btn:hover:not(.active) {
+        background: #1e293b;
+        color: #fff;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+
+      .pill-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: #334155;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .pill-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .pill-btn.active-red {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: left;
+        font-size: 13px;
+      }
+
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        background: #f8fafc;
+      }
+
+      .alert-err {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 12.5px;
+      }
+
+      .alert-ok {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 12.5px;
+      }
+
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background: #fff !important;
+        }
+      }
+    </style>
   </head>
-  <body class="bg-[#FAFAFA] text-[#111827] antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div id="app"></div>
+
+    <script type="module">
+      import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+      import {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signInWithRedirect,
+        getRedirectResult,
+        onAuthStateChanged,
+        signOut,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+        getDocFromServer,
+        getDocs,
+        setDoc,
+        deleteDoc,
+        collection,
+        query,
+        where,
+        limit,
+        serverTimestamp,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+      // --- Safe Escaping & URL Sanitizers ---
+      function esc(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeUrl(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        if (s.startsWith('/') || s.startsWith('data:image/')) return s;
+        try {
+          const u = new URL(s);
+          if (u.protocol === 'https:' || u.protocol === 'http:') return s;
+        } catch {
+          return '';
+        }
+        return '';
+      }
+
+      function extractYouTubeEmbed(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        try {
+          const u = new URL(s);
+          const h = u.hostname.toLowerCase();
+          let vid = '';
+          if (h.includes('youtu.be')) vid = u.pathname.replace('/', '').split('/')[0];
+          else if (h.includes('youtube.com')) {
+            if (u.pathname.startsWith('/embed/')) vid = u.pathname.split('/embed/')[1]?.split('/')[0] || '';
+            else if (u.pathname.startsWith('/shorts/')) vid = u.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+            else vid = u.searchParams.get('v') || '';
+          }
+          if (!vid || !/^[a-zA-Z0-9_-]{6,20}$/.test(vid)) return '';
+          return `https://www.youtube.com/embed/${vid}`;
+        } catch {
+          return '';
+        }
+      }
+
+      async function compressImage(file, maxW = 800, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Read failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image'));
+            img.onload = () => {
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const w = Math.round(img.width * scale);
+              const h = Math.round(img.height * scale);
+              const c = document.createElement('canvas');
+              c.width = w;
+              c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const webp = c.toDataURL('image/webp', quality);
+              resolve(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', quality));
+            };
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // --- 64 Bangladesh Districts ---
+      const DISTRICTS = [
+        { en: 'Dhaka', bn: 'ঢাকা', dhaka: true },
+        { en: 'Bagerhat', bn: 'বাগেরহাট', dhaka: false },
+        { en: 'Bandarban', bn: 'বান্দরবান', dhaka: false },
+        { en: 'Barguna', bn: 'বরগুনা', dhaka: false },
+        { en: 'Barishal', bn: 'বরিশাল', dhaka: false },
+        { en: 'Bhola', bn: 'ভোলা', dhaka: false },
+        { en: 'Bogura', bn: 'বগুড়া', dhaka: false },
+        { en: 'Brahmanbaria', bn: 'ব্রাহ্মণবাড়িয়া', dhaka: false },
+        { en: 'Chandpur', bn: 'চাঁদপুর', dhaka: false },
+        { en: 'Chapainawabganj', bn: 'চাঁপাইনবাবগঞ্জ', dhaka: false },
+        { en: 'Chattogram', bn: 'চট্টগ্রাম', dhaka: false },
+        { en: 'Chuadanga', bn: 'চুয়াডাঙ্গা', dhaka: false },
+        { en: "Cox's Bazar", bn: 'কক্সবাজার', dhaka: false },
+        { en: 'Cumilla', bn: 'কুমিল্লা', dhaka: false },
+        { en: 'Dinajpur', bn: 'দিনাজপুর', dhaka: false },
+        { en: 'Faridpur', bn: 'ফরিদপুর', dhaka: false },
+        { en: 'Feni', bn: 'ফেনী', dhaka: false },
+        { en: 'Gaibandha', bn: 'গাইবান্ধা', dhaka: false },
+        { en: 'Gazipur', bn: 'গাজীপুর', dhaka: false },
+        { en: 'Gopalganj', bn: 'গোপালগঞ্জ', dhaka: false },
+        { en: 'Habiganj', bn: 'হবিগঞ্জ', dhaka: false },
+        { en: 'Jamalpur', bn: 'জামালপুর', dhaka: false },
+        { en: 'Jashore', bn: 'যশোর', dhaka: false },
+        { en: 'Jhalokati', bn: 'ঝালকাঠি', dhaka: false },
+        { en: 'Jhenaidah', bn: 'ঝিনাইদহ', dhaka: false },
+        { en: 'Joypurhat', bn: 'জয়পুরহাট', dhaka: false },
+        { en: 'Khagrachhari', bn: 'খাগড়াছড়ি', dhaka: false },
+        { en: 'Khulna', bn: 'খুলনা', dhaka: false },
+        { en: 'Kishoreganj', bn: 'কিশোরগঞ্জ', dhaka: false },
+        { en: 'Kurigram', bn: 'কুড়িগ্রাম', dhaka: false },
+        { en: 'Kushtia', bn: 'কুষ্টিয়া', dhaka: false },
+        { en: 'Lakshmipur', bn: 'লক্ষ্মীপুর', dhaka: false },
+        { en: 'Lalmonirhat', bn: 'লালমনিরহাট', dhaka: false },
+        { en: 'Madaripur', bn: 'মাদারীপুর', dhaka: false },
+        { en: 'Magura', bn: 'মাগুরা', dhaka: false },
+        { en: 'Manikganj', bn: 'মানিকগঞ্জ', dhaka: false },
+        { en: 'Meherpur', bn: 'মেহেরপুর', dhaka: false },
+        { en: 'Moulvibazar', bn: 'মৌলভীবাজার', dhaka: false },
+        { en: 'Munshiganj', bn: 'মুন্সীগঞ্জ', dhaka: false },
+        { en: 'Mymensingh', bn: 'ময়মনসিংহ', dhaka: false },
+        { en: 'Naogaon', bn: 'নওগাঁ', dhaka: false },
+        { en: 'Narail', bn: 'নড়াইল', dhaka: false },
+        { en: 'Narayanganj', bn: 'নারায়ণগঞ্জ', dhaka: false },
+        { en: 'Narsingdi', bn: 'নরসিংদী', dhaka: false },
+        { en: 'Natore', bn: 'নাটোর', dhaka: false },
+        { en: 'Netrokona', bn: 'নেত্রকোনা', dhaka: false },
+        { en: 'Nilphamari', bn: 'নীলফামারী', dhaka: false },
+        { en: 'Noakhali', bn: 'নোয়াখালী', dhaka: false },
+        { en: 'Pabna', bn: 'পাবনা', dhaka: false },
+        { en: 'Panchagarh', bn: 'পঞ্চগড়', dhaka: false },
+        { en: 'Patuakhali', bn: 'পটুয়াখালী', dhaka: false },
+        { en: 'Pirojpur', bn: 'পিরোজপুর', dhaka: false },
+        { en: 'Rajbari', bn: 'রাজবাড়ী', dhaka: false },
+        { en: 'Rajshahi', bn: 'রাজশাহী', dhaka: false },
+        { en: 'Rangamati', bn: 'রাঙ্গামাটি', dhaka: false },
+        { en: 'Rangpur', bn: 'রংপুর', dhaka: false },
+        { en: 'Satkhira', bn: 'সাতক্ষীরা', dhaka: false },
+        { en: 'Shariatpur', bn: 'শরীয়তপুর', dhaka: false },
+        { en: 'Sherpur', bn: 'শেরপুর', dhaka: false },
+        { en: 'Sirajganj', bn: 'সিরাজগঞ্জ', dhaka: false },
+        { en: 'Sunamganj', bn: 'সুনামগঞ্জ', dhaka: false },
+        { en: 'Sylhet', bn: 'সিলেট', dhaka: false },
+        { en: 'Tangail', bn: 'টাঙ্গাইল', dhaka: false },
+        { en: 'Thakurgaon', bn: 'ঠাকুরগাঁও', dhaka: false },
+      ];
+
+      const SECTION_LABELS = {
+        new_arrivals: { bn: 'নতুন কালেকশন', en: 'New Arrivals' },
+        best_sellers: { bn: 'বেস্ট সেলার', en: 'Best Sellers' },
+        special: { bn: 'স্পেশাল কালেকশন', en: 'Special Collection' },
+        featured: { bn: 'ফিচার্ড আইটেম', en: 'Featured Items' },
+        trending: { bn: 'ট্রেন্ডিং', en: 'Trending Now' },
+        discount_deals: { bn: 'ডিসকাউন্ট ডিলস', en: 'Discount Deals' },
+        you_may_like: { bn: 'আপনার পছন্দ হতে পারে', en: 'You May Like' },
+      };
+
+      const ADMIN_TABS = [
+        { id: 'overview', label: 'Overview' },
+        { id: 'products', label: 'Products' },
+        { id: 'add_product', label: 'Add/Edit Product' },
+        { id: 'categories', label: 'Categories' },
+        { id: 'orders', label: 'Orders' },
+        { id: 'customers', label: 'Customers' },
+        { id: 'inventory', label: 'Inventory' },
+        { id: 'coupons', label: 'Coupons' },
+        { id: 'reviews', label: 'Reviews' },
+        { id: 'banners', label: 'Banners' },
+        { id: 'branding', label: 'Logo & Branding' },
+        { id: 'website', label: 'Website Settings' },
+        { id: 'shipping', label: 'Shipping & Steadfast' },
+        { id: 'payments', label: 'Payment Settings' },
+        { id: 'social', label: 'Social Media' },
+        { id: 'newsletter', label: 'Newsletter' },
+        { id: 'reports', label: 'Reports & CSV' },
+        { id: 'security', label: 'Security & Backup' },
+      ];
+
+      const DEFAULT_SETTINGS = {
+        brandNameBn: 'বস্ত্রনীড়',
+        brandNameEn: 'Bostronir',
+        taglineBn: 'প্রিমিয়াম কালেকশন',
+        taglineEn: 'Premium Apparel',
+        announcementBn: '৪০০০৳+ অর্ডারে সারাদেশে ফ্রি ডেলিভারি · ঢাকা ৭০৳ · ঢাকার বাইরে ১৩০৳',
+        announcementEn: 'Free nationwide delivery on orders 4000৳+ · Dhaka 70৳ · Outside Dhaka 130৳',
+        defaultLang: 'bn',
+        primaryColor: '#111827',
+        accentColor: '#B91C1C',
+        logoDataUrl: 'https://i.imgur.com/s1kgEjy.png',
+        whatsappNumber: '01604703820',
+        facebookUrl: 'https://www.facebook.com/share/19BQVv6zUL/',
+        youtubeUrl: 'https://www.youtube.com',
+        tiktokUrl: 'https://www.tiktok.com',
+        instagramUrl: 'https://www.instagram.com',
+        bkashNumber: '01789637029',
+        bkashType: 'Personal',
+        nagadNumber: '01604703820',
+        nagadType: 'Personal',
+        rocketNumber: '01604703820',
+        rocketType: 'Personal',
+        bankEnabled: true,
+        bankName: '',
+        bankAccountName: '',
+        bankAccountNumber: '',
+        bankBranch: '',
+        bankRouting: '',
+        deliveryDhaka: 70,
+        deliveryOutside: 130,
+        freeDeliveryThreshold: 4000,
+        steadfastRelayUrl: '',
+        steadfastEnabled: true,
+        highTrafficMode: true,
+      };
+
+      const DEFAULT_CATEGORIES = [
+        { id: 'cat-trouser', nameBn: 'ট্রাউজার', nameEn: 'Trousers', slug: 'trouser', image: '/src/assets/images/cat_trouser_showcase_1797078394450.jpg', sortOrder: 1, active: true },
+        { id: 'cat-three-quarter', nameBn: 'ত্রি-কোয়ার্টার', nameEn: 'Three-Quarter', slug: 'three-quarter', image: '/src/assets/images/cat_quarter_shorts_1797078394711.jpg', sortOrder: 2, active: true },
+        { id: 'cat-two-quarter', nameBn: 'টু-কোয়ার্টার', nameEn: 'Two-Quarter', slug: 'two-quarter', image: '/src/assets/images/cat_quarter_shorts_1797078394711.jpg', sortOrder: 3, active: true },
+        { id: 'cat-two-in-one', nameBn: 'টু-ইন-ওয়ান', nameEn: 'Two-in-One', slug: 'two-in-one', image: '/src/assets/images/cat_two_in_one_set_1797078391691.jpg', sortOrder: 4, active: true },
+        { id: 'cat-jersey', nameBn: 'জার্সি', nameEn: 'Jersey', slug: 'jersey', image: '/src/assets/images/cat_jersey_showcase_1797078393673.jpg', sortOrder: 5, active: true },
+        { id: 'cat-swiff-shirt', nameBn: 'সুইফ শার্ট', nameEn: 'Swiff Shirt', slug: 'swiff-shirt', image: '/src/assets/images/cat_sweatshirt_showcase_1797078392482.jpg', sortOrder: 6, active: true },
+      ];
+
+      const DEFAULT_BANNERS = [
+        {
+          id: 'banner-main',
+          titleBn: 'বস্ত্রনীড় প্রিমিয়াম কালেকশন',
+          titleEn: 'Bostronir Premium Apparel',
+          subtitleBn: 'দৈনন্দিন আরাম ও নিখুঁত ফিট — ট্রাউজার, জার্সি, সুইফ শার্ট এবং টু-ইন-ওয়ান সেট।',
+          subtitleEn: 'Engineered comfort & modern silhouette across trousers, jerseys, swiff shirts, and 2-in-1 sets.',
+          ctaTextBn: 'কালেকশন দেখুন',
+          ctaTextEn: 'Explore Collection',
+          image: '/src/assets/images/hero_bostronir_collection_1797078393395.jpg',
+          sortOrder: 1,
+          active: true,
+        },
+        {
+          id: 'banner-jersey',
+          titleBn: 'পারফরম্যান্স জার্সি ও টু-ইন-ওয়ান',
+          titleEn: 'Performance Jersey & 2-in-1 Sets',
+          subtitleBn: 'হালকা ব্রিদেবল ফেব্রিক ও আধুনিক ডিজাইন — ক্যাশ অন ডেলিভারিতে সারাদেশে।',
+          subtitleEn: 'Breathable athletic weaves crafted for everyday movement with nationwide COD.',
+          ctaTextBn: 'জার্সি দেখুন',
+          ctaTextEn: 'Shop Jerseys',
+          image: '/src/assets/images/cat_jersey_showcase_1797078393673.jpg',
+          sortOrder: 2,
+          active: true,
+        },
+      ];
+
+      // --- Application State ---
+      const state = {
+        route: getRouteFromHash(),
+        lang: localStorage.getItem('bostronir_lang') === 'en' ? 'en' : 'bn',
+        showAnnouncement: true,
+        showSearch: false,
+        mobileMenuOpen: false,
+        floatExpanded: false,
+        heroSlide: 0,
+        selectedCategoryId: 'all',
+        searchQuery: '',
+        version: 1,
+        cloudVersion: 0,
+        hydratedFromCloud: false,
+        settings: { ...DEFAULT_SETTINGS },
+        categories: [...DEFAULT_CATEGORIES],
+        banners: [...DEFAULT_BANNERS],
+        products: [],
+        reviews: [],
+        cart: safeJsonParse('bostronir_cart', []),
+        wishlist: safeJsonParse('bostronir_wishlist', []),
+        compareIds: safeJsonParse('bostronir_compare', []),
+        activeProduct: null,
+        pdpImgIdx: 0,
+        pdpShowVideo: false,
+        pdpColor: '',
+        pdpSize: '',
+        pdpQty: 1,
+        pdpVariants: [],
+        lightboxUrl: '',
+        cartOpen: false,
+        checkoutOpen: false,
+        checkoutPayment: 'cod',
+        checkoutDistrict: 'Dhaka',
+        checkoutCoupon: null,
+        checkoutCouponErr: '',
+        completedOrder: null,
+        compareOpen: false,
+        trackResult: null,
+        trackErr: '',
+        trackPrefill: { orderId: '', phone: '' },
+        firebaseUser: null,
+        userProfile: null,
+        userOrders: [],
+        adminToken: null,
+        adminEmail: '',
+        adminPassConfigured: null,
+        adminSetupMode: false,
+        adminTab: 'overview',
+        adminSidebarOpen: false,
+        adminOrders: [],
+        adminCustomers: [],
+        adminCoupons: [],
+        adminNewsletter: [],
+        adminSteadfastReady: false,
+        adminSfKey: '',
+        adminSfSecret: '',
+        adminEditProduct: null,
+        adminDraftImages: [],
+        adminDraftSections: [],
+        adminInvoiceOrder: null,
+        toast: '',
+        errorMsg: '',
+      };
+
+      function safeJsonParse(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function getRouteFromHash() {
+        const h = window.location.hash.replace(/^#/, '').trim().toLowerCase();
+        return h === 'track' || h === 'account' || h === 'admin' ? h : '';
+      }
+
+      async function ensureAdminAuthStatus() {
+        if (state.adminToken) return;
+        try {
+          const r = await fetch('/api/admin/auth-status', { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          state.adminPassConfigured = Boolean(d.passwordConfigured);
+          state.adminSetupMode = !state.adminPassConfigured;
+          render();
+        } catch {
+          // Ignore offline check
+        }
+      }
+
+      function navigate(nextRoute) {
+        window.location.hash = nextRoute ? `#${nextRoute}` : '';
+        state.route = nextRoute;
+        if (nextRoute === 'admin' && !state.adminToken) {
+          ensureAdminAuthStatus();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      }
+
+      function notify(msg) {
+        state.toast = msg;
+        render();
+        setTimeout(() => {
+          state.toast = '';
+          render();
+        }, 2400);
+      }
+
+      // --- Firebase Initialization & Error Handling ---
+      let fbApp = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let googleProvider = null;
+
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write',
+      };
+
+      function handleFirestoreError(error, operationType, path) {
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          authInfo: {
+            userId: fbAuth?.currentUser?.uid || null,
+            email: fbAuth?.currentUser?.email || null,
+            emailVerified: fbAuth?.currentUser?.emailVerified || null,
+            isAnonymous: fbAuth?.currentUser?.isAnonymous || null,
+          },
+          operationType,
+          path,
+        };
+        console.error('Firestore Error:', JSON.stringify(errInfo));
+      }
+
+      async function initFirebase() {
+        try {
+          const res = await fetch('/firebase-applet-config.json');
+          if (!res.ok) return;
+          const cfg = await res.json();
+          fbApp = getApps().length ? getApp() : initializeApp(cfg);
+          fbAuth = getAuth(fbApp);
+          fbDb = getFirestore(fbApp, cfg.firestoreDatabaseId);
+          googleProvider = new GoogleAuthProvider();
+          googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+          // Startup connection validation
+          getDocFromServer(doc(fbDb, 'test', 'connection')).catch((err) => {
+            if (err && String(err.message).includes('the client is offline')) {
+              console.error('Please check your Firebase configuration.');
+            }
+          });
+
+          // Handle Mobile Redirect Result
+          getRedirectResult(fbAuth)
+            .then(async (res) => {
+              if (res?.user && res.user.email?.toLowerCase() === 'sohel901190@gmail.com') {
+                await exchangeGoogleAdminToken(res.user);
+              }
+            })
+            .catch(() => {});
+
+          onAuthStateChanged(fbAuth, (user) => {
+            state.firebaseUser = user;
+            if (user && state.route === 'account') loadAccountData();
+            render();
+          });
+        } catch {
+          // Offline / standalone fallback
+        }
+      }
+
+      async function exchangeGoogleAdminToken(user) {
+        const idToken = await user.getIdToken();
+        const r = await fetch('/api/admin/google-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        });
+        const d = await r.json();
+        if (r.ok && d.token) {
+          state.adminToken = d.token;
+          state.adminEmail = d.email || user.email || '';
+          await loadAdminDashboard();
+          render();
+        } else {
+          state.errorMsg = d.error || 'Unauthorized Google account';
+          render();
+        }
+      }
+
+      async function signInGoogle(mode = 'popup') {
+        if (!fbAuth || !googleProvider) {
+          state.errorMsg = 'Firebase Auth unavailable';
+          render();
+          return;
+        }
+        try {
+          if (mode === 'redirect' && window.self === window.top) {
+            await signInWithRedirect(fbAuth, googleProvider);
+            return null;
+          }
+          const res = await signInWithPopup(fbAuth, googleProvider);
+          return res.user;
+        } catch (err) {
+          state.errorMsg = err instanceof Error ? err.message : 'Google Sign-In failed';
+          render();
+          return null;
+        }
+      }
+
+      // --- Cloud Sync & High-Traffic RAM Cache ---
+      async function fetchCatalogFromServer() {
+        try {
+          const r = await fetch('/api/catalog', { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          state.version = d.version || 1;
+          state.cloudVersion = d.cloudVersion || 0;
+          state.hydratedFromCloud = Boolean(d.hydratedFromCloud);
+          if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+          if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
+          if (Array.isArray(d.banners) && d.banners.length) state.banners = d.banners;
+          if (Array.isArray(d.products)) state.products = d.products;
+          if (Array.isArray(d.reviews)) state.reviews = d.reviews;
+          applyThemeVars();
+          render();
+        } catch {
+          // Keep current defaults
+        }
+      }
+
+      async function checkAndHydrateCloud() {
+        if (!fbDb) return;
+        try {
+          const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
+          if (!metaSnap.exists()) return;
+          const cloudVer = Number(metaSnap.data()?.version || 1);
+          if (!state.hydratedFromCloud || cloudVer > state.cloudVersion) {
+            const [setSnap, catSnap, banSnap, prodSnap, revSnap] = await Promise.all([
+              getDoc(doc(fbDb, 'site_settings', 'main')),
+              getDocs(query(collection(fbDb, 'categories'), where('active', '==', true), limit(50))),
+              getDocs(query(collection(fbDb, 'banners'), where('active', '==', true), limit(20))),
+              getDocs(query(collection(fbDb, 'products'), where('active', '==', true), limit(150))),
+              getDocs(query(collection(fbDb, 'reviews'), where('approved', '==', true), limit(100))),
+            ]);
+            const payload = {
+              cloudVersion: cloudVer,
+              settings: setSnap.exists() ? setSnap.data() : state.settings,
+              categories: catSnap.empty ? state.categories : catSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder),
+              banners: banSnap.empty ? state.banners : banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder),
+              products: prodSnap.docs.map((x) => x.data()),
+              reviews: revSnap.docs.map((x) => x.data()),
+            };
+            await fetch('/api/catalog/hydrate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            await fetchCatalogFromServer();
+          }
+        } catch (err) {
+          if (err && String(err.message).includes('Missing or insufficient permissions')) {
+            handleFirestoreError(err, OperationType.GET, 'meta/catalog_sync');
+          }
+        }
+      }
+
+      function isGoogleAdmin() {
+        const u = fbAuth?.currentUser;
+        return Boolean(u && u.emailVerified && u.email?.toLowerCase() === 'sohel901190@gmail.com');
+      }
+
+      async function upsertCloudDoc(colName, docId, data) {
+        if (!fbDb || !isGoogleAdmin()) return;
+        try {
+          const ref = doc(fbDb, colName, docId);
+          const snap = await getDoc(ref);
+          const clean = { ...data };
+          delete clean.createdAt;
+          delete clean.updatedAt;
+          await setDoc(ref, {
+            ...clean,
+            createdAt: snap.exists() ? snap.data().createdAt || serverTimestamp() : serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `${colName}/${docId}`);
+        }
+      }
+
+      async function bumpCloudMeta() {
+        if (!fbDb || !isGoogleAdmin()) return;
+        try {
+          await setDoc(doc(fbDb, 'meta', 'catalog_sync'), {
+            version: Math.max(1, state.version + 1),
+            updatedBy: fbAuth.currentUser.email,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, 'meta/catalog_sync');
+        }
+      }
+
+      async function pushRamSync(partial) {
+        if (!state.adminToken) return;
+        const r = await fetch('/api/admin/cache-sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${state.adminToken}`,
+          },
+          body: JSON.stringify(partial),
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          throw new Error(d.error || 'Sync failed');
+        }
+        await fetchCatalogFromServer();
+      }
+
+      function applyThemeVars() {
+        document.documentElement.style.setProperty('--primary', state.settings.primaryColor || '#111827');
+        document.documentElement.style.setProperty('--accent', state.settings.accentColor || '#B91C1C');
+      }
+
+      async function loadAdminDashboard() {
+        if (!state.adminToken) return;
+        const r = await fetch('/api/admin/dashboard', {
+          headers: { Authorization: `Bearer ${state.adminToken}` },
+        });
+        if (!r.ok) {
+          state.adminToken = null;
+          render();
+          return;
+        }
+        const d = await r.json();
+        state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+        state.categories = d.categories || [];
+        state.banners = d.banners || [];
+        state.products = d.products || [];
+        state.adminCoupons = d.coupons || [];
+        state.reviews = d.reviews || [];
+        state.adminOrders = d.orders || [];
+        state.adminCustomers = d.customers || [];
+        state.adminNewsletter = d.newsletter || [];
+        state.adminSteadfastReady = Boolean(d.steadfastConfigured);
+        render();
+      }
+
+      async function loadAccountData() {
+        if (!fbDb || !state.firebaseUser || !state.firebaseUser.emailVerified) return;
+        const uid = state.firebaseUser.uid;
+        try {
+          const profSnap = await getDoc(doc(fbDb, 'users', uid));
+          state.userProfile = profSnap.exists() ? profSnap.data() : null;
+          const ordSnap = await getDocs(query(collection(fbDb, 'orders'), where('userId', '==', uid), limit(30)));
+          state.userOrders = ordSnap.docs.map((x) => x.data());
+          render();
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, `users/${uid}`);
+        }
+      }
+
+      // --- Cart / Wishlist / Compare Persistence ---
+      function saveCart() {
+        localStorage.setItem('bostronir_cart', JSON.stringify(state.cart));
+      }
+      function saveWishlist() {
+        localStorage.setItem('bostronir_wishlist', JSON.stringify(state.wishlist));
+      }
+      function saveCompare() {
+        localStorage.setItem('bostronir_compare', JSON.stringify(state.compareIds));
+      }
+
+      function addItemsToCart(items, openCheckout = false) {
+        for (const inc of items) {
+          const idx = state.cart.findIndex((i) => i.key === inc.key);
+          if (idx >= 0) {
+            state.cart[idx].quantity = Math.min(inc.stock || 99, state.cart[idx].quantity + inc.quantity);
+          } else {
+            state.cart.push(inc);
+          }
+        }
+        saveCart();
+        if (openCheckout) state.checkoutOpen = true;
+        else state.cartOpen = true;
+        render();
+      }
+
+      // --- Hidden 3-Tap Footer Logo Trigger ---
+      let footerTapCount = 0;
+      let footerTapTimer = null;
+      function handleFooterLogoTap() {
+        footerTapCount += 1;
+        if (footerTapTimer) clearTimeout(footerTapTimer);
+        if (footerTapCount >= 3) {
+          footerTapCount = 0;
+          navigate('admin');
+          return;
+        }
+        footerTapTimer = setTimeout(() => {
+          footerTapCount = 0;
+        }, 1500);
+      }
+
+      // --- Icons (Inline SVG helpers) ---
+      const svgClose = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+      const svgMenu = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>`;
+      const svgSearch = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+      const svgBag = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`;
+      const svgUser = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const svgHeart = (filled) =>
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+      const svgCompare = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
+      const svgWa = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>`;
+      const svgFb = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`;
+      const svgYt = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#fff"/></svg>`;
+      const svgTk = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
+      const svgCopy = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+
+      // --- Render Helpers ---
+      function renderProductCard(p) {
+        const l = state.lang;
+        const title = l === 'bn' ? p.titleBn : p.titleEn;
+        const catName = l === 'bn' ? p.categoryNameBn : p.categoryNameEn;
+        const hasDisc = p.comparePrice > p.price && p.comparePrice > 0;
+        const discPct = hasDisc ? Math.round(((p.comparePrice - p.price) / p.comparePrice) * 100) : 0;
+        const isWish = state.wishlist.includes(p.id);
+        const isComp = state.compareIds.includes(p.id);
+        const imgUrl = safeUrl(p.images?.[0] || '');
+
+        return `
+          <article class="prod-card">
+            <div>
+              <div class="prod-img-wrap" data-action="open-pdp" data-id="${esc(p.id)}">
+                ${
+                  imgUrl
+                    ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
+                    : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
+                }
+                <div class="prod-float-actions">
+                  <button type="button" class="round-mini-btn ${isWish ? 'active-red' : ''}" data-action="toggle-wish" data-id="${esc(p.id)}" aria-label="Wishlist">${svgHeart(isWish)}</button>
+                  <button type="button" class="round-mini-btn ${isComp ? 'active-dark' : ''}" data-action="toggle-comp" data-id="${esc(p.id)}" aria-label="Compare">${svgCompare}</button>
+                </div>
+              </div>
+              <div class="prod-body">
+                <div class="prod-meta-line">
+                  <span>${esc(catName)}</span>
+                  <span>·</span>
+                  <span style="color:${p.stock > 0 ? '#047857' : '#b91c1c'};font-weight:600;">${p.stock > 0 ? (l === 'bn' ? 'স্টকে আছে' : 'In Stock') : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
+                  ${hasDisc ? `<span>·</span><span style="color:#b91c1c;font-weight:700;">-${discPct}%</span>` : ''}
+                </div>
+                <h3 class="prod-title" data-action="open-pdp" data-id="${esc(p.id)}">${esc(title)}</h3>
+              </div>
+            </div>
+            <div class="prod-footer">
+              <div>
+                <span class="price-now font-mono-nums">৳${Number(p.price || 0).toLocaleString()}</span>
+                ${hasDisc ? `<span class="price-old font-mono-nums">৳${Number(p.comparePrice).toLocaleString()}</span>` : ''}
+              </div>
+              <button type="button" class="bag-btn" ${p.stock <= 0 ? 'disabled style="opacity:0.4;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
+                ${svgBag}
+                <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderHeader() {
+        const l = state.lang;
+        const s = state.settings;
+        const brandName = l === 'bn' ? s.brandNameBn : s.brandNameEn;
+        const ann = l === 'bn' ? s.announcementBn : s.announcementEn;
+        const cartCount = state.cart.reduce((sum, i) => sum + i.quantity, 0);
+
+        return `
+          <div class="sticky-top no-print">
+            ${
+              state.showAnnouncement && ann
+                ? `<div class="announcement-bar" style="background:${esc(s.primaryColor)};">
+                    <span style="width:24px;"></span>
+                    <p>${esc(ann)}</p>
+                    <button type="button" class="icon-btn-plain" data-action="close-announcement" aria-label="Close">${svgClose}</button>
+                  </div>`
+                : ''
+            }
+            <header class="site-header">
+              <div class="container header-inner">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <button type="button" class="header-icon-btn mobile-only" data-action="open-mobile-menu" aria-label="Menu">${svgMenu}</button>
+                  <button type="button" class="brand-lockup" data-action="go-home">
+                    ${s.logoDataUrl ? `<img src="${esc(safeUrl(s.logoDataUrl))}" alt="${esc(brandName)}" referrerpolicy="no-referrer" class="brand-logo-img" />` : ''}
+                    <span class="font-brand-display brand-wordmark" style="color:${esc(s.primaryColor)};">${esc(brandName)}</span>
+                  </button>
+                </div>
+
+                <nav class="desktop-nav">
+                  <button type="button" class="nav-link" data-action="go-home">${l === 'bn' ? 'শপ' : 'Shop'}</button>
+                  ${state.categories
+                    .filter((c) => c.active)
+                    .slice(0, 4)
+                    .map(
+                      (c) => `<button type="button" class="nav-link" data-action="filter-cat" data-id="${esc(c.id)}">${esc(l === 'bn' ? c.nameBn : c.nameEn)}</button>`
+                    )
+                    .join('')}
+                  <button type="button" class="nav-link" data-action="nav" data-route="track">${l === 'bn' ? 'অর্ডার ট্র্যাক' : 'Track Order'}</button>
+                </nav>
+
+                <div class="header-actions">
+                  <button type="button" class="lang-btn" data-action="toggle-lang">${l === 'bn' ? 'EN' : 'বাংলা'}</button>
+                  <button type="button" class="header-icon-btn" data-action="toggle-search" aria-label="Search">${svgSearch}</button>
+                  ${
+                    state.compareIds.length > 0
+                      ? `<button type="button" class="lang-btn" data-action="open-compare">${l === 'bn' ? 'তুলনা' : 'Compare'} (${state.compareIds.length})</button>`
+                      : ''
+                  }
+                  <button type="button" class="header-icon-btn" data-action="nav" data-route="account" aria-label="Account">${svgUser}</button>
+                  <button type="button" class="bag-btn" data-action="open-cart" style="background:${esc(s.primaryColor)};">
+                    ${svgBag}
+                    <span>${l === 'bn' ? 'ব্যাগ' : 'Bag'}</span>
+                    <span class="font-mono-nums">(${cartCount})</span>
+                  </button>
+                </div>
+              </div>
+              ${
+                state.showSearch
+                  ? `<div class="search-bar-wrap">
+                      <div class="search-bar-inner">
+                        ${svgSearch}
+                        <input id="global-search-input" class="search-input" type="text" value="${esc(state.searchQuery)}" placeholder="${l === 'bn' ? 'পোশাক, ক্যাটাগরি বা SKU খুঁজুন...' : 'Search apparel, category or SKU...'}" />
+                        <button type="button" class="icon-btn-plain" data-action="toggle-search">${svgClose}</button>
+                      </div>
+                    </div>`
+                  : ''
+              }
+            </header>
+          </div>
+          ${
+            state.mobileMenuOpen
+              ? `<div class="drawer-backdrop" data-action="close-mobile-menu">
+                  <aside class="drawer-left-panel" onclick="event.stopPropagation()">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">
+                      <span class="font-brand-display" style="font-size:24px;">${esc(brandName)}</span>
+                      <button type="button" class="icon-btn-plain" data-action="close-mobile-menu">${svgClose}</button>
+                    </div>
+                    <div style="margin-top:16px;display:flex;flex-direction:column;gap:6px;">
+                      <button type="button" class="pill-btn" style="text-align:left;" data-action="filter-cat" data-id="all">${l === 'bn' ? 'সব প্রোডাক্ট' : 'All Products'}</button>
+                      ${state.categories
+                        .filter((c) => c.active)
+                        .map((c) => `<button type="button" class="pill-btn" style="text-align:left;" data-action="filter-cat" data-id="${esc(c.id)}">${esc(l === 'bn' ? c.nameBn : c.nameEn)}</button>`)
+                        .join('')}
+                    </div>
+                    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:8px;">
+                      <button type="button" class="btn-outline" data-action="nav" data-route="track">${l === 'bn' ? 'অর্ডার ট্র্যাক' : 'Track Order'}</button>
+                      <button type="button" class="btn-outline" data-action="nav" data-route="account">${l === 'bn' ? 'কাস্টমার অ্যাকাউন্ট' : 'Account'}</button>
+                      <button type="button" class="btn-dark" data-action="toggle-lang">${l === 'bn' ? 'Switch to English' : 'বাংলা ভাষায় দেখুন'}</button>
+                    </div>
+                  </aside>
+                </div>`
+              : ''
+          }
+        `;
+      }
+
+      function renderStorefront() {
+        const l = state.lang;
+        const s = state.settings;
+        const activeBanners = state.banners.filter((b) => b.active);
+        const curBan = activeBanners.length > 0 ? activeBanners[state.heroSlide % activeBanners.length] : null;
+        const activeCats = state.categories.filter((c) => c.active);
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const activeProds = state.products.filter((p) => p.active);
+        const filtered = activeProds.filter((p) => {
+          if (state.selectedCategoryId !== 'all' && p.categoryId !== state.selectedCategoryId) return false;
+          if (q) {
+            const hay = `${p.titleBn} ${p.titleEn} ${p.categoryNameBn} ${p.categoryNameEn} ${p.sku}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const selectedCatObj = activeCats.find((c) => c.id === state.selectedCategoryId);
+
+        return `
+          ${
+            curBan
+              ? `<section class="hero-section">
+                  <div class="container" style="padding:0;">
+                    <div class="hero-frame">
+                      ${curBan.image ? `<img src="${esc(safeUrl(curBan.image))}" alt="${esc(l === 'bn' ? curBan.titleBn : curBan.titleEn)}" referrerpolicy="no-referrer" class="hero-img" />` : ''}
+                      <div class="hero-scrim"></div>
+                      <div class="hero-content">
+                        <div class="hero-text-box">
+                          <p class="hero-tagline">${esc(l === 'bn' ? s.taglineBn : s.taglineEn)}</p>
+                          <h1 class="hero-title">${esc(l === 'bn' ? curBan.titleBn : curBan.titleEn)}</h1>
+                          <p class="hero-subtitle">${esc(l === 'bn' ? curBan.subtitleBn : curBan.subtitleEn)}</p>
+                          <button type="button" class="btn-primary-accent" style="background:${esc(s.accentColor)};" data-action="scroll-catalog">
+                            <span>${esc(l === 'bn' ? curBan.ctaTextBn : curBan.ctaTextEn)}</span>
+                          </button>
+                        </div>
+                      </div>
+                      ${
+                        activeBanners.length > 1
+                          ? `<button type="button" class="hero-arrow" style="left:14px;" data-action="hero-prev" aria-label="Previous">&#8249;</button>
+                             <button type="button" class="hero-arrow" style="right:14px;" data-action="hero-next" aria-label="Next">&#8250;</button>
+                             <div class="hero-dots">
+                               ${activeBanners
+                                 .map(
+                                   (b, idx) =>
+                                     `<button type="button" class="hero-dot" data-action="hero-dot" data-idx="${idx}" style="width:${idx === state.heroSlide % activeBanners.length ? '24px' : '8px'};background:${idx === state.heroSlide % activeBanners.length ? '#fff' : 'rgba(255,255,255,0.45)'};"></button>`
+                                 )
+                                 .join('')}
+                             </div>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                </section>`
+              : ''
+          }
+
+          <section class="container section-block">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">${l === 'bn' ? 'প্রোডাক্ট ক্যাটাগরি' : 'Shop by Category'}</h2>
+                <p class="section-sub">${l === 'bn' ? 'পছন্দের ক্যাটাগরি নির্বাচন করে কালেকশন দেখুন' : 'Select a category to filter our curated apparel'}</p>
+              </div>
+              ${
+                state.selectedCategoryId !== 'all'
+                  ? `<button type="button" class="nav-link" style="color:${esc(s.accentColor)};font-weight:600;" data-action="filter-cat" data-id="all">${l === 'bn' ? 'সব দেখুন' : 'View All'}</button>`
+                  : ''
+              }
+            </div>
+            <div class="cat-grid">
+              ${activeCats
+                .map(
+                  (c) => `
+                  <button type="button" class="cat-card ${state.selectedCategoryId === c.id ? 'selected' : ''}" data-action="filter-cat" data-id="${esc(c.id)}">
+                    <div class="cat-img-box">
+                      ${c.image ? `<img src="${esc(safeUrl(c.image))}" alt="${esc(l === 'bn' ? c.nameBn : c.nameEn)}" referrerpolicy="no-referrer" />` : ''}
+                    </div>
+                    <div class="cat-meta">
+                      <p class="cat-name">${esc(l === 'bn' ? c.nameBn : c.nameEn)}</p>
+                      <p class="cat-sub">${esc(l === 'bn' ? c.nameEn : c.nameBn)}</p>
+                    </div>
+                  </button>`
+                )
+                .join('')}
+            </div>
+          </section>
+
+          <section id="catalog-section" class="container" style="padding-bottom:48px;">
+            ${
+              activeProds.length === 0
+                ? `<div class="empty-box">
+                    ${s.logoDataUrl ? `<img src="${esc(safeUrl(s.logoDataUrl))}" alt="${esc(s.brandNameBn)}" referrerpolicy="no-referrer" style="height:56px;width:56px;object-fit:contain;margin:0 auto 12px;border-radius:12px;" />` : ''}
+                    <h2 style="font-size:20px;font-weight:700;margin:0 0 8px;">${l === 'bn' ? 'নতুন কালেকশন শীঘ্রই আসছে' : 'Collection Launching Soon'}</h2>
+                    <p style="font-size:14px;color:var(--muted);margin:0;">${l === 'bn' ? 'আমাদের নতুন প্রিমিয়াম কালেকশন খুব শীঘ্রই এখানে যুক্ত হচ্ছে।' : 'Our curated premium apparel collection is launching shortly.'}</p>
+                  </div>`
+                : `<div>
+                    <div class="section-head">
+                      <h2 class="section-title">${selectedCatObj ? esc(l === 'bn' ? selectedCatObj.nameBn : selectedCatObj.nameEn) : (l === 'bn' ? 'সব প্রোডাক্ট' : 'All Products')}</h2>
+                      <span class="font-mono-nums" style="font-size:12px;color:var(--muted);">${filtered.length} ${l === 'bn' ? 'টি পণ্য' : 'items'}</span>
+                    </div>
+                    ${
+                      filtered.length === 0
+                        ? `<div class="card" style="text-align:center;color:var(--muted);">${l === 'bn' ? 'এই ফিল্টারে কোনো প্রোডাক্ট পাওয়া যায়নি।' : 'No products match this filter.'}</div>`
+                        : `<div class="prod-grid">${filtered.map(renderProductCard).join('')}</div>`
+                    }
+                    ${
+                      state.selectedCategoryId === 'all' && !q
+                        ? Object.keys(SECTION_LABELS)
+                            .map((secKey) => {
+                              const secItems = activeProds.filter((p) => (p.sections || []).includes(secKey));
+                              if (secItems.length === 0) return '';
+                              return `
+                                <div style="margin-top:40px;padding-top:28px;border-top:1px solid var(--border);">
+                                  <h2 class="section-title" style="margin-bottom:18px;">${esc(SECTION_LABELS[secKey][l])}</h2>
+                                  <div class="prod-grid">${secItems.slice(0, 8).map(renderProductCard).join('')}</div>
+                                </div>`;
+                            })
+                            .join('')
+                        : ''
+                    }
+                  </div>`
+            }
+          </section>
+        `;
+      }
+
+      function renderFooter() {
+        const l = state.lang;
+        const s = state.settings;
+        const waDigits = String(s.whatsappNumber || '').replace(/\D/g, '');
+        const waUrl = waDigits.startsWith('88') ? `https://wa.me/${waDigits}` : `https://wa.me/88${waDigits}`;
+
+        return `
+          <footer class="site-footer no-print">
+            <div class="footer-grid">
+              <div>
+                <button type="button" class="footer-logo-trigger" data-action="footer-logo-tap">
+                  ${s.logoDataUrl ? `<img src="${esc(safeUrl(s.logoDataUrl))}" alt="${esc(s.brandNameBn)}" referrerpolicy="no-referrer" class="footer-logo-white" />` : ''}
+                  <span class="font-brand-display" style="font-size:32px;color:#fff;line-height:1;padding-top:4px;">${esc(l === 'bn' ? s.brandNameBn : s.brandNameEn)}</span>
+                </button>
+                <p style="font-size:13px;color:#94a3b8;margin:0 0 10px;">${esc(l === 'bn' ? s.taglineBn : s.taglineEn)}</p>
+                <p style="font-size:12px;color:#94a3b8;margin:0;">
+                  ${l === 'bn' ? `ডেলিভারি: ঢাকা ${s.deliveryDhaka}৳ · বাইরে ${s.deliveryOutside}৳ · ${s.freeDeliveryThreshold}৳+ ফ্রি` : `Delivery: Dhaka ৳${s.deliveryDhaka} · Outside ৳${s.deliveryOutside} · Free ৳${s.freeDeliveryThreshold}+`}
+                </p>
+              </div>
+
+              <div>
+                <h3 style="font-size:14px;font-weight:600;color:#fff;margin:0 0 14px;">${l === 'bn' ? 'যোগাযোগ ও সোশ্যাল মিডিয়া' : 'Connect With Us'}</h3>
+                <div class="social-grid">
+                  <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-whatsapp">${svgWa}<span>WhatsApp</span></a>
+                  <a href="${esc(safeUrl(s.facebookUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-facebook">${svgFb}<span>Facebook</span></a>
+                  <a href="${esc(safeUrl(s.youtubeUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-youtube">${svgYt}<span>YouTube</span></a>
+                  <a href="${esc(safeUrl(s.tiktokUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-tiktok"><span style="color:#25F4EE;display:inline-flex;">${svgTk}</span><span>TikTok</span></a>
+                </div>
+                <p class="font-mono-nums" style="font-size:12px;color:#94a3b8;margin:12px 0 0;">Hotline / WhatsApp: ${esc(s.whatsappNumber)}</p>
+              </div>
+
+              <div>
+                <h3 style="font-size:14px;font-weight:600;color:#fff;margin:0 0 14px;">${l === 'bn' ? 'পেমেন্ট নম্বরসমূহ (কপি করুন)' : 'Payment Channels (Tap to Copy)'}</h3>
+                <button type="button" class="pay-copy-btn btn-bkash" data-action="copy-text" data-val="${esc(s.bkashNumber)}">
+                  <span class="font-mono-nums">bKash: ${esc(s.bkashNumber)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;">${svgCopy} <span>${l === 'bn' ? 'কপি' : 'Copy'}</span></span>
+                </button>
+                <button type="button" class="pay-copy-btn btn-nagad" data-action="copy-text" data-val="${esc(s.nagadNumber)}">
+                  <span class="font-mono-nums">Nagad: ${esc(s.nagadNumber)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;">${svgCopy} <span>${l === 'bn' ? 'কপি' : 'Copy'}</span></span>
+                </button>
+                <button type="button" class="pay-copy-btn btn-rocket" data-action="copy-text" data-val="${esc(s.rocketNumber)}">
+                  <span class="font-mono-nums">Rocket: ${esc(s.rocketNumber)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;">${svgCopy} <span>${l === 'bn' ? 'কপি' : 'Copy'}</span></span>
+                </button>
+              </div>
+
+              <div>
+                <h3 style="font-size:14px;font-weight:600;color:#fff;margin:0 0 12px;">${l === 'bn' ? 'নতুন কালেকশন ও অফারের আপডেট পান' : 'Get updates on new drops & offers'}</h3>
+                <form id="newsletter-form" style="display:flex;gap:8px;margin-bottom:14px;">
+                  <input type="email" name="email" required placeholder="you@example.com" class="input" style="background:#1e293b;border-color:#334155;color:#fff;font-size:12px;" />
+                  <button type="submit" class="btn-primary-accent" style="padding:8px 14px;font-size:12px;">${l === 'bn' ? 'সাবস্ক্রাইব' : 'Join'}</button>
+                </form>
+                <div style="display:flex;gap:16px;font-size:12px;color:#94a3b8;">
+                  <button type="button" class="nav-link" data-action="nav" data-route="track">${l === 'bn' ? 'অর্ডার ট্র্যাক' : 'Track Order'}</button>
+                  <button type="button" class="nav-link" data-action="nav" data-route="account">${l === 'bn' ? 'অ্যাকাউন্ট' : 'Account'}</button>
+                </div>
+              </div>
+            </div>
+            <div style="border-top:1px solid #1e293b;padding:14px;text-align:center;font-size:12px;color:#64748b;">
+              © ${new Date().getFullYear()} ${esc(s.brandNameBn)} (${esc(s.brandNameEn)}). All rights reserved.
+            </div>
+          </footer>
+        `;
+      }
+
+      function renderFloatingActions() {
+        const s = state.settings;
+        const waDigits = String(s.whatsappNumber || '').replace(/\D/g, '');
+        const waUrl = waDigits.startsWith('88') ? `https://wa.me/${waDigits}` : `https://wa.me/88${waDigits}`;
+
+        return `
+          <div class="floating-dock no-print">
+            ${
+              state.floatExpanded
+                ? `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
+                    ${s.tiktokUrl ? `<a href="${esc(safeUrl(s.tiktokUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-tiktok" style="color:#25F4EE;" aria-label="TikTok">${svgTk}</a>` : ''}
+                    ${s.youtubeUrl ? `<a href="${esc(safeUrl(s.youtubeUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-youtube" aria-label="YouTube">${svgYt}</a>` : ''}
+                    ${s.facebookUrl ? `<a href="${esc(safeUrl(s.facebookUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-facebook" aria-label="Facebook">${svgFb}</a>` : ''}
+                  </div>`
+                : ''
+            }
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="float-circle" style="background:#fff;color:#111827;border:1px solid #e2e8f0;" data-action="toggle-float" aria-label="Social Channels">${state.floatExpanded ? svgClose : svgCompare}</button>
+              <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-whatsapp" aria-label="WhatsApp">${svgWa}</a>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Modals (PDP, Cart, Checkout, Compare) ---
+      function renderModals() {
+        const l = state.lang;
+        const s = state.settings;
+        let html = '';
+
+        // 1. Product Detail Modal
+        if (state.activeProduct) {
+          const p = state.activeProduct;
+          const colors = p.colors?.length ? p.colors : ['Standard'];
+          const sizes = p.sizes?.length ? p.sizes : ['Free Size'];
+          const curColor = state.pdpColor || colors[0];
+          const curSize = state.pdpSize || sizes[0];
+          const embed = extractYouTubeEmbed(p.youtubeUrl || '');
+          const curImg = safeUrl(p.images?.[state.pdpImgIdx] || p.images?.[0] || '');
+          const prodReviews = state.reviews.filter((r) => r.productId === p.id && r.approved);
+
+          html += `
+            <div class="overlay no-print" data-action="close-pdp">
+              <div class="modal-card" onclick="event.stopPropagation()">
+                <div class="modal-head">
+                  <span style="font-size:12px;color:var(--muted);">${esc(l === 'bn' ? p.categoryNameBn : p.categoryNameEn)} ${p.sku ? `· SKU: ${esc(p.sku)}` : ''}</span>
+                  <button type="button" class="icon-btn-plain" data-action="close-pdp">${svgClose}</button>
+                </div>
+                <div class="modal-body">
+                  <div class="grid-2" style="gap:28px;">
+                    <div>
+                      <div style="aspect-ratio:4/3;background:#f4f4f5;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;">
+                        ${
+                          state.pdpShowVideo && embed
+                            ? `<iframe src="${esc(embed)}" style="width:100%;height:100%;border:0;" allowfullscreen></iframe>`
+                            : curImg
+                              ? `<img src="${esc(curImg)}" alt="${esc(p.titleEn)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in;" data-action="open-lightbox" data-url="${esc(curImg)}" />`
+                              : ''
+                        }
+                      </div>
+                      <div style="display:flex;gap:8px;margin-top:10px;overflow-x:auto;">
+                        ${(p.images || [])
+                          .map(
+                            (im, i) => `
+                            <button type="button" data-action="pdp-img" data-idx="${i}" style="width:60px;height:60px;padding:0;border-radius:8px;overflow:hidden;border:2px solid ${!state.pdpShowVideo && state.pdpImgIdx === i ? '#b91c1c' : '#e2e8f0'};cursor:pointer;flex-shrink:0;">
+                              <img src="${esc(safeUrl(im))}" style="width:100%;height:100%;object-fit:cover;" />
+                            </button>`
+                          )
+                          .join('')}
+                        ${
+                          embed
+                            ? `<button type="button" class="pill-btn ${state.pdpShowVideo ? 'active-red' : ''}" data-action="pdp-video">Video</button>`
+                            : ''
+                        }
+                      </div>
+                    </div>
+
+                    <div>
+                      <h2 style="font-size:22px;font-weight:700;margin:0 0 8px;">${esc(l === 'bn' ? p.titleBn : p.titleEn)}</h2>
+                      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:16px;">
+                        <span class="font-mono-nums" style="font-size:24px;font-weight:700;">৳${Number(p.price).toLocaleString()}</span>
+                        ${p.comparePrice > p.price ? `<span class="font-mono-nums" style="text-decoration:line-through;color:#94a3b8;">৳${Number(p.comparePrice).toLocaleString()}</span>` : ''}
+                        <span style="font-size:12px;font-weight:600;color:${p.stock > 0 ? '#047857' : '#b91c1c'};">${p.stock > 0 ? `${l === 'bn' ? 'স্টকে আছে' : 'In Stock'} (${p.stock})` : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
+                      </div>
+
+                      <div style="margin-bottom:14px;">
+                        <p class="field-label">${l === 'bn' ? 'কালার' : 'Color'}: ${esc(curColor)}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                          ${colors.map((c) => `<button type="button" class="pill-btn ${curColor === c ? 'active' : ''}" data-action="pdp-color" data-val="${esc(c)}">${esc(c)}</button>`).join('')}
+                        </div>
+                      </div>
+
+                      <div style="margin-bottom:14px;">
+                        <p class="field-label">${l === 'bn' ? 'সাইজ' : 'Size'}: ${esc(curSize)}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                          ${sizes.map((sz) => `<button type="button" class="pill-btn ${curSize === sz ? 'active' : ''}" data-action="pdp-size" data-val="${esc(sz)}">${esc(sz)}</button>`).join('')}
+                        </div>
+                      </div>
+
+                      ${
+                        colors.length > 1 || sizes.length > 1
+                          ? `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+                              <p style="font-size:12px;font-weight:600;margin:0 0 8px;">${l === 'bn' ? 'একসাথে একাধিক কালার ও সাইজ সিলেক্ট করুন' : 'Select Multiple Variants Together'}</p>
+                              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${colors
+                                  .map((c) =>
+                                    sizes
+                                      .map((sz) => {
+                                        const active = state.pdpVariants.some((v) => v.color === c && v.size === sz);
+                                        return `<button type="button" class="pill-btn ${active ? 'active-red' : ''}" data-action="pdp-toggle-var" data-color="${esc(c)}" data-size="${esc(sz)}">${esc(c)} / ${esc(sz)}</button>`;
+                                      })
+                                      .join('')
+                                  )
+                                  .join('')}
+                              </div>
+                              ${
+                                state.pdpVariants.length > 0
+                                  ? `<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+                                      ${state.pdpVariants
+                                        .map(
+                                          (vq, idx) => `
+                                          <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 10px;border-radius:6px;border:1px solid var(--border);font-size:12px;">
+                                            <span>${esc(vq.color)} · ${esc(vq.size)}</span>
+                                            <div style="display:flex;align-items:center;gap:8px;">
+                                              <button type="button" class="pill-btn" style="padding:2px 8px;" data-action="pdp-var-qty" data-idx="${idx}" data-delta="-1">-</button>
+                                              <span class="font-mono-nums">${vq.quantity}</span>
+                                              <button type="button" class="pill-btn" style="padding:2px 8px;" data-action="pdp-var-qty" data-idx="${idx}" data-delta="1">+</button>
+                                            </div>
+                                          </div>`
+                                        )
+                                        .join('')}
+                                    </div>`
+                                  : ''
+                              }
+                            </div>`
+                          : ''
+                      }
+
+                      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                        ${
+                          state.pdpVariants.length === 0
+                            ? `<div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;">
+                                <button type="button" class="icon-btn-plain" style="padding:8px 12px;" data-action="pdp-qty" data-delta="-1">-</button>
+                                <span class="font-mono-nums" style="padding:0 10px;font-weight:600;">${state.pdpQty}</span>
+                                <button type="button" class="icon-btn-plain" style="padding:8px 12px;" data-action="pdp-qty" data-delta="1">+</button>
+                              </div>`
+                            : ''
+                        }
+                        <button type="button" class="btn-dark" style="flex:1;" ${p.stock <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
+                          ${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}
+                        </button>
+                        <button type="button" class="btn-primary-accent" ${p.stock <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
+                          ${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}
+                        </button>
+                      </div>
+
+                      ${p.descriptionBn || p.descriptionEn ? `<div style="padding-top:12px;border-top:1px solid var(--border);font-size:13.5px;color:#475569;white-space:pre-line;">${esc(l === 'bn' ? p.descriptionBn : p.descriptionEn)}</div>` : ''}
+                    </div>
+                  </div>
+
+                  <div class="grid-2" style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);">
+                    <div>
+                      <h3 style="font-size:15px;font-weight:700;margin:0 0 10px;">${l === 'bn' ? 'কাস্টমার রিভিউ' : 'Customer Reviews'} (${prodReviews.length})</h3>
+                      ${
+                        prodReviews.length === 0
+                          ? `<p style="font-size:13px;color:var(--muted);">${l === 'bn' ? 'এখনো কোনো রিভিউ নেই।' : 'No approved reviews yet.'}</p>`
+                          : prodReviews
+                              .map(
+                                (r) => `<div class="card" style="padding:12px;margin-bottom:8px;">
+                                  <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;"><span>${esc(r.customerName)}</span><span style="color:#f59e0b;">${'★'.repeat(r.rating)}</span></div>
+                                  <p style="font-size:13px;color:#475569;margin:4px 0 0;">${esc(r.comment)}</p>
+                                </div>`
+                              )
+                              .join('')
+                      }
+                    </div>
+                    <form id="review-form" class="card" style="background:#f8fafc;">
+                      <h4 style="font-size:14px;font-weight:700;margin:0 0 10px;">${l === 'bn' ? 'আপনার রিভিউ লিখুন' : 'Write a Review'}</h4>
+                      <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:8px;">
+                        <input name="customerName" required class="input" placeholder="${l === 'bn' ? 'আপনার নাম' : 'Your name'}" />
+                        <select name="rating" class="input">
+                          <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+                        </select>
+                      </div>
+                      <textarea name="comment" required rows="2" class="input" placeholder="${l === 'bn' ? 'মতামত লিখুন...' : 'Your review...'}" style="margin-bottom:8px;"></textarea>
+                      <button type="submit" class="btn-dark">${l === 'bn' ? 'জমা দিন' : 'Submit'}</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.lightboxUrl) {
+          html += `
+            <div class="overlay" style="z-index:75;background:rgba(0,0,0,0.9);" data-action="close-lightbox">
+              <img src="${esc(safeUrl(state.lightboxUrl))}" style="max-width:94vw;max-height:90vh;object-fit:contain;border-radius:10px;" />
+            </div>
+          `;
+        }
+
+        // 2. Cart Drawer
+        if (state.cartOpen) {
+          const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+          const rem = Math.max(0, (s.freeDeliveryThreshold || 4000) - subtotal);
+          html += `
+            <div class="drawer-backdrop drawer-right no-print" data-action="close-cart">
+              <aside class="drawer-panel" onclick="event.stopPropagation()">
+                <div class="modal-head">
+                  <strong style="font-size:15px;">${l === 'bn' ? 'শপিং ব্যাগ' : 'Shopping Bag'} (${state.cart.reduce((a, b) => a + b.quantity, 0)})</strong>
+                  <button type="button" class="icon-btn-plain" data-action="close-cart">${svgClose}</button>
+                </div>
+                <div style="padding:10px 18px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;">
+                  ${rem > 0 ? (l === 'bn' ? `ফ্রি ডেলিভারি পেতে আর ৳${rem.toLocaleString()} যোগ করুন` : `Add ৳${rem.toLocaleString()} more for free delivery`) : `<span style="color:#047857;font-weight:600;">${l === 'bn' ? 'ফ্রি ডেলিভারি আনলক হয়েছে!' : 'FREE Delivery Unlocked!'}</span>`}
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:16px;">
+                  ${
+                    state.cart.length === 0
+                      ? `<p style="text-align:center;color:var(--muted);padding:40px 0;">${l === 'bn' ? 'আপনার ব্যাগ খালি' : 'Your bag is empty'}</p>`
+                      : state.cart
+                          .map(
+                            (it) => `
+                            <div style="display:flex;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #f1f5f9;">
+                              <img src="${esc(safeUrl(it.image))}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;background:#f4f4f5;" />
+                              <div style="flex:1;min-width:0;">
+                                <div style="display:flex;justify-content:space-between;gap:6px;">
+                                  <strong style="font-size:13.5px;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</strong>
+                                  <button type="button" class="icon-btn-plain" data-action="cart-remove" data-key="${esc(it.key)}">${svgClose}</button>
+                                </div>
+                                <div style="font-size:12px;color:var(--muted);">${esc(it.color)} · ${esc(it.size)}</div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                                  <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:6px;">
+                                    <button type="button" class="icon-btn-plain" style="padding:3px 8px;" data-action="cart-qty" data-key="${esc(it.key)}" data-delta="-1">-</button>
+                                    <span class="font-mono-nums" style="padding:0 8px;font-size:12px;">${it.quantity}</span>
+                                    <button type="button" class="icon-btn-plain" style="padding:3px 8px;" data-action="cart-qty" data-key="${esc(it.key)}" data-delta="1">+</button>
+                                  </div>
+                                  <strong class="font-mono-nums">৳${(it.price * it.quantity).toLocaleString()}</strong>
+                                </div>
+                              </div>
+                            </div>`
+                          )
+                          .join('')
+                  }
+                </div>
+                ${
+                  state.cart.length > 0
+                    ? `<div style="padding:16px;border-top:1px solid var(--border);background:#fff;">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+                          <span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span>
+                          <strong class="font-mono-nums" style="font-size:18px;">৳${subtotal.toLocaleString()}</strong>
+                        </div>
+                        <button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;" data-action="open-checkout">${l === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</button>
+                      </div>`
+                    : ''
+                }
+              </aside>
+            </div>
+          `;
+        }
+
+        // 3. Checkout Modal (1-Page Checkout + Printable Invoice)
+        if (state.checkoutOpen) {
+          const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+          const dObj = DISTRICTS.find((d) => d.en === state.checkoutDistrict);
+          const isDhaka = dObj ? dObj.dhaka : state.checkoutDistrict === 'Dhaka';
+          const baseFee = isDhaka ? s.deliveryDhaka : s.deliveryOutside;
+          const delFee = s.freeDeliveryThreshold > 0 && subtotal >= s.freeDeliveryThreshold ? 0 : baseFee;
+          const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
+          const total = Math.max(0, subtotal - disc + delFee);
+
+          html += `
+            <div class="overlay" data-action="close-checkout">
+              <div class="modal-card" onclick="event.stopPropagation()">
+                <div class="modal-head no-print">
+                  <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট করুন' : 'Checkout')}</strong>
+                  <button type="button" class="icon-btn-plain" data-action="close-checkout">${svgClose}</button>
+                </div>
+                <div class="modal-body">
+                  ${
+                    state.completedOrder
+                      ? renderInvoiceBlock(state.completedOrder)
+                      : `<form id="checkout-form" class="grid-2" style="gap:24px;">
+                          <div style="display:flex;flex-direction:column;gap:12px;">
+                            <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h3>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
+                              <input name="customerName" required class="input" />
+                            </div>
+                            <div class="grid-2">
+                              <div>
+                                <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
+                                <input name="phone" type="tel" required placeholder="01XXXXXXXXX" class="input" />
+                              </div>
+                              <div>
+                                <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
+                                <select id="checkout-district-select" name="district" class="input">
+                                  ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${d.en === state.checkoutDistrict ? 'selected' : ''}>${esc(l === 'bn' ? `${d.bn} (${d.en})` : d.en)}</option>`).join('')}
+                                </select>
+                              </div>
+                            </div>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
+                              <textarea name="address" required rows="2" class="input"></textarea>
+                            </div>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
+                              <input name="note" class="input" />
+                            </div>
+
+                            <h3 style="font-size:15px;margin:8px 0 0;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                              ${['cod', 'bkash', 'nagad', 'rocket', ...(s.bankEnabled ? ['bank'] : [])]
+                                .map((pm) => `<button type="button" class="pill-btn ${state.checkoutPayment === pm ? 'active' : ''}" data-action="checkout-pm" data-pm="${pm}">${pm.toUpperCase()}</button>`)
+                                .join('')}
+                            </div>
+
+                            ${
+                              state.checkoutPayment === 'cod'
+                                ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin:0;">${l === 'bn' ? 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' : 'Cash on Delivery — Pay upon receiving your parcel.'}</p>`
+                                : `<div class="card" style="background:#f8fafc;padding:14px;">
+                                    ${
+                                      state.checkoutPayment === 'bkash'
+                                        ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                            <div><div style="font-size:11px;color:var(--muted);">bKash (${esc(s.bkashType)})</div><strong class="font-mono-nums">${esc(s.bkashNumber)}</strong></div>
+                                            <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.bkashNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                          </div>`
+                                        : state.checkoutPayment === 'nagad'
+                                          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                              <div><div style="font-size:11px;color:var(--muted);">Nagad (${esc(s.nagadType)})</div><strong class="font-mono-nums">${esc(s.nagadNumber)}</strong></div>
+                                              <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.nagadNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                            </div>`
+                                          : state.checkoutPayment === 'rocket'
+                                            ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                                <div><div style="font-size:11px;color:var(--muted);">Rocket (${esc(s.rocketType)})</div><strong class="font-mono-nums">${esc(s.rocketNumber)}</strong></div>
+                                                <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.rocketNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                              </div>`
+                                            : `<div style="font-size:12px;margin-bottom:10px;">
+                                                <strong>${esc(s.bankName || 'Bank Account')}</strong>
+                                                <div>${esc(s.bankAccountName)} · <span class="font-mono-nums">${esc(s.bankAccountNumber)}</span></div>
+                                              </div>`
+                                    }
+                                    <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
+                                    <input name="trxId" required placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
+                                  </div>`
+                            }
+                          </div>
+
+                          <div>
+                            <div class="card" style="background:#f8fafc;">
+                              <h3 style="font-size:15px;margin:0 0 12px;">${l === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}</h3>
+                              <div style="max-height:180px;overflow-y:auto;margin-bottom:12px;">
+                                ${state.cart
+                                  .map(
+                                    (it) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
+                                      <span>${esc(l === 'bn' ? it.titleBn : it.titleEn)} (${esc(it.color)} · ${esc(it.size)}) × ${it.quantity}</span>
+                                      <strong class="font-mono-nums">৳${(it.price * it.quantity).toLocaleString()}</strong>
+                                    </div>`
+                                  )
+                                  .join('')}
+                              </div>
+                              <div style="display:flex;gap:6px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+                                <input id="coupon-code-input" class="input font-mono-nums" placeholder="${l === 'bn' ? 'কুপন কোড' : 'Coupon code'}" style="text-transform:uppercase;font-size:12px;" />
+                                <button type="button" class="btn-dark" data-action="apply-coupon">${l === 'bn' ? 'অ্যাপ্লাই' : 'Apply'}</button>
+                              </div>
+                              ${state.checkoutCouponErr ? `<p style="color:#b91c1c;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCouponErr)}</p>` : ''}
+                              ${state.checkoutCoupon ? `<p style="color:#047857;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCoupon.code)}: -৳${state.checkoutCoupon.discount.toLocaleString()}</p>` : ''}
+
+                              <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span><span class="font-mono-nums">৳${subtotal.toLocaleString()}</span></div>
+                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery'}</span><span class="font-mono-nums">${delFee === 0 ? (l === 'bn' ? 'ফ্রি' : 'Free') : `৳${delFee}`}</span></div>
+                                ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#047857;"><span>${l === 'bn' ? 'ডিসকাউন্ট' : 'Discount'}</span><span class="font-mono-nums">-৳${disc.toLocaleString()}</span></div>` : ''}
+                                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;font-weight:700;"><span>${l === 'bn' ? 'সর্বমোট' : 'Total'}</span><span class="font-mono-nums">৳${total.toLocaleString()}</span></div>
+                              </div>
+                              ${state.errorMsg ? `<div class="alert-err" style="margin-top:12px;">${esc(state.errorMsg)}</div>` : ''}
+                              <button type="submit" class="btn-primary-accent" style="width:100%;justify-content:center;margin-top:14px;">${l === 'bn' ? 'অর্ডার কনফার্ম করুন' : 'Confirm Order'}</button>
+                            </div>
+                          </div>
+                        </form>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // 4. Compare Modal
+        if (state.compareOpen) {
+          const items = state.products.filter((p) => state.compareIds.includes(p.id));
+          html += `
+            <div class="overlay no-print" data-action="close-compare">
+              <div class="modal-card" onclick="event.stopPropagation()">
+                <div class="modal-head">
+                  <strong>${l === 'bn' ? 'পণ্য তুলনা' : 'Compare Products'}</strong>
+                  <button type="button" class="icon-btn-plain" data-action="close-compare">${svgClose}</button>
+                </div>
+                <div class="modal-body" style="overflow-x:auto;">
+                  ${
+                    items.length === 0
+                      ? `<p style="text-align:center;color:var(--muted);">${l === 'bn' ? 'তুলনার জন্য কোনো পণ্য নেই।' : 'No items to compare.'}</p>`
+                      : `<table>
+                          <thead><tr><th>Feature</th>${items.map((p) => `<th>${esc(l === 'bn' ? p.titleBn : p.titleEn)}</th>`).join('')}</tr></thead>
+                          <tbody>
+                            <tr><td>Price</td>${items.map((p) => `<td class="font-mono-nums">৳${Number(p.price).toLocaleString()}</td>`).join('')}</tr>
+                            <tr><td>Category</td>${items.map((p) => `<td>${esc(l === 'bn' ? p.categoryNameBn : p.categoryNameEn)}</td>`).join('')}</tr>
+                            <tr><td>Sizes</td>${items.map((p) => `<td>${esc((p.sizes || []).join(', ') || 'Free')}</td>`).join('')}</tr>
+                            <tr><td>Colors</td>${items.map((p) => `<td>${esc((p.colors || []).join(', ') || 'Standard')}</td>`).join('')}</tr>
+                          </tbody>
+                        </table>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return html;
+      }
+
+      function renderInvoiceBlock(ord) {
+        const l = state.lang;
+        const s = state.settings;
+        return `
+          <div class="alert-ok no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+            <div>
+              <strong>${l === 'bn' ? 'আপনার অর্ডার সফলভাবে গৃহীত হয়েছে!' : 'Order Confirmed!'}</strong>
+              <div class="font-mono-nums" style="font-size:12px;">Order ID: ${esc(ord.id)}</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-outline" onclick="window.print()">${l === 'bn' ? 'প্রিন্ট ইনভয়েস' : 'Print Invoice'}</button>
+              <button type="button" class="btn-dark" data-action="go-track-order" data-id="${esc(ord.id)}" data-phone="${esc(ord.phone)}">${l === 'bn' ? 'অর্ডার ট্র্যাক' : 'Track Order'}</button>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;">
+              <div>
+                <div class="font-brand-display" style="font-size:24px;">${esc(s.brandNameBn)}</div>
+                <div style="font-size:12px;color:var(--muted);">WhatsApp: ${esc(s.whatsappNumber)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px;color:var(--muted);">INVOICE</div>
+                <strong class="font-mono-nums">#${esc(ord.id)}</strong>
+              </div>
+            </div>
+            <div style="font-size:13px;margin-bottom:12px;">
+              <strong>${esc(ord.customerName)}</strong> · <span class="font-mono-nums">${esc(ord.phone)}</span><br/>
+              ${esc(ord.address)}, ${esc(ord.district)} · <strong>${esc(ord.paymentMethod.toUpperCase())}</strong> ${ord.trxId ? `(TrxID: ${esc(ord.trxId)})` : ''}
+            </div>
+            <table>
+              <thead><tr><th>Item</th><th>Variant</th><th>Qty</th><th style="text-align:right;">Amount</th></tr></thead>
+              <tbody>
+                ${(ord.items || [])
+                  .map(
+                    (it) => `<tr>
+                      <td>${esc(l === 'bn' ? it.titleBn : it.titleEn)}</td>
+                      <td>${esc(it.color)} · ${esc(it.size)}</td>
+                      <td class="font-mono-nums">${it.quantity}</td>
+                      <td class="font-mono-nums" style="text-align:right;">৳${(it.price * it.quantity).toLocaleString()}</td>
+                    </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+            <div style="text-align:right;margin-top:12px;font-size:14px;">
+              <div>${l === 'bn' ? 'ডেলিভারি' : 'Delivery'}: <span class="font-mono-nums">${ord.deliveryFee === 0 ? 'Free' : `৳${ord.deliveryFee}`}</span></div>
+              <div style="font-size:17px;font-weight:700;margin-top:4px;">${l === 'bn' ? 'সর্বমোট' : 'Total'}: <span class="font-mono-nums">৳${Number(ord.total).toLocaleString()}</span></div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Track & Account Pages ---
+      function renderTrackPage() {
+        const l = state.lang;
+        const steps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
+        const curIdx = state.trackResult ? steps.indexOf(state.trackResult.status) : -1;
+
+        return `
+          <section class="container" style="max-width:760px;padding:36px 16px;">
+            <button type="button" class="btn-outline" style="margin-bottom:20px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
+            <div class="card">
+              <h1 style="font-size:22px;margin:0 0 6px;">${l === 'bn' ? 'লাইভ অর্ডার ট্র্যাকিং' : 'Live Order Tracking'}</h1>
+              <p style="font-size:13px;color:var(--muted);margin:0 0 18px;">${l === 'bn' ? 'অর্ডার আইডি এবং মোবাইল নম্বর দিয়ে বর্তমান অবস্থা দেখুন।' : 'Enter your Order ID and phone number to track.'}</p>
+              <form id="track-form" class="grid-3" style="margin-bottom:16px;">
+                <input name="orderId" required value="${esc(state.trackPrefill.orderId)}" placeholder="Order ID (BN-...)" class="input font-mono-nums" style="text-transform:uppercase;" />
+                <input name="phone" required value="${esc(state.trackPrefill.phone)}" placeholder="${l === 'bn' ? 'মোবাইল নম্বর' : 'Phone'}" class="input font-mono-nums" />
+                <button type="submit" class="btn-dark">${l === 'bn' ? 'ট্র্যাক করুন' : 'Track'}</button>
+              </form>
+              ${state.trackErr ? `<div class="alert-err">${esc(state.trackErr)}</div>` : ''}
+              ${
+                state.trackResult
+                  ? `<div style="border-top:1px solid var(--border);padding-top:18px;margin-top:12px;">
+                      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+                        <div><span style="font-size:11px;color:var(--muted);">Order ID</span><div class="font-mono-nums" style="font-weight:700;font-size:18px;">${esc(state.trackResult.id)}</div></div>
+                        <div><span style="font-size:11px;color:var(--muted);">Status</span><div style="font-weight:700;color:var(--accent);text-transform:uppercase;">${esc(state.trackResult.status)}</div></div>
+                        ${state.trackResult.steadfastTrackingCode ? `<div><span style="font-size:11px;color:var(--muted);">Steadfast Tracking</span><div class="font-mono-nums" style="font-weight:700;">${esc(state.trackResult.steadfastTrackingCode)} (${esc(state.trackResult.steadfastStatus)})</div></div>` : ''}
+                      </div>
+                      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px;">
+                        ${steps
+                          .map(
+                            (st, i) => `<div style="text-align:center;">
+                              <div style="height:6px;border-radius:9999px;background:${curIdx >= i ? '#111827' : '#e2e8f0'};margin-bottom:6px;"></div>
+                              <span style="font-size:11px;font-weight:600;text-transform:capitalize;color:${curIdx >= i ? '#111827' : '#94a3b8'};">${st}</span>
+                            </div>`
+                          )
+                          .join('')}
+                      </div>
+                      ${renderInvoiceBlock(state.trackResult)}
+                    </div>`
+                  : ''
+              }
+            </div>
+          </section>
+        `;
+      }
+
+      function renderAccountPage() {
+        const l = state.lang;
+        const u = state.firebaseUser;
+        const wishProds = state.products.filter((p) => state.wishlist.includes(p.id));
+
+        return `
+          <section class="container" style="max-width:960px;padding:36px 16px;">
+            <button type="button" class="btn-outline" style="margin-bottom:20px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
+            ${
+              !u
+                ? `<div class="empty-box" style="max-width:420px;">
+                    <h1 style="font-size:20px;margin:0 0 8px;">${l === 'bn' ? 'কাস্টমার অ্যাকাউন্ট' : 'Customer Account'}</h1>
+                    <p style="font-size:13px;color:var(--muted);margin:0 0 20px;">${l === 'bn' ? 'অর্ডার হিস্ট্রি, ঠিকানা এবং উইশলিস্ট দেখতে Google দিয়ে সাইন-ইন করুন।' : 'Sign in with Google to view orders, saved address, and wishlist.'}</p>
+                    <button type="button" class="btn-dark" style="width:100%;" data-action="user-google-signin">${l === 'bn' ? 'Google দিয়ে সাইন-ইন করুন' : 'Sign in with Google'}</button>
+                  </div>`
+                : `<div class="grid-2">
+                    <div class="card">
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px;">
+                        <div><strong>${esc(u.displayName || u.email)}</strong><div style="font-size:12px;color:var(--muted);">${esc(u.email)}</div></div>
+                        <button type="button" class="btn-outline" data-action="user-signout">${l === 'bn' ? 'লগআউট' : 'Sign Out'}</button>
+                      </div>
+                      <form id="profile-form" style="display:flex;flex-direction:column;gap:10px;">
+                        <input name="name" value="${esc(state.userProfile?.name || u.displayName || '')}" placeholder="${l === 'bn' ? 'নাম' : 'Name'}" class="input" />
+                        <input name="phone" value="${esc(state.userProfile?.phone || '')}" placeholder="${l === 'bn' ? 'মোবাইল' : 'Phone'}" class="input" />
+                        <select name="district" class="input">
+                          ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${(state.userProfile?.district || 'Dhaka') === d.en ? 'selected' : ''}>${esc(l === 'bn' ? d.bn : d.en)}</option>`).join('')}
+                        </select>
+                        <textarea name="address" rows="2" placeholder="${l === 'bn' ? 'ঠিকানা' : 'Address'}" class="input">${esc(state.userProfile?.address || '')}</textarea>
+                        <button type="submit" class="btn-dark">${l === 'bn' ? 'সেভ করুন' : 'Save Profile'}</button>
+                      </form>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                      <div class="card">
+                        <h3 style="font-size:15px;margin:0 0 10px;">${l === 'bn' ? 'আপনার অর্ডারসমূহ' : 'Your Orders'} (${state.userOrders.length})</h3>
+                        ${
+                          state.userOrders.length === 0
+                            ? `<p style="font-size:13px;color:var(--muted);">${l === 'bn' ? 'এখনো কোনো অর্ডার নেই।' : 'No orders yet.'}</p>`
+                            : state.userOrders
+                                .map(
+                                  (o) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
+                                    <div><strong class="font-mono-nums">${esc(o.id)}</strong><div style="font-size:11px;color:var(--muted);">${esc(o.paymentMethod)}</div></div>
+                                    <div style="text-align:right;"><strong class="font-mono-nums">৳${Number(o.total).toLocaleString()}</strong><div style="font-size:11px;color:var(--accent);text-transform:uppercase;">${esc(o.status)}</div></div>
+                                  </div>`
+                                )
+                                .join('')
+                        }
+                      </div>
+                      <div class="card">
+                        <h3 style="font-size:15px;margin:0 0 10px;">${l === 'bn' ? 'উইশলিস্ট' : 'Wishlist'} (${wishProds.length})</h3>
+                        ${
+                          wishProds.length === 0
+                            ? `<p style="font-size:13px;color:var(--muted);">${l === 'bn' ? 'উইশলিস্ট খালি।' : 'Empty.'}</p>`
+                            : wishProds.map((p) => `<div style="padding:6px 0;font-size:13px;cursor:pointer;" data-action="open-pdp" data-id="${esc(p.id)}">${esc(l === 'bn' ? p.titleBn : p.titleEn)} — <strong>৳${p.price}</strong></div>`).join('')
+                        }
+                      </div>
+                    </div>
+                  </div>`
+            }
+          </section>
+        `;
+      }
+
+      // --- Admin Login & 18-Tab Admin Dashboard ---
+      function renderAdminView() {
+        const l = state.lang;
+        if (!state.adminToken) {
+          return `
+            <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fafafa;">
+              <div class="card" style="max-width:420px;width:100%;padding:28px;">
+                <button type="button" class="btn-outline" style="margin-bottom:16px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
+                <h1 style="font-size:20px;margin:0 0 4px;">${l === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Portal Sign In'}</h1>
+                <p style="font-size:12px;color:var(--muted);margin:0 0 20px;">
+                  ${state.adminSetupMode ? (l === 'bn' ? 'প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট ও লগইন করুন' : 'First-run admin passcode setup & login') : (l === 'bn' ? 'অনুমোদিত অ্যাডমিন তথ্য দিয়ে প্রবেশ করুন' : 'Enter authorized administrator credentials')}
+                </p>
+                <form id="admin-login-form" autocomplete="off" style="display:flex;flex-direction:column;gap:12px;">
+                  <div>
+                    <label class="field-label">${l === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}</label>
+                    <input type="email" name="email" required autocomplete="off" placeholder="admin@domain.com" class="input" />
+                  </div>
+                  <div>
+                    <label class="field-label">${state.adminSetupMode ? (l === 'bn' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set Passcode') : (l === 'bn' ? 'পাসওয়ার্ড' : 'Password')}</label>
+                    <input type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="input" />
+                  </div>
+                  ${state.errorMsg ? `<div class="alert-err">${esc(state.errorMsg)}</div>` : ''}
+                  <button type="submit" class="btn-dark" style="width:100%;">${state.adminSetupMode ? (l === 'bn' ? 'সেট করে প্রবেশ করুন' : 'Claim & Sign In') : (l === 'bn' ? 'লগইন করুন' : 'Sign In')}</button>
+                </form>
+                <div style="text-align:center;font-size:11px;color:#94a3b8;margin:16px 0;">OR AUTHORIZED GOOGLE</div>
+                <div class="grid-2" style="gap:8px;">
+                  <button type="button" class="btn-outline" data-action="admin-google-popup">Google (Desktop)</button>
+                  <button type="button" class="btn-outline" data-action="admin-google-redirect">Google (Mobile)</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const revTotal = state.adminOrders.filter((o) => o.status !== 'cancelled').reduce((sum, o) => sum + o.total, 0);
+        const lowStock = state.products.filter((p) => p.stock <= 5).length;
+        const s = state.settings;
+        const ep = state.adminEditProduct;
+
+        return `
+          <div class="admin-shell">
+            ${state.adminSidebarOpen ? `<div class="drawer-backdrop" style="z-index:50;" data-action="close-admin-sidebar"></div>` : ''}
+            <aside class="admin-sidebar ${state.adminSidebarOpen ? 'open' : ''} no-print">
+              <div style="height:64px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;">
+                <div>
+                  <div class="font-brand-display" style="font-size:20px;color:#fff;">${esc(s.brandNameBn)}</div>
+                  <div style="font-size:11px;color:#94a3b8;">${esc(state.adminEmail)}</div>
+                </div>
+                <button type="button" class="icon-btn-plain mobile-only" data-action="close-admin-sidebar">${svgClose}</button>
+              </div>
+              <nav style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:2px;">
+                ${ADMIN_TABS.map((tb) => `<button type="button" class="admin-tab-btn ${state.adminTab === tb.id ? 'active' : ''}" data-action="admin-tab" data-tab="${tb.id}">${esc(tb.label)}</button>`).join('')}
+              </nav>
+              <div style="padding:10px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:4px;">
+                <button type="button" class="admin-tab-btn" data-action="go-home">&larr; View Storefront</button>
+                <button type="button" class="admin-tab-btn" style="color:#fca5a5;" data-action="admin-logout">Sign Out</button>
+              </div>
+            </aside>
+
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+              <header class="site-header no-print" style="height:64px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <button type="button" class="header-icon-btn mobile-only" data-action="open-admin-sidebar">${svgMenu}</button>
+                  <strong style="font-size:17px;">${esc(ADMIN_TABS.find((t) => t.id === state.adminTab)?.label || '')}</strong>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  ${!isGoogleAdmin() ? `<button type="button" class="btn-primary-accent" style="padding:7px 12px;font-size:12px;" data-action="admin-connect-google">Connect Google Cloud Sync</button>` : ''}
+                  <button type="button" class="btn-outline" data-action="admin-refresh">Sync</button>
+                </div>
+              </header>
+
+              <main style="padding:20px;max-width:1100px;width:100%;margin:0 auto;">
+                ${state.errorMsg ? `<div class="alert-err" style="margin-bottom:14px;">${esc(state.errorMsg)}</div>` : ''}
+                ${renderAdminTabBody(revTotal, lowStock, ep, s)}
+              </main>
+            </div>
+          </div>
+          ${
+            state.adminInvoiceOrder
+              ? `<div class="overlay" data-action="close-admin-invoice">
+                  <div class="modal-card" style="max-width:640px;" onclick="event.stopPropagation()">
+                    <div class="modal-head no-print">
+                      <strong>Invoice #${esc(state.adminInvoiceOrder.id)}</strong>
+                      <button type="button" class="icon-btn-plain" data-action="close-admin-invoice">${svgClose}</button>
+                    </div>
+                    <div class="modal-body">${renderInvoiceBlock(state.adminInvoiceOrder)}</div>
+                  </div>
+                </div>`
+              : ''
+          }
+        `;
+      }
+
+      function renderAdminTabBody(revTotal, lowStock, ep, s) {
+        switch (state.adminTab) {
+          case 'overview':
+            return `
+              <div class="grid-4" style="margin-bottom:20px;">
+                <div class="card"><div style="font-size:12px;color:var(--muted);">Total Revenue</div><div class="font-mono-nums" style="font-size:24px;font-weight:700;margin-top:4px;">৳${revTotal.toLocaleString()}</div></div>
+                <div class="card"><div style="font-size:12px;color:var(--muted);">Total Orders</div><div class="font-mono-nums" style="font-size:24px;font-weight:700;margin-top:4px;">${state.adminOrders.length}</div></div>
+                <div class="card"><div style="font-size:12px;color:var(--muted);">Products</div><div class="font-mono-nums" style="font-size:24px;font-weight:700;margin-top:4px;">${state.products.length}</div></div>
+                <div class="card"><div style="font-size:12px;color:var(--muted);">Low Stock (&le;5)</div><div class="font-mono-nums" style="font-size:24px;font-weight:700;color:#b91c1c;margin-top:4px;">${lowStock}</div></div>
+              </div>
+              <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+                <div>
+                  <strong>High-Traffic RAM Cache & Cross-Device Live Sync</strong>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Catalog v${state.version} · Cloud Sync: ${isGoogleAdmin() ? 'Connected via Google Admin' : 'Server RAM + SSE Active'}</div>
+                </div>
+                <button type="button" class="btn-primary-accent" data-action="admin-new-product">+ Add New Product</button>
+              </div>
+            `;
+
+          case 'products':
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                  <strong>All Products (${state.products.length})</strong>
+                  <button type="button" class="btn-dark" data-action="admin-new-product">+ Add Product</button>
+                </div>
+                ${
+                  state.products.length === 0
+                    ? `<p style="color:var(--muted);text-align:center;padding:24px 0;">No products published yet. Click "+ Add Product" to enter manually.</p>`
+                    : `<div style="overflow-x:auto;"><table>
+                        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th style="text-align:right;">Actions</th></tr></thead>
+                        <tbody>
+                          ${state.products
+                            .map(
+                              (p) => `<tr>
+                                <td><strong>${esc(p.titleBn)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.titleEn)}</div></td>
+                                <td>${esc(p.categoryNameBn)}</td>
+                                <td class="font-mono-nums">৳${Number(p.price).toLocaleString()}</td>
+                                <td class="font-mono-nums">${p.stock}</td>
+                                <td style="text-align:right;white-space:nowrap;">
+                                  <button type="button" class="btn-outline" data-action="admin-edit-prod" data-id="${esc(p.id)}">Edit</button>
+                                  <button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-prod" data-id="${esc(p.id)}">Delete</button>
+                                </td>
+                              </tr>`
+                            )
+                            .join('')}
+                        </tbody>
+                      </table></div>`
+                }
+              </div>
+            `;
+
+          case 'add_product':
+            return `
+              <form id="admin-product-form" class="card" style="display:flex;flex-direction:column;gap:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;">
+                  <div>
+                    <strong style="font-size:16px;">${ep ? 'Edit Product' : 'Add New Product (Manual Entry)'}</strong>
+                    <div style="font-size:12px;color:var(--muted);">সব তথ্য ও ছবি নিজ হাতে পূরণ করে পাবলিশ করুন — কোনো ডিফল্ট ডামি ডাটা থাকবে না।</div>
+                  </div>
+                  ${ep ? `<button type="button" class="btn-outline" data-action="admin-tab" data-tab="products">Cancel</button>` : ''}
+                </div>
+                <div class="grid-2">
+                  <div><label class="field-label">Title (Bangla) *</label><input name="titleBn" value="${esc(ep?.titleBn || '')}" class="input" placeholder="প্রোডাক্টের নাম (বাংলা)" /></div>
+                  <div><label class="field-label">Title (English)</label><input name="titleEn" value="${esc(ep?.titleEn || '')}" class="input" placeholder="Product Title (English)" /></div>
+                </div>
+                <div class="grid-4">
+                  <div>
+                    <label class="field-label">Category *</label>
+                    <select name="categoryId" required class="input">
+                      <option value="">-- Select --</option>
+                      ${state.categories.map((c) => `<option value="${esc(c.id)}" ${ep?.categoryId === c.id ? 'selected' : ''}>${esc(c.nameBn)} (${esc(c.nameEn)})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div><label class="field-label">Selling Price (৳) *</label><input name="price" type="number" min="1" required value="${ep ? ep.price : ''}" placeholder="৳" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Compare Price (৳)</label><input name="comparePrice" type="number" min="0" value="${ep && ep.comparePrice > 0 ? ep.comparePrice : ''}" placeholder="৳" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Stock Qty *</label><input name="stock" type="number" min="0" required value="${ep ? ep.stock : ''}" placeholder="0" class="input font-mono-nums" /></div>
+                </div>
+                <div class="grid-3">
+                  <div><label class="field-label">Sizes (comma separated)</label><input name="sizes" value="${esc((ep?.sizes || []).join(', '))}" placeholder="M, L, XL, XXL" class="input" /></div>
+                  <div><label class="field-label">Colors (comma separated)</label><input name="colors" value="${esc((ep?.colors || []).join(', '))}" placeholder="Black, Navy, Olive" class="input" /></div>
+                  <div><label class="field-label">SKU</label><input name="sku" value="${esc(ep?.sku || '')}" placeholder="BN-TR-01" class="input font-mono-nums" /></div>
+                </div>
+
+                <div class="card" style="background:#f8fafc;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <strong style="font-size:13px;">Product Photos (${state.adminDraftImages.length}/8 — Auto-Compressed Portable)</strong>
+                    <label class="btn-dark" style="cursor:pointer;">
+                      <span>Upload Photos</span>
+                      <input id="prod-photo-upload" type="file" accept="image/*" multiple style="display:none;" />
+                    </label>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-bottom:10px;">
+                    <input id="prod-img-url-input" class="input" placeholder="https://... (Optional direct URL)" style="font-size:12px;" />
+                    <button type="button" class="btn-outline" data-action="add-prod-img-url">Add URL</button>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;">
+                    ${state.adminDraftImages
+                      .map(
+                        (im, i) => `<div style="position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid var(--border);">
+                          <img src="${esc(safeUrl(im))}" style="width:100%;height:100%;object-fit:cover;" />
+                          <button type="button" data-action="rm-draft-img" data-idx="${i}" style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.75);color:#fff;border:none;border-radius:9999px;width:20px;height:20px;cursor:pointer;font-size:11px;">&times;</button>
+                        </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <label class="field-label">Homepage Sections</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    ${Object.keys(SECTION_LABELS)
+                      .map((sk) => `<button type="button" class="pill-btn ${state.adminDraftSections.includes(sk) ? 'active' : ''}" data-action="toggle-draft-sec" data-sec="${sk}">${esc(SECTION_LABELS[sk].en)}</button>`)
+                      .join('')}
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div><label class="field-label">YouTube Video URL (Optional)</label><input name="youtubeUrl" type="url" value="${esc(ep?.youtubeUrl || '')}" class="input" /></div>
+                  <div style="display:flex;align-items:flex-end;padding-bottom:8px;">
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;">
+                      <input type="checkbox" name="active" ${!ep || ep.active ? 'checked' : ''} /> Published & Active
+                    </label>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div><label class="field-label">Description (Bangla)</label><textarea name="descriptionBn" rows="3" class="input">${esc(ep?.descriptionBn || '')}</textarea></div>
+                  <div><label class="field-label">Description (English)</label><textarea name="descriptionEn" rows="3" class="input">${esc(ep?.descriptionEn || '')}</textarea></div>
+                </div>
+
+                <div style="text-align:right;">
+                  <button type="submit" class="btn-primary-accent">${ep ? 'Save Changes' : 'Publish Product'}</button>
+                </div>
+              </form>
+            `;
+
+          case 'categories':
+            return `
+              <div class="grid-2">
+                <form id="admin-cat-form" class="card" style="display:flex;flex-direction:column;gap:10px;height:fit-content;">
+                  <strong>Add Category</strong>
+                  <input name="nameBn" required placeholder="Category Name (BN)" class="input" />
+                  <input name="nameEn" placeholder="Category Name (EN)" class="input" />
+                  <input id="cat-img-upload" type="file" accept="image/*" style="font-size:12px;" />
+                  <button type="submit" class="btn-dark">Save Category</button>
+                </form>
+                <div class="card">
+                  <strong style="display:block;margin-bottom:12px;">Active Categories (${state.categories.length})</strong>
+                  ${state.categories
+                    .map(
+                      (c) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                        <div><strong>${esc(c.nameBn)}</strong> <span style="font-size:12px;color:var(--muted);">(${esc(c.nameEn)})</span></div>
+                        <button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-cat" data-id="${esc(c.id)}">Delete</button>
+                      </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `;
+
+          case 'orders':
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
+                  <strong>Orders (${state.adminOrders.length})</strong>
+                  <span style="font-size:12px;color:var(--muted);">Steadfast: ${state.adminSteadfastReady || (state.adminSfKey && state.adminSfSecret) ? 'Ready' : 'Set keys in Shipping tab'}</span>
+                </div>
+                ${
+                  state.adminOrders.length === 0
+                    ? `<p style="color:var(--muted);text-align:center;padding:20px 0;">No orders yet.</p>`
+                    : state.adminOrders
+                        .map(
+                          (o) => `<div style="border-bottom:1px solid #f1f5f9;padding:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;">
+                            <div>
+                              <strong class="font-mono-nums">${esc(o.id)}</strong> · <span>${esc(o.customerName)}</span> (<span class="font-mono-nums">${esc(o.phone)}</span>)
+                              <div style="font-size:12px;color:var(--muted);">${esc(o.address)}, ${esc(o.district)} · ${esc(o.paymentMethod.toUpperCase())} ${o.trxId ? `(${esc(o.trxId)})` : ''}</div>
+                              ${o.steadfastConsignmentId ? `<div class="font-mono-nums" style="font-size:12px;color:#047857;">Steadfast CID: ${esc(o.steadfastConsignmentId)} · Tracking: ${esc(o.steadfastTrackingCode)} (${esc(o.steadfastStatus)})</div>` : ''}
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                              <strong class="font-mono-nums">৳${Number(o.total).toLocaleString()}</strong>
+                              <select class="input" style="width:auto;padding:5px 8px;font-size:12px;" data-action="admin-order-status" data-id="${esc(o.id)}">
+                                ${['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                              </select>
+                              ${
+                                !o.steadfastConsignmentId
+                                  ? `<button type="button" class="btn-dark" style="padding:6px 10px;font-size:11px;" data-action="sf-book" data-id="${esc(o.id)}">Book Steadfast</button>`
+                                  : `<button type="button" class="btn-outline" data-action="sf-status" data-id="${esc(o.id)}">Steadfast Status</button>`
+                              }
+                              <button type="button" class="btn-outline" data-action="admin-print-inv" data-id="${esc(o.id)}">Invoice</button>
+                            </div>
+                          </div>`
+                        )
+                        .join('')
+                }
+              </div>
+            `;
+
+          case 'customers':
+            return `<div class="card"><strong>Customers (${state.adminCustomers.length})</strong><div style="overflow-x:auto;margin-top:12px;"><table><thead><tr><th>Name</th><th>Phone</th><th>District</th><th>Address</th></tr></thead><tbody>${state.adminCustomers.map((c) => `<tr><td>${esc(c.name)}</td><td class="font-mono-nums">${esc(c.phone)}</td><td>${esc(c.district)}</td><td>${esc(c.address)}</td></tr>`).join('')}</tbody></table></div></div>`;
+
+          case 'inventory':
+            return `<div class="card"><strong>Inventory Control</strong><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">${state.products.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;"><div><strong>${esc(p.titleBn)}</strong> <span class="font-mono-nums" style="font-size:12px;color:var(--muted);">(${esc(p.sku || p.id)})</span></div><div style="display:flex;gap:6px;"><input id="inv-${esc(p.id)}" type="number" min="0" value="${p.stock}" class="input font-mono-nums" style="width:90px;" /><button type="button" class="btn-dark" data-action="save-inv" data-id="${esc(p.id)}">Save</button></div></div>`).join('')}</div></div>`;
+
+          case 'coupons':
+            return `
+              <div class="grid-2">
+                <form id="admin-coupon-form" class="card" style="display:flex;flex-direction:column;gap:10px;height:fit-content;">
+                  <strong>Create Coupon</strong>
+                  <input name="code" required placeholder="BOSTRO10" class="input font-mono-nums" style="text-transform:uppercase;" />
+                  <select name="discountType" class="input"><option value="percent">Percent (%)</option><option value="fixed">Fixed (৳)</option></select>
+                  <input name="discountValue" type="number" min="1" required placeholder="Discount Value" class="input font-mono-nums" />
+                  <input name="minOrder" type="number" min="0" placeholder="Min Order (৳)" class="input font-mono-nums" />
+                  <button type="submit" class="btn-dark">Save Coupon</button>
+                </form>
+                <div class="card">
+                  <strong style="display:block;margin-bottom:10px;">Active Coupons (${state.adminCoupons.length})</strong>
+                  ${state.adminCoupons.map((c) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;"><div><strong class="font-mono-nums">${esc(c.code)}</strong> (${c.discountType === 'percent' ? `${c.discountValue}%` : `৳${c.discountValue}`})</div><button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-coupon" data-id="${esc(c.id)}">Delete</button></div>`).join('')}
+                </div>
+              </div>
+            `;
+
+          case 'reviews':
+            return `<div class="card"><strong>Reviews (${state.reviews.length})</strong><div style="margin-top:12px;">${state.reviews.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;"><div><strong>${esc(r.customerName)} (${r.rating}★)</strong><div>${esc(r.comment)}</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn-outline" data-action="admin-toggle-rev" data-id="${esc(r.id)}">${r.approved ? 'Approved' : 'Approve'}</button><button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-rev" data-id="${esc(r.id)}">Delete</button></div></div>`).join('')}</div></div>`;
+
+          case 'banners':
+            return `
+              <div class="grid-2">
+                <form id="admin-banner-form" class="card" style="display:flex;flex-direction:column;gap:10px;height:fit-content;">
+                  <strong>Add Banner</strong>
+                  <input name="titleBn" required placeholder="Headline (BN)" class="input" />
+                  <input name="titleEn" placeholder="Headline (EN)" class="input" />
+                  <input name="subtitleBn" placeholder="Subtitle (BN)" class="input" />
+                  <input name="subtitleEn" placeholder="Subtitle (EN)" class="input" />
+                  <input id="ban-img-upload" type="file" accept="image/*" style="font-size:12px;" />
+                  <button type="submit" class="btn-dark">Publish Banner</button>
+                </form>
+                <div class="card">
+                  <strong style="display:block;margin-bottom:10px;">Active Banners (${state.banners.length})</strong>
+                  ${state.banners.map((b) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;"><div><strong>${esc(b.titleBn)}</strong></div><button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-banner" data-id="${esc(b.id)}">Delete</button></div>`).join('')}
+                </div>
+              </div>
+            `;
+
+          case 'branding':
+            return `
+              <form id="admin-settings-form" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:12px;">
+                <strong>Logo & Brand Identity</strong>
+                <div class="grid-2">
+                  <div><label class="field-label">Brand Name (BN)</label><input name="brandNameBn" value="${esc(s.brandNameBn)}" class="input" /></div>
+                  <div><label class="field-label">Brand Name (EN)</label><input name="brandNameEn" value="${esc(s.brandNameEn)}" class="input" /></div>
+                  <div><label class="field-label">Tagline (BN)</label><input name="taglineBn" value="${esc(s.taglineBn)}" class="input" /></div>
+                  <div><label class="field-label">Tagline (EN)</label><input name="taglineEn" value="${esc(s.taglineEn)}" class="input" /></div>
+                  <div><label class="field-label">Primary Color</label><input name="primaryColor" type="color" value="${esc(s.primaryColor)}" class="input" style="height:40px;" /></div>
+                  <div><label class="field-label">Accent Color</label><input name="accentColor" type="color" value="${esc(s.accentColor)}" class="input" style="height:40px;" /></div>
+                </div>
+                <div><label class="field-label">Logo URL</label><input name="logoDataUrl" value="${esc(s.logoDataUrl)}" class="input" /></div>
+                <button type="submit" class="btn-dark" style="width:fit-content;">Save Branding</button>
+              </form>
+            `;
+
+          case 'website':
+            return `
+              <form id="admin-settings-form" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:12px;">
+                <strong>Website Settings</strong>
+                <div><label class="field-label">Announcement (BN)</label><input name="announcementBn" value="${esc(s.announcementBn)}" class="input" /></div>
+                <div><label class="field-label">Announcement (EN)</label><input name="announcementEn" value="${esc(s.announcementEn)}" class="input" /></div>
+                <div><label class="field-label">Default Language</label><select name="defaultLang" class="input"><option value="bn" ${s.defaultLang === 'bn' ? 'selected' : ''}>Bangla</option><option value="en" ${s.defaultLang === 'en' ? 'selected' : ''}>English</option></select></div>
+                <button type="submit" class="btn-dark" style="width:fit-content;">Save Website Settings</button>
+              </form>
+            `;
+
+          case 'shipping':
+            return `
+              <form id="admin-settings-form" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:12px;">
+                <strong>Delivery Charges & Steadfast Courier</strong>
+                <div class="grid-3">
+                  <div><label class="field-label">Dhaka (৳)</label><input name="deliveryDhaka" type="number" value="${s.deliveryDhaka}" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Outside Dhaka (৳)</label><input name="deliveryOutside" type="number" value="${s.deliveryOutside}" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Free Over (৳+)</label><input name="freeDeliveryThreshold" type="number" value="${s.freeDeliveryThreshold}" class="input font-mono-nums" /></div>
+                </div>
+                <div><label class="field-label">Cloudflare Relay URL (Optional HTTPS)</label><input name="steadfastRelayUrl" value="${esc(s.steadfastRelayUrl)}" placeholder="https://your-relay.workers.dev" class="input" /></div>
+                <div class="grid-2">
+                  <div><label class="field-label">Session Api-Key (if not in Secrets)</label><input id="sf-api-key-input" type="password" value="${esc(state.adminSfKey)}" class="input" /></div>
+                  <div><label class="field-label">Session Secret-Key</label><input id="sf-secret-key-input" type="password" value="${esc(state.adminSfSecret)}" class="input" /></div>
+                </div>
+                <button type="submit" class="btn-dark" style="width:fit-content;">Save Shipping & Steadfast</button>
+              </form>
+            `;
+
+          case 'payments':
+            return `
+              <form id="admin-settings-form" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:12px;">
+                <strong>Payment Settings (bKash, Nagad, Rocket, Bank)</strong>
+                <div class="grid-2">
+                  <div><label class="field-label">bKash Number</label><input name="bkashNumber" value="${esc(s.bkashNumber)}" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Nagad Number</label><input name="nagadNumber" value="${esc(s.nagadNumber)}" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Rocket Number</label><input name="rocketNumber" value="${esc(s.rocketNumber)}" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Bank Name</label><input name="bankName" value="${esc(s.bankName)}" class="input" /></div>
+                  <div><label class="field-label">Bank Account Name</label><input name="bankAccountName" value="${esc(s.bankAccountName)}" class="input" /></div>
+                  <div><label class="field-label">Bank Account Number</label><input name="bankAccountNumber" value="${esc(s.bankAccountNumber)}" class="input font-mono-nums" /></div>
+                </div>
+                <button type="submit" class="btn-dark" style="width:fit-content;">Save Payment Settings</button>
+              </form>
+            `;
+
+          case 'social':
+            return `
+              <form id="admin-settings-form" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:12px;">
+                <strong>WhatsApp & Social Media</strong>
+                <div><label class="field-label">WhatsApp Number</label><input name="whatsappNumber" value="${esc(s.whatsappNumber)}" class="input font-mono-nums" /></div>
+                <div><label class="field-label">Facebook URL</label><input name="facebookUrl" value="${esc(s.facebookUrl)}" class="input" /></div>
+                <div><label class="field-label">YouTube URL</label><input name="youtubeUrl" value="${esc(s.youtubeUrl)}" class="input" /></div>
+                <div><label class="field-label">TikTok URL</label><input name="tiktokUrl" value="${esc(s.tiktokUrl)}" class="input" /></div>
+                <div><label class="field-label">Instagram URL</label><input name="instagramUrl" value="${esc(s.instagramUrl)}" class="input" /></div>
+                <button type="submit" class="btn-dark" style="width:fit-content;">Save Social Media</button>
+              </form>
+            `;
+
+          case 'newsletter':
+            return `<div class="card"><strong>Newsletter Subscribers (${state.adminNewsletter.length})</strong><div style="margin-top:12px;">${state.adminNewsletter.map((n) => `<div style="padding:6px 0;border-bottom:1px solid #f1f5f9;">${esc(n.email)}</div>`).join('')}</div></div>`;
+
+          case 'reports':
+            return `
+              <div class="card" style="max-width:520px;">
+                <strong>Export Reports & CSV</strong>
+                <div style="display:flex;gap:10px;margin-top:14px;">
+                  <button type="button" class="btn-dark" data-action="dl-csv" data-type="orders">Download Orders CSV</button>
+                  <button type="button" class="btn-outline" data-action="dl-csv" data-type="inventory">Download Inventory CSV</button>
+                </div>
+              </div>
+            `;
+
+          case 'security':
+            return `
+              <div class="grid-2">
+                <form id="admin-pass-form" class="card" style="display:flex;flex-direction:column;gap:10px;">
+                  <strong>Change Admin Passcode</strong>
+                  <input type="password" name="newPassword" required minlength="6" placeholder="New Passcode (min 6 chars)" class="input" />
+                  <button type="submit" class="btn-dark">Update Passcode</button>
+                </form>
+                <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+                  <strong>Backup & Cloud Sync</strong>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" class="btn-dark" data-action="export-backup">Export JSON Backup</button>
+                    <label class="btn-outline" style="cursor:pointer;"><span>Restore JSON</span><input id="restore-backup-input" type="file" accept="application/json" style="display:none;" /></label>
+                  </div>
+                </div>
+              </div>
+            `;
+        }
+        return '';
+      }
+
+      // --- Main Render Function ---
+      function render() {
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        let content = '';
+        if (state.route === 'admin') {
+          content = renderAdminView();
+        } else {
+          content = `
+            <div style="min-height:100vh;display:flex;flex-direction:column;">
+              ${renderHeader()}
+              <main style="flex:1;">
+                ${state.route === 'track' ? renderTrackPage() : state.route === 'account' ? renderAccountPage() : renderStorefront()}
+              </main>
+              ${renderFooter()}
+              ${renderFloatingActions()}
+              ${renderModals()}
+            </div>
+          `;
+        }
+
+        if (state.toast) {
+          content += `<div style="position:fixed;top:16px;right:16px;z-index:80;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(state.toast)}</div>`;
+        }
+
+        root.innerHTML = content;
+        bindDynamicInputs();
+      }
+
+      let focusSearchNext = false;
+
+      function bindDynamicInputs() {
+        const searchEl = document.getElementById('global-search-input');
+        if (searchEl) {
+          if (focusSearchNext) {
+            focusSearchNext = false;
+            searchEl.focus();
+            searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length);
+          }
+          searchEl.oninput = (e) => {
+            state.searchQuery = e.target.value;
+            state.route = '';
+            focusSearchNext = true;
+            render();
+          };
+        }
+
+        const distSel = document.getElementById('checkout-district-select');
+        if (distSel) {
+          distSel.onchange = (e) => {
+            state.checkoutDistrict = e.target.value;
+            render();
+          };
+        }
+
+        const prodPhotoInput = document.getElementById('prod-photo-upload');
+        if (prodPhotoInput) {
+          prodPhotoInput.onchange = async (e) => {
+            const files = Array.from(e.target.files || []).slice(0, Math.max(0, 8 - state.adminDraftImages.length));
+            for (const f of files) {
+              const url = await compressImage(f, 800, 0.78);
+              state.adminDraftImages.push(url);
+            }
+            render();
+          };
+        }
+
+        const restoreInput = document.getElementById('restore-backup-input');
+        if (restoreInput) {
+          restoreInput.onchange = async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const json = JSON.parse(await f.text());
+            await fetch('/api/admin/backup/import', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
+              body: JSON.stringify(json),
+            });
+            await loadAdminDashboard();
+            await fetchCatalogFromServer();
+            notify('Backup restored!');
+          };
+        }
+      }
+
+      // --- Global Event Delegation (Click & Submit) ---
+      document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        switch (action) {
+          case 'close-announcement':
+            state.showAnnouncement = false;
+            render();
+            break;
+          case 'go-home':
+            state.selectedCategoryId = 'all';
+            navigate('');
+            break;
+          case 'nav':
+            state.mobileMenuOpen = false;
+            navigate(btn.dataset.route || '');
+            break;
+          case 'toggle-lang':
+            state.lang = state.lang === 'bn' ? 'en' : 'bn';
+            localStorage.setItem('bostronir_lang', state.lang);
+            state.mobileMenuOpen = false;
+            render();
+            break;
+          case 'toggle-search':
+            state.showSearch = !state.showSearch;
+            focusSearchNext = state.showSearch;
+            render();
+            break;
+          case 'open-mobile-menu':
+            state.mobileMenuOpen = true;
+            render();
+            break;
+          case 'close-mobile-menu':
+            state.mobileMenuOpen = false;
+            render();
+            break;
+          case 'scroll-catalog':
+            document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+            break;
+          case 'hero-prev': {
+            const len = state.banners.filter((b) => b.active).length || 1;
+            state.heroSlide = (state.heroSlide - 1 + len) % len;
+            render();
+            break;
+          }
+          case 'hero-next': {
+            const len = state.banners.filter((b) => b.active).length || 1;
+            state.heroSlide = (state.heroSlide + 1) % len;
+            render();
+            break;
+          }
+          case 'hero-dot':
+            state.heroSlide = Number(btn.dataset.idx || 0);
+            render();
+            break;
+          case 'filter-cat':
+            state.selectedCategoryId = btn.dataset.id || 'all';
+            state.mobileMenuOpen = false;
+            state.route = '';
+            window.location.hash = '';
+            render();
+            document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+            break;
+          case 'toggle-wish': {
+            const id = btn.dataset.id;
+            state.wishlist = state.wishlist.includes(id) ? state.wishlist.filter((x) => x !== id) : [...state.wishlist, id];
+            saveWishlist();
+            render();
+            break;
+          }
+          case 'toggle-comp': {
+            const id = btn.dataset.id;
+            state.compareIds = state.compareIds.includes(id) ? state.compareIds.filter((x) => x !== id) : [...state.compareIds.slice(-2), id];
+            saveCompare();
+            render();
+            break;
+          }
+          case 'open-compare':
+            state.compareOpen = true;
+            render();
+            break;
+          case 'close-compare':
+            state.compareOpen = false;
+            render();
+            break;
+          case 'quick-add': {
+            const p = state.products.find((x) => x.id === btn.dataset.id);
+            if (!p) break;
+            const color = p.colors?.[0] || 'Standard';
+            const size = p.sizes?.[0] || 'Free Size';
+            addItemsToCart([{ key: `${p.id}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color, size, quantity: 1, stock: p.stock }], false);
+            break;
+          }
+          case 'open-pdp': {
+            const p = state.products.find((x) => x.id === btn.dataset.id);
+            if (!p) break;
+            state.activeProduct = p;
+            state.pdpImgIdx = 0;
+            state.pdpShowVideo = false;
+            state.pdpColor = p.colors?.[0] || 'Standard';
+            state.pdpSize = p.sizes?.[0] || 'Free Size';
+            state.pdpQty = 1;
+            state.pdpVariants = [];
+            render();
+            break;
+          }
+          case 'close-pdp':
+            state.activeProduct = null;
+            render();
+            break;
+          case 'pdp-img':
+            state.pdpShowVideo = false;
+            state.pdpImgIdx = Number(btn.dataset.idx || 0);
+            render();
+            break;
+          case 'pdp-video':
+            state.pdpShowVideo = true;
+            render();
+            break;
+          case 'pdp-color':
+            state.pdpColor = btn.dataset.val;
+            render();
+            break;
+          case 'pdp-size':
+            state.pdpSize = btn.dataset.val;
+            render();
+            break;
+          case 'pdp-qty':
+            state.pdpQty = Math.max(1, state.pdpQty + Number(btn.dataset.delta || 0));
+            render();
+            break;
+          case 'pdp-toggle-var': {
+            const c = btn.dataset.color;
+            const sz = btn.dataset.size;
+            const idx = state.pdpVariants.findIndex((v) => v.color === c && v.size === sz);
+            if (idx >= 0) state.pdpVariants.splice(idx, 1);
+            else state.pdpVariants.push({ color: c, size: sz, quantity: 1 });
+            render();
+            break;
+          }
+          case 'pdp-var-qty': {
+            const idx = Number(btn.dataset.idx);
+            const delta = Number(btn.dataset.delta);
+            if (state.pdpVariants[idx]) {
+              state.pdpVariants[idx].quantity = Math.max(1, state.pdpVariants[idx].quantity + delta);
+              render();
+            }
+            break;
+          }
+          case 'pdp-add': {
+            const p = state.activeProduct;
+            if (!p) break;
+            const buyNow = btn.dataset.buy === '1';
+            const items = state.pdpVariants.length > 0
+              ? state.pdpVariants.map((v) => ({ key: `${p.id}__${v.color}__${v.size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color: v.color, size: v.size, quantity: v.quantity, stock: p.stock }))
+              : [{ key: `${p.id}__${state.pdpColor}__${state.pdpSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color: state.pdpColor, size: state.pdpSize, quantity: state.pdpQty, stock: p.stock }];
+            state.activeProduct = null;
+            addItemsToCart(items, buyNow);
+            break;
+          }
+          case 'open-lightbox':
+            state.lightboxUrl = btn.dataset.url || '';
+            render();
+            break;
+          case 'close-lightbox':
+            state.lightboxUrl = '';
+            render();
+            break;
+          case 'open-cart':
+            state.cartOpen = true;
+            render();
+            break;
+          case 'close-cart':
+            state.cartOpen = false;
+            render();
+            break;
+          case 'cart-qty': {
+            const k = btn.dataset.key;
+            const d = Number(btn.dataset.delta);
+            state.cart = state.cart.map((i) => (i.key === k ? { ...i, quantity: i.quantity + d } : i)).filter((i) => i.quantity > 0);
+            saveCart();
+            render();
+            break;
+          }
+          case 'cart-remove':
+            state.cart = state.cart.filter((i) => i.key !== btn.dataset.key);
+            saveCart();
+            render();
+            break;
+          case 'open-checkout':
+            state.cartOpen = false;
+            state.checkoutOpen = true;
+            state.completedOrder = null;
+            state.errorMsg = '';
+            render();
+            break;
+          case 'close-checkout':
+            state.checkoutOpen = false;
+            state.completedOrder = null;
+            render();
+            break;
+          case 'checkout-pm':
+            state.checkoutPayment = btn.dataset.pm || 'cod';
+            render();
+            break;
+          case 'apply-coupon': {
+            const code = (document.getElementById('coupon-code-input')?.value || '').trim().toUpperCase();
+            const sub = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+            state.checkoutCouponErr = '';
+            const r = await fetch('/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal: sub }) });
+            const d = await r.json();
+            if (!r.ok || !d.valid) {
+              state.checkoutCoupon = null;
+              state.checkoutCouponErr = d.error || 'Invalid coupon';
+            } else {
+              state.checkoutCoupon = { code: d.code, discount: d.discount };
+            }
+            render();
+            break;
+          }
+          case 'go-track-order':
+            state.checkoutOpen = false;
+            state.completedOrder = null;
+            state.trackPrefill = { orderId: btn.dataset.id || '', phone: btn.dataset.phone || '' };
+            navigate('track');
+            break;
+          case 'copy-text':
+            navigator.clipboard?.writeText(btn.dataset.val || '').catch(() => {});
+            notify(state.lang === 'bn' ? 'কপি হয়েছে!' : 'Copied!');
+            break;
+          case 'toggle-float':
+            state.floatExpanded = !state.floatExpanded;
+            render();
+            break;
+          case 'footer-logo-tap':
+            handleFooterLogoTap();
+            break;
+          case 'user-google-signin':
+            await signInGoogle('popup');
+            break;
+          case 'user-signout':
+            if (fbAuth) await signOut(fbAuth);
+            state.firebaseUser = null;
+            render();
+            break;
+          case 'admin-google-popup': {
+            const u = await signInGoogle('popup');
+            if (u) await exchangeGoogleAdminToken(u);
+            break;
+          }
+          case 'admin-google-redirect':
+            await signInGoogle('redirect');
+            break;
+          case 'admin-connect-google': {
+            const u = await signInGoogle('popup');
+            if (u && u.email?.toLowerCase() === 'sohel901190@gmail.com') {
+              await upsertCloudDoc('site_settings', 'main', state.settings);
+              for (const c of state.categories) await upsertCloudDoc('categories', c.id, c);
+              for (const b of state.banners) await upsertCloudDoc('banners', b.id, b);
+              for (const p of state.products) await upsertCloudDoc('products', p.id, p);
+              await bumpCloudMeta();
+              notify('Google Cloud Sync Connected!');
+              render();
+            }
+            break;
+          }
+          case 'open-admin-sidebar':
+            state.adminSidebarOpen = true;
+            render();
+            break;
+          case 'close-admin-sidebar':
+            state.adminSidebarOpen = false;
+            render();
+            break;
+          case 'admin-tab':
+            state.adminTab = btn.dataset.tab || 'overview';
+            if (state.adminTab === 'add_product') {
+              state.adminEditProduct = null;
+              state.adminDraftImages = [];
+              state.adminDraftSections = [];
+            }
+            state.adminSidebarOpen = false;
+            state.errorMsg = '';
+            render();
+            break;
+          case 'admin-refresh':
+            await loadAdminDashboard();
+            notify('Synced!');
+            break;
+          case 'admin-logout':
+            if (fbAuth) await signOut(fbAuth).catch(() => {});
+            state.adminToken = null;
+            state.adminEmail = '';
+            render();
+            break;
+          case 'admin-new-product':
+            state.adminEditProduct = null;
+            state.adminDraftImages = [];
+            state.adminDraftSections = [];
+            state.adminTab = 'add_product';
+            render();
+            break;
+          case 'admin-edit-prod': {
+            const p = state.products.find((x) => x.id === btn.dataset.id);
+            if (!p) break;
+            state.adminEditProduct = p;
+            state.adminDraftImages = [...(p.images || [])];
+            state.adminDraftSections = [...(p.sections || [])];
+            state.adminTab = 'add_product';
+            render();
+            break;
+          }
+          case 'admin-del-prod': {
+            const id = btn.dataset.id;
+            const next = state.products.filter((p) => p.id !== id);
+            state.products = next;
+            await pushRamSync({ products: next });
+            if (fbDb && isGoogleAdmin()) {
+              await deleteDoc(doc(fbDb, 'products', id)).catch(() => {});
+              await bumpCloudMeta();
+            }
+            notify('Product deleted');
+            render();
+            break;
+          }
+          case 'add-prod-img-url': {
+            const inp = document.getElementById('prod-img-url-input');
+            const val = safeUrl(inp?.value || '');
+            if (val && state.adminDraftImages.length < 8) {
+              state.adminDraftImages.push(val);
+              render();
+            }
+            break;
+          }
+          case 'rm-draft-img':
+            state.adminDraftImages.splice(Number(btn.dataset.idx), 1);
+            render();
+            break;
+          case 'toggle-draft-sec': {
+            const sec = btn.dataset.sec;
+            state.adminDraftSections = state.adminDraftSections.includes(sec) ? state.adminDraftSections.filter((x) => x !== sec) : [...state.adminDraftSections, sec];
+            render();
+            break;
+          }
+          case 'admin-del-cat': {
+            const id = btn.dataset.id;
+            const next = state.categories.filter((c) => c.id !== id);
+            state.categories = next;
+            await pushRamSync({ categories: next });
+            if (fbDb && isGoogleAdmin()) {
+              await deleteDoc(doc(fbDb, 'categories', id)).catch(() => {});
+              await bumpCloudMeta();
+            }
+            notify('Category deleted');
+            render();
+            break;
+          }
+          case 'admin-del-banner': {
+            const id = btn.dataset.id;
+            const next = state.banners.filter((b) => b.id !== id);
+            state.banners = next;
+            await pushRamSync({ banners: next });
+            if (fbDb && isGoogleAdmin()) {
+              await deleteDoc(doc(fbDb, 'banners', id)).catch(() => {});
+              await bumpCloudMeta();
+            }
+            notify('Banner deleted');
+            render();
+            break;
+          }
+          case 'admin-del-coupon': {
+            const id = btn.dataset.id;
+            const next = state.adminCoupons.filter((c) => c.id !== id);
+            state.adminCoupons = next;
+            await pushRamSync({ coupons: next });
+            if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'coupons', id)).catch(() => {});
+            notify('Coupon deleted');
+            render();
+            break;
+          }
+          case 'admin-toggle-rev': {
+            const next = state.reviews.map((r) => (r.id === btn.dataset.id ? { ...r, approved: !r.approved } : r));
+            state.reviews = next;
+            await pushRamSync({ reviews: next });
+            notify('Review updated');
+            render();
+            break;
+          }
+          case 'admin-del-rev': {
+            const next = state.reviews.filter((r) => r.id !== btn.dataset.id);
+            state.reviews = next;
+            await pushRamSync({ reviews: next });
+            notify('Review deleted');
+            render();
+            break;
+          }
+          case 'save-inv': {
+            const id = btn.dataset.id;
+            const inp = document.getElementById(`inv-${id}`);
+            const stock = Math.max(0, Number(inp?.value || 0));
+            const next = state.products.map((p) => (p.id === id ? { ...p, stock } : p));
+            state.products = next;
+            await pushRamSync({ products: next });
+            const edited = next.find((p) => p.id === id);
+            if (edited) {
+              await upsertCloudDoc('products', edited.id, edited);
+              await bumpCloudMeta();
+            }
+            notify('Stock saved');
+            render();
+            break;
+          }
+          case 'sf-book': {
+            const r = await fetch('/api/admin/steadfast/book', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
+              body: JSON.stringify({ orderId: btn.dataset.id, apiKeyOverride: state.adminSfKey, secretKeyOverride: state.adminSfSecret }),
+            });
+            const d = await r.json();
+            if (!r.ok || !d.order) {
+              state.errorMsg = d.error || 'Steadfast booking failed';
+            } else {
+              state.adminOrders = state.adminOrders.map((o) => (o.id === d.order.id ? d.order : o));
+              notify(`Steadfast Booked: ${d.order.steadfastConsignmentId}`);
+            }
+            render();
+            break;
+          }
+          case 'sf-status': {
+            const r = await fetch('/api/admin/steadfast/status', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
+              body: JSON.stringify({ orderId: btn.dataset.id, apiKeyOverride: state.adminSfKey, secretKeyOverride: state.adminSfSecret }),
+            });
+            const d = await r.json();
+            if (!r.ok || !d.order) state.errorMsg = d.error || 'Status check failed';
+            else {
+              state.adminOrders = state.adminOrders.map((o) => (o.id === d.order.id ? d.order : o));
+              notify(`Steadfast Status: ${d.order.steadfastStatus}`);
+            }
+            render();
+            break;
+          }
+          case 'admin-print-inv':
+            state.adminInvoiceOrder = state.adminOrders.find((o) => o.id === btn.dataset.id) || null;
+            render();
+            break;
+          case 'close-admin-invoice':
+            state.adminInvoiceOrder = null;
+            render();
+            break;
+          case 'dl-csv': {
+            const r = await fetch(`/api/admin/reports/csv?type=${encodeURIComponent(btn.dataset.type || 'orders')}`, {
+              headers: { Authorization: `Bearer ${state.adminToken}` },
+            });
+            const blob = await r.blob();
+            const u = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = u;
+            a.download = `bostronir-${btn.dataset.type}.csv`;
+            a.click();
+            URL.revokeObjectURL(u);
+            break;
+          }
+          case 'export-backup': {
+            const r = await fetch('/api/admin/backup/export', { headers: { Authorization: `Bearer ${state.adminToken}` } });
+            const blob = new Blob([await r.text()], { type: 'application/json' });
+            const u = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = u;
+            a.download = `bostronir-backup.json`;
+            a.click();
+            URL.revokeObjectURL(u);
+            break;
+          }
+        }
+      });
+
+      document.addEventListener('change', async (e) => {
+        const el = e.target.closest('[data-action="admin-order-status"]');
+        if (el) {
+          const id = el.dataset.id;
+          const status = el.value;
+          const r = await fetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
+            body: JSON.stringify({ status }),
+          });
+          const d = await r.json();
+          if (r.ok && d.order) {
+            state.adminOrders = state.adminOrders.map((o) => (o.id === id ? d.order : o));
+            notify('Order status updated');
+            render();
+          }
+        }
+      });
+
+      document.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const fd = new FormData(form);
+
+        if (form.id === 'newsletter-form') {
+          const r = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: fd.get('email') }) });
+          if (r.ok) {
+            form.reset();
+            notify(state.lang === 'bn' ? 'সাবস্ক্রাইব সম্পন্ন!' : 'Subscribed!');
+          }
+        } else if (form.id === 'review-form' && state.activeProduct) {
+          await fetch('/api/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productId: state.activeProduct.id, customerName: fd.get('customerName'), rating: Number(fd.get('rating')), comment: fd.get('comment'), userId: fbAuth?.currentUser?.uid || 'guest' }),
+          });
+          form.reset();
+          notify(state.lang === 'bn' ? 'রিভিউ জমা হয়েছে!' : 'Review submitted!');
+        } else if (form.id === 'checkout-form') {
+          state.errorMsg = '';
+          const payload = {
+            userId: fbAuth?.currentUser?.uid || 'guest',
+            customerName: fd.get('customerName'),
+            phone: fd.get('phone'),
+            district: fd.get('district'),
+            address: fd.get('address'),
+            note: fd.get('note') || '',
+            paymentMethod: state.checkoutPayment,
+            trxId: state.checkoutPayment === 'cod' ? '' : (fd.get('trxId') || ''),
+            couponCode: state.checkoutCoupon?.code || '',
+            items: state.cart.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size, color: i.color })),
+          };
+          const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          const d = await r.json();
+          if (!r.ok || !d.order) {
+            state.errorMsg = d.error || 'Order failed';
+            render();
+            return;
+          }
+          if (fbDb && fbAuth?.currentUser?.emailVerified) {
+            await setDoc(doc(fbDb, 'orders', d.order.id), { ...d.order, userId: fbAuth.currentUser.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {});
+          }
+          state.cart = [];
+          saveCart();
+          state.completedOrder = d.order;
+          await fetchCatalogFromServer();
+          render();
+        } else if (form.id === 'track-form') {
+          state.trackErr = '';
+          const orderId = String(fd.get('orderId') || '').trim();
+          const phone = String(fd.get('phone') || '').trim();
+          const r = await fetch(`/api/orders/track?orderId=${encodeURIComponent(orderId)}&phone=${encodeURIComponent(phone)}`);
+          const d = await r.json();
+          if (!r.ok || !d.order) {
+            state.trackResult = null;
+            state.trackErr = d.error || 'Order not found';
+          } else {
+            state.trackResult = d.order;
+          }
+          render();
+        } else if (form.id === 'profile-form' && fbDb && state.firebaseUser) {
+          await setDoc(doc(fbDb, 'users', state.firebaseUser.uid), {
+            uid: state.firebaseUser.uid,
+            email: state.firebaseUser.email || '',
+            name: fd.get('name'),
+            phone: fd.get('phone'),
+            district: fd.get('district'),
+            address: fd.get('address'),
+            wishlist: state.wishlist.slice(0, 50),
+            createdAt: state.userProfile?.createdAt || serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+          notify(state.lang === 'bn' ? 'প্রোফাইল সেভ হয়েছে!' : 'Profile saved!');
+        } else if (form.id === 'admin-login-form') {
+          state.errorMsg = '';
+          const endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
+          const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }) });
+          const d = await r.json();
+          if (!r.ok || !d.token) {
+            state.errorMsg = d.error || 'Authentication failed';
+            render();
+            return;
+          }
+          state.adminToken = d.token;
+          state.adminEmail = d.email || String(fd.get('email'));
+          await loadAdminDashboard();
+          render();
+        } else if (form.id === 'admin-product-form') {
+          const titleBn = String(fd.get('titleBn') || '').trim();
+          const titleEn = String(fd.get('titleEn') || '').trim();
+          const catId = String(fd.get('categoryId') || '').trim();
+          const price = Number(fd.get('price'));
+          const comparePrice = Number(fd.get('comparePrice') || 0);
+          const stock = Number(fd.get('stock'));
+          if ((!titleBn && !titleEn) || !catId || !price || state.adminDraftImages.length === 0) {
+            state.errorMsg = state.lang === 'bn' ? 'নাম, ক্যাটাগরি, দাম ও কমপক্ষে ১টি ছবি দিন।' : 'Title, category, price, and at least 1 photo required.';
+            render();
+            return;
+          }
+          const cat = state.categories.find((c) => c.id === catId);
+          const ep = state.adminEditProduct;
+          const id = ep?.id || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          const prod = {
+            id,
+            titleBn: titleBn || titleEn,
+            titleEn: titleEn || titleBn,
+            slug: id,
+            categoryId: catId,
+            categoryNameBn: cat?.nameBn || '',
+            categoryNameEn: cat?.nameEn || '',
+            price,
+            comparePrice,
+            stock,
+            sku: String(fd.get('sku') || '').trim(),
+            sizes: String(fd.get('sizes') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
+            colors: String(fd.get('colors') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
+            images: [...state.adminDraftImages],
+            youtubeUrl: String(fd.get('youtubeUrl') || '').trim(),
+            descriptionBn: String(fd.get('descriptionBn') || '').trim(),
+            descriptionEn: String(fd.get('descriptionEn') || '').trim(),
+            sections: [...state.adminDraftSections],
+            badgeText: '',
+            active: form.querySelector('[name="active"]')?.checked ?? true,
+            updatedAt: new Date().toISOString(),
+          };
+          const exists = state.products.some((p) => p.id === id);
+          const next = exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products];
+          state.products = next;
+          state.adminEditProduct = null;
+          state.adminDraftImages = [];
+          state.adminDraftSections = [];
+          state.adminTab = 'products';
+          await pushRamSync({ products: next });
+          await upsertCloudDoc('products', prod.id, prod);
+          await bumpCloudMeta();
+          notify('Product published & synced!');
+          render();
+        } else if (form.id === 'admin-cat-form') {
+          const file = document.getElementById('cat-img-upload')?.files?.[0];
+          const img = file ? await compressImage(file, 600, 0.78) : '';
+          const nameBn = String(fd.get('nameBn') || '').trim();
+          const nameEn = String(fd.get('nameEn') || '').trim();
+          const id = `cat-${Date.now()}`;
+          const newCat = { id, nameBn: nameBn || nameEn, nameEn: nameEn || nameBn, slug: id, image: img, descriptionBn: '', descriptionEn: '', sortOrder: state.categories.length + 1, active: true };
+          const next = [...state.categories, newCat];
+          state.categories = next;
+          await pushRamSync({ categories: next });
+          await upsertCloudDoc('categories', newCat.id, newCat);
+          await bumpCloudMeta();
+          notify('Category saved!');
+          render();
+        } else if (form.id === 'admin-banner-form') {
+          const file = document.getElementById('ban-img-upload')?.files?.[0];
+          const img = file ? await compressImage(file, 1200, 0.8) : '';
+          const titleBn = String(fd.get('titleBn') || '').trim();
+          const titleEn = String(fd.get('titleEn') || '').trim();
+          const id = `banner-${Date.now()}`;
+          const newBan = { id, titleBn: titleBn || titleEn, titleEn: titleEn || titleBn, subtitleBn: String(fd.get('subtitleBn') || ''), subtitleEn: String(fd.get('subtitleEn') || ''), ctaTextBn: 'কালেকশন দেখুন', ctaTextEn: 'Shop Now', ctaLink: '#catalog', image: img, sortOrder: state.banners.length + 1, active: true };
+          const next = [...state.banners, newBan];
+          state.banners = next;
+          await pushRamSync({ banners: next });
+          await upsertCloudDoc('banners', newBan.id, newBan);
+          await bumpCloudMeta();
+          notify('Banner published!');
+          render();
+        } else if (form.id === 'admin-coupon-form') {
+          const code = String(fd.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+          const c = { id: code, code, discountType: fd.get('discountType'), discountValue: Number(fd.get('discountValue')), minOrder: Number(fd.get('minOrder') || 0), maxDiscount: 0, active: true };
+          const next = [...state.adminCoupons.filter((x) => x.id !== code), c];
+          state.adminCoupons = next;
+          await pushRamSync({ coupons: next });
+          await upsertCloudDoc('coupons', c.id, c);
+          notify('Coupon saved!');
+          render();
+        } else if (form.id === 'admin-settings-form') {
+          const sfKeyEl = document.getElementById('sf-api-key-input');
+          const sfSecEl = document.getElementById('sf-secret-key-input');
+          if (sfKeyEl) state.adminSfKey = sfKeyEl.value;
+          if (sfSecEl) state.adminSfSecret = sfSecEl.value;
+          const updates = {};
+          for (const [k, v] of fd.entries()) {
+            updates[k] = ['deliveryDhaka', 'deliveryOutside', 'freeDeliveryThreshold'].includes(k) ? Number(v) : v;
+          }
+          state.settings = { ...state.settings, ...updates };
+          await pushRamSync({ settings: state.settings });
+          await upsertCloudDoc('site_settings', 'main', state.settings);
+          await bumpCloudMeta();
+          notify('Settings saved & synced!');
+          render();
+        } else if (form.id === 'admin-pass-form') {
+          const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: fd.get('newPassword') }) });
+          if (r.ok) {
+            form.reset();
+            notify('Passcode updated!');
+          }
+        }
+      });
+
+      // --- Boot App ---
+      window.addEventListener('hashchange', () => {
+        state.route = getRouteFromHash();
+        if (state.route === 'admin' && !state.adminToken) {
+          ensureAdminAuthStatus();
+        }
+        render();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          checkAndHydrateCloud();
+        }
+      });
+
+      render();
+      if (state.route === 'admin' && !state.adminToken) {
+        ensureAdminAuthStatus();
+      }
+      fetchCatalogFromServer().then(() => initFirebase().then(() => checkAndHydrateCloud()));
+
+      // Live SSE Stream
+      const es = new EventSource('/api/stream');
+      es.addEventListener('catalog_updated', () => {
+        fetchCatalogFromServer();
+      });
+
+      // Auto hero slider
+      setInterval(() => {
+        const len = state.banners.filter((b) => b.active).length;
+        if (len > 1 && state.route === '' && !state.activeProduct && !state.checkoutOpen) {
+          state.heroSlide = (state.heroSlide + 1) % len;
+          render();
+        }
+      }, 6500);
+    </script>
   </body>
 </html>

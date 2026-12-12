@@ -1060,6 +1060,18 @@ app.post('/api/admin/backup/import', requireAdmin, (req, res) => {
   res.json({ ok: true, version: catalogCache.version });
 });
 
+// --- Serve Config & Static Assets ---
+app.get('/firebase-applet-config.json', (_req, res) => {
+  const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    res.sendFile(cfgPath);
+  } else {
+    res.status(404).json({ error: 'Firebase config missing' });
+  }
+});
+
+app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets')));
+
 // --- Serve Vite Dev Middleware or Built Static Dist ---
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
