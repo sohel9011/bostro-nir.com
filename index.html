@@ -1311,6 +1311,9 @@
       import {
         getAuth,
         GoogleAuthProvider,
+        EmailAuthProvider,
+        linkWithCredential,
+        updatePassword,
         signInWithEmailAndPassword,
         signInWithPopup,
         signInWithRedirect,
@@ -1330,6 +1333,7 @@
         query,
         where,
         limit,
+        onSnapshot,
         serverTimestamp,
       } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
@@ -1661,6 +1665,8 @@
         adminInputEmail: '',
         adminInputPass: '',
         adminShowPass: false,
+        adminLoggedOut: false,
+        adminAuthErrorType: '',
         staticBackend: false,
         fbInitError: '',
         adminTab: 'overview',
@@ -1827,15 +1833,24 @@
           // Handle Mobile Redirect Result
           getRedirectResult(fbAuth)
             .then(async (res) => {
-              if (res?.user && res.user.email?.toLowerCase() === 'sohel901190@gmail.com') {
-                await exchangeGoogleAdminToken(res.user);
+              let wasAdminRedirect = false;
+              try {
+                wasAdminRedirect = sessionStorage.getItem('bostronir_admin_google_redirect') === '1';
+                sessionStorage.removeItem('bostronir_admin_google_redirect');
+              } catch {}
+              if (res?.user) {
+                if (wasAdminRedirect || state.route === 'admin') {
+                  state.route = 'admin';
+                  await exchangeGoogleAdminToken(res.user);
+                }
               }
             })
             .catch((err) => {
+              try { sessionStorage.removeItem('bostronir_admin_google_redirect'); } catch {}
               console.warn('Redirect result:', err);
             });
 
-          onAuthStateChanged(fbAuth, (user) => {
+          onAuthStateChanged(fbAuth, async (user) => {
             state.firebaseUser = user;
             if (user && state.route === 'account') loadAccountData();
             syncAdminFormDraft();
@@ -1847,19 +1862,33 @@
         }
       }
 
+      function isAuthorizedAdminEmail(user) {
+        return Boolean(user && user.emailVerified && user.email?.toLowerCase() === 'sohel901190@gmail.com');
+      }
+
+      async function rejectUnauthorizedAdminGoogle(msg) {
+        if (fbAuth) await signOut(fbAuth).catch(() => {});
+        state.firebaseUser = null;
+        state.adminToken = null;
+        state.adminEmail = '';
+        state.errorMsg = msg || (state.lang === 'bn'
+          ? 'শুধু অনুমোদিত অ্যাডমিন (sohel901190@gmail.com) প্রবেশ করতে পারবেন।'
+          : 'Access denied. Only authorized admin (sohel901190@gmail.com) is allowed.');
+        render(true);
+      }
+
       async function exchangeGoogleAdminToken(user) {
         try {
+          if (!isAuthorizedAdminEmail(user)) {
+            await rejectUnauthorizedAdminGoogle();
+            return;
+          }
           if (state.staticBackend) {
-            if (user?.emailVerified && user.email?.toLowerCase() === 'sohel901190@gmail.com') {
-              state.adminToken = 'firebase-auth-admin';
-              state.adminEmail = user.email;
-              state.errorMsg = '';
-              await loadAdminDashboard();
-              render(true);
-            } else {
-              state.errorMsg = 'This Google account is not authorized for admin access';
-              render(true);
-            }
+            state.adminToken = 'firebase-auth-admin';
+            state.adminEmail = user.email;
+            state.errorMsg = '';
+            await loadAdminDashboard();
+            render(true);
             return;
           }
           const idToken = await user.getIdToken(true);
@@ -1870,16 +1899,11 @@
           });
           if (isMissingApiResponse(r)) {
             state.staticBackend = true;
-            if (user?.emailVerified && user.email?.toLowerCase() === 'sohel901190@gmail.com') {
-              state.adminToken = 'firebase-auth-admin';
-              state.adminEmail = user.email;
-              state.errorMsg = '';
-              await loadAdminDashboard();
-              render(true);
-            } else {
-              state.errorMsg = 'This Google account is not authorized for admin access';
-              render(true);
-            }
+            state.adminToken = 'firebase-auth-admin';
+            state.adminEmail = user.email;
+            state.errorMsg = '';
+            await loadAdminDashboard();
+            render(true);
             return;
           }
           const d = await r.json().catch(() => ({}));
@@ -1890,8 +1914,7 @@
             await loadAdminDashboard();
             render(true);
           } else {
-            state.errorMsg = d.error || 'Unauthorized Google account';
-            render(true);
+            await rejectUnauthorizedAdminGoogle(d.error);
           }
         } catch (err) {
           state.errorMsg = err instanceof Error ? err.message : 'Google session verification failed';
@@ -1906,7 +1929,7 @@
           return `ডোমেইনটি (${window.location.hostname}) Firebase Authorized Domains-এ যুক্ত নেই। ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন অথবা Firebase Console-এ ডোমেইনটি যুক্ত করুন।`;
         }
         if (code === 'auth/popup-blocked') {
-          return 'ব্রাউজার পপ-আপ ব্লক করেছে। পপ-আপ Allow করুন অথবা ইমেইল-পাসওয়ার্ড দিয়ে লগইন করুন।';
+          return 'ব্রাউজার পপ-আপ ব্লক করেছে। পপ-আপ Allow করুন অথবা Google (Mobile) / ইমেইল-পাসওয়ার্ড দিয়ে লগইন করুন।';
         }
         if (code === 'auth/popup-closed-by-user') {
           return 'Google সাইন-ইন পপ-আপ বন্ধ করা হয়েছে।';
@@ -1920,23 +1943,31 @@
         }
         if (!fbAuth || !googleProvider) {
           state.errorMsg = state.fbInitError ? `Firebase Auth error: ${state.fbInitError}` : 'Firebase Auth unavailable';
-          render();
+          render(true);
           return null;
         }
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
         state.errorMsg = '';
         state.adminAuthBusy = true;
         syncAdminFormDraft();
-        render();
+        render(true);
         try {
           if (mode === 'redirect' && window.self === window.top) {
+            if (state.route === 'admin') {
+              try { sessionStorage.setItem('bostronir_admin_google_redirect', '1'); } catch {}
+            }
             await signInWithRedirect(fbAuth, googleProvider);
             return null;
           }
           const res = await signInWithPopup(fbAuth, googleProvider);
           return res.user;
         } catch (err) {
+          try { sessionStorage.removeItem('bostronir_admin_google_redirect'); } catch {}
           if (err?.code === 'auth/popup-blocked' && window.self === window.top) {
             try {
+              if (state.route === 'admin') {
+                try { sessionStorage.setItem('bostronir_admin_google_redirect', '1'); } catch {}
+              }
               await signInWithRedirect(fbAuth, googleProvider);
               return null;
             } catch (rErr) {
@@ -1948,7 +1979,7 @@
           return null;
         } finally {
           state.adminAuthBusy = false;
-          render();
+          render(true);
         }
       }
 
@@ -1966,6 +1997,23 @@
 
       // --- Cloud Sync & High-Traffic RAM Cache ---
       let cloudHydratePromise = null;
+      let unsubCloudMeta = null;
+
+      function toIsoTime(val) {
+        if (!val) return '';
+        if (typeof val === 'string') return val;
+        if (typeof val?.toDate === 'function') return val.toDate().toISOString();
+        if (typeof val?.seconds === 'number') return new Date(val.seconds * 1000).toISOString();
+        return '';
+      }
+
+      function sortProductsLatest(list) {
+        return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+          const ta = toIsoTime(a?.updatedAt) || toIsoTime(a?.createdAt) || '';
+          const tb = toIsoTime(b?.updatedAt) || toIsoTime(b?.createdAt) || '';
+          return tb.localeCompare(ta);
+        });
+      }
 
       const STATIC_CACHE_KEY = 'bostronir_static_catalog_v1';
 
@@ -1976,7 +2024,7 @@
         if (cached.settings) state.settings = { ...DEFAULT_SETTINGS, ...cached.settings };
         if (Array.isArray(cached.categories) && cached.categories.length) state.categories = normalizeCategories(cached.categories);
         if (Array.isArray(cached.banners) && cached.banners.length) state.banners = cached.banners;
-        if (Array.isArray(cached.products)) state.products = cached.products;
+        if (Array.isArray(cached.products)) state.products = sortProductsLatest(cached.products);
         if (Array.isArray(cached.reviews)) state.reviews = cached.reviews;
         applyThemeVars();
         return true;
@@ -1987,7 +2035,7 @@
           localStorage.setItem(
             STATIC_CACHE_KEY,
             JSON.stringify({
-              cloudVersion: cloudVer || state.cloudVersion,
+              cloudVersion: cloudVer ?? state.cloudVersion,
               savedAt: Date.now(),
               settings: state.settings,
               categories: state.categories,
@@ -2005,6 +2053,7 @@
         if (state.staticBackend) {
           loadStaticCatalogCache();
           render();
+          await checkAndHydrateCloud(forceNoStore);
           return;
         }
         try {
@@ -2015,6 +2064,7 @@
             es = null;
             loadStaticCatalogCache();
             render();
+            await checkAndHydrateCloud(true);
             return;
           }
           if (!r.ok) return;
@@ -2025,7 +2075,7 @@
           if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
           if (Array.isArray(d.categories) && d.categories.length) state.categories = normalizeCategories(d.categories);
           if (Array.isArray(d.banners) && d.banners.length) state.banners = d.banners;
-          if (Array.isArray(d.products)) state.products = d.products;
+          if (Array.isArray(d.products)) state.products = sortProductsLatest(d.products);
           if (Array.isArray(d.reviews)) state.reviews = d.reviews;
           applyThemeVars();
           render();
@@ -2036,20 +2086,19 @@
 
       async function checkAndHydrateCloud(force = false) {
         if (!fbDb) return;
-        // Once the Node server cache is warm/hydrated, visitors load strictly from Express RAM + SSE (0 Firestore reads)
-        if (!force && !state.staticBackend && state.hydratedFromCloud) return;
-        if (state.staticBackend && !force) {
-          const hasLocal = loadStaticCatalogCache();
-          if (hasLocal && sessionStorage.getItem('bostronir_static_checked')) {
-            return;
-          }
-          try { sessionStorage.setItem('bostronir_static_checked', '1'); } catch {}
+        if (state.staticBackend && !force && state.cloudVersion === 0) {
+          loadStaticCatalogCache();
         }
         if (cloudHydratePromise) return cloudHydratePromise;
 
         cloudHydratePromise = (async () => {
           try {
-            const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
+            let metaSnap = null;
+            try {
+              metaSnap = await getDocFromServer(doc(fbDb, 'meta', 'catalog_sync'));
+            } catch {
+              metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
+            }
             if (!metaSnap.exists()) {
               state.hydratedFromCloud = true;
               if (!state.staticBackend) {
@@ -2062,7 +2111,7 @@
               return;
             }
             const cloudVer = Number(metaSnap.data()?.version || 1);
-            if (force || !state.hydratedFromCloud || cloudVer > state.cloudVersion) {
+            if (force || !state.hydratedFromCloud || cloudVer !== state.cloudVersion) {
               const [setSnap, catSnap, banSnap, prodSnap, revSnap] = await Promise.all([
                 getDoc(doc(fbDb, 'site_settings', 'main')),
                 getDocs(query(collection(fbDb, 'categories'), where('active', '==', true), limit(50))),
@@ -2077,7 +2126,7 @@
                 settings: setSnap.exists() ? setSnap.data() : state.settings,
                 categories: normalizeCategories(rawCats),
                 banners: banSnap.empty ? state.banners : banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder),
-                products: prodSnap.docs.map((x) => x.data()),
+                products: sortProductsLatest(prodSnap.docs.map((x) => x.data())),
                 reviews: revSnap.docs.map((x) => x.data()),
               };
               if (state.staticBackend) {
@@ -2126,24 +2175,62 @@
         return cloudHydratePromise;
       }
 
+      function ensureCloudMetaListener() {
+        if (!fbDb || unsubCloudMeta || document.hidden) return;
+        try {
+          unsubCloudMeta = onSnapshot(
+            doc(fbDb, 'meta', 'catalog_sync'),
+            (snap) => {
+              if (!snap.exists()) return;
+              const ver = Number(snap.data()?.version || 1);
+              if (ver !== state.cloudVersion) {
+                checkAndHydrateCloud(true);
+              }
+            },
+            () => {
+              // Ignore passive listener error; visibility/online polling handles recovery
+            }
+          );
+        } catch {
+          // Ignore snapshot listener setup errors
+        }
+      }
+
+      function stopCloudMetaListener() {
+        if (unsubCloudMeta) {
+          try { unsubCloudMeta(); } catch {}
+          unsubCloudMeta = null;
+        }
+      }
+
       function isGoogleAdmin() {
         const u = fbAuth?.currentUser;
         return Boolean(u && u.emailVerified && u.email?.toLowerCase() === 'sohel901190@gmail.com');
       }
 
       async function upsertCloudDoc(colName, docId, data) {
-        if (!fbDb || !isGoogleAdmin()) return true;
+        if (!fbDb || !isGoogleAdmin()) return !state.staticBackend;
         try {
           const ref = doc(fbDb, colName, docId);
-          const snap = await getDoc(ref);
-          const clean = { ...data };
-          delete clean.createdAt;
-          delete clean.updatedAt;
-          await setDoc(ref, {
-            ...clean,
-            createdAt: snap.exists() ? snap.data().createdAt || serverTimestamp() : serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+          const clean = {};
+          for (const [k, v] of Object.entries(data || {})) {
+            if (k !== 'createdAt' && k !== 'updatedAt' && v !== undefined) {
+              clean[k] = v;
+            }
+          }
+          if (colName === 'site_settings') {
+            await setDoc(ref, {
+              ...clean,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            const snap = await getDoc(ref);
+            await setDoc(ref, {
+              ...clean,
+              createdAt: snap.exists() ? snap.data().createdAt || serverTimestamp() : serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
           return true;
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, `${colName}/${docId}`);
@@ -2151,16 +2238,36 @@
         }
       }
 
-      async function bumpCloudMeta(targetVersion) {
-        if (!fbDb || !isGoogleAdmin()) return true;
+      async function deleteCloudDoc(colName, docId) {
+        if (!fbDb || !isGoogleAdmin()) return !state.staticBackend;
         try {
-          const nextVer = Math.max(1, Number(targetVersion || state.cloudVersion + 1 || state.version + 1));
+          await deleteDoc(doc(fbDb, colName, docId));
+          return true;
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `${colName}/${docId}`);
+          return false;
+        }
+      }
+
+      async function bumpCloudMeta(targetVersion) {
+        if (!fbDb || !isGoogleAdmin()) return !state.staticBackend;
+        try {
+          let remoteVer = 0;
+          try {
+            const metaSnap = await getDocFromServer(doc(fbDb, 'meta', 'catalog_sync'));
+            if (metaSnap.exists()) remoteVer = Number(metaSnap.data()?.version || 0);
+          } catch {
+            const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync')).catch(() => null);
+            if (metaSnap?.exists()) remoteVer = Number(metaSnap.data()?.version || 0);
+          }
+          const nextVer = Math.max(1, remoteVer + 1, Number(targetVersion || 0), state.cloudVersion + 1, state.version + 1);
           await setDoc(doc(fbDb, 'meta', 'catalog_sync'), {
             version: nextVer,
             updatedBy: fbAuth.currentUser.email,
             updatedAt: serverTimestamp(),
           });
           state.cloudVersion = nextVer;
+          saveStaticCatalogCache(nextVer);
           return true;
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, 'meta/catalog_sync');
@@ -2232,7 +2339,8 @@
       async function loadFirestoreAdminDashboard() {
         if (!fbDb || !isGoogleAdmin()) return;
         try {
-          const [setSnap, catSnap, banSnap, prodSnap, coupSnap, revSnap, ordSnap, custSnap, newsSnap] = await Promise.all([
+          const [metaSnap, setSnap, catSnap, banSnap, prodSnap, coupSnap, revSnap, ordSnap, custSnap, newsSnap] = await Promise.all([
+            getDoc(doc(fbDb, 'meta', 'catalog_sync')).catch(() => null),
             getDoc(doc(fbDb, 'site_settings', 'main')),
             getDocs(query(collection(fbDb, 'categories'), limit(50))),
             getDocs(query(collection(fbDb, 'banners'), limit(20))),
@@ -2243,13 +2351,16 @@
             getDocs(query(collection(fbDb, 'users'), limit(100))),
             getDocs(query(collection(fbDb, 'newsletter'), limit(100))),
           ]);
+          if (metaSnap?.exists()) {
+            state.cloudVersion = Number(metaSnap.data()?.version || state.cloudVersion || 1);
+          }
           if (setSnap.exists()) state.settings = { ...DEFAULT_SETTINGS, ...setSnap.data() };
           if (!catSnap.empty) state.categories = normalizeCategories(catSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder));
           if (!banSnap.empty) state.banners = banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder);
-          state.products = prodSnap.docs.map((x) => x.data());
+          state.products = sortProductsLatest(prodSnap.docs.map((x) => x.data()));
           state.adminCoupons = coupSnap.docs.map((x) => x.data());
           state.reviews = revSnap.docs.map((x) => x.data());
-          state.adminOrders = ordSnap.docs.map((x) => x.data());
+          state.adminOrders = ordSnap.docs.map((x) => x.data()).sort((a, b) => toIsoTime(b.createdAt).localeCompare(toIsoTime(a.createdAt)));
           state.adminCustomers = custSnap.docs.map((x) => x.data());
           state.adminNewsletter = newsSnap.docs.map((x) => x.data());
           saveStaticCatalogCache(state.cloudVersion);
@@ -3302,16 +3413,12 @@
       function renderAdminView() {
         const l = state.lang;
         if (!state.adminToken) {
-          const signedGoogleAdmin =
-            state.firebaseUser &&
-            state.firebaseUser.emailVerified &&
-            state.firebaseUser.email?.toLowerCase() === 'sohel901190@gmail.com';
           return `
             <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fafafa;">
               <div class="card" style="max-width:420px;width:100%;padding:28px;">
                 <button type="button" class="btn-outline" style="margin-bottom:16px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
                 <h1 style="font-size:20px;margin:0 0 4px;">${l === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Portal Sign In'}</h1>
-                <p style="font-size:12px;color:var(--muted);margin:0 0 20px;">
+                <p style="font-size:12px;color:var(--muted);margin:0 0 16px;">
                   ${state.adminSetupMode ? (l === 'bn' ? 'প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট ও লগইন করুন' : 'First-run admin passcode setup & login') : (l === 'bn' ? 'অনুমোদিত অ্যাডমিন তথ্য দিয়ে প্রবেশ করুন' : 'Enter authorized administrator credentials')}
                 </p>
                 <form id="admin-login-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
@@ -3328,17 +3435,26 @@
                       </button>
                     </div>
                   </div>
-                  ${state.errorMsg ? `<div class="alert-err">${esc(state.errorMsg)}</div>` : ''}
+                  ${
+                    state.errorMsg
+                      ? `<div class="alert-err">
+                          <div>${esc(state.errorMsg)}</div>
+                          ${
+                            state.adminAuthErrorType === 'operation-not-allowed'
+                              ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+                                  <button type="button" class="btn-primary-accent" style="padding:6px 10px;font-size:11.5px;" data-action="admin-google-popup">${l === 'bn' ? 'Google দিয়ে ঢুকুন' : 'Sign in with Google'}</button>
+                                  <a href="https://console.firebase.google.com/project/turing-reducer-k5v9p/authentication/providers" target="_blank" rel="noopener" class="btn-outline" style="padding:6px 10px;font-size:11.5px;background:#fff;">${l === 'bn' ? 'Firebase Email/Password চালু করুন ↗' : 'Enable Email/Password in Firebase ↗'}</a>
+                                </div>`
+                              : ''
+                          }
+                        </div>`
+                      : ''
+                  }
                   <button type="submit" class="btn-dark" style="width:100%;" ${state.adminAuthBusy ? 'disabled' : ''}>
                     ${state.adminAuthBusy ? (l === 'bn' ? 'অপেক্ষা করুন...' : 'Please wait...') : state.adminSetupMode ? (l === 'bn' ? 'পাসওয়ার্ড সেট ও লগইন' : 'Claim & Sign In') : (l === 'bn' ? 'লগইন করুন' : 'Sign In')}
                   </button>
                 </form>
                 <div style="text-align:center;font-size:11px;color:#94a3b8;margin:16px 0;">OR AUTHORIZED GOOGLE</div>
-                ${
-                  signedGoogleAdmin
-                    ? `<button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;margin-bottom:8px;" data-action="admin-google-continue" ${state.adminAuthBusy ? 'disabled' : ''}>Continue as ${esc(state.firebaseUser.email)}</button>`
-                    : ''
-                }
                 <div class="grid-2" style="gap:8px;">
                   <button type="button" class="btn-outline" data-action="admin-google-popup" ${state.adminAuthBusy ? 'disabled' : ''}>Google (Desktop)</button>
                   <button type="button" class="btn-outline" data-action="admin-google-redirect" ${state.adminAuthBusy ? 'disabled' : ''}>Google (Mobile)</button>
@@ -4177,39 +4293,45 @@
             state.adminShowPass = !state.adminShowPass;
             render(true);
             break;
-          case 'admin-google-continue': {
-            if (fbAuth?.currentUser) {
-              state.adminAuthBusy = true;
-              render(true);
-              await exchangeGoogleAdminToken(fbAuth.currentUser);
-              state.adminAuthBusy = false;
-              render(true);
-            }
-            break;
-          }
           case 'admin-google-popup': {
-            if (fbAuth?.currentUser?.emailVerified && fbAuth.currentUser.email?.toLowerCase() === 'sohel901190@gmail.com') {
-              await exchangeGoogleAdminToken(fbAuth.currentUser);
-              break;
-            }
+            state.adminLoggedOut = false;
+            state.adminAuthErrorType = '';
             const u = await signInGoogle('popup');
             if (u) await exchangeGoogleAdminToken(u);
             break;
           }
           case 'admin-google-redirect':
+            state.adminLoggedOut = false;
+            state.adminAuthErrorType = '';
             await signInGoogle('redirect');
             break;
           case 'admin-connect-google': {
             const u = await signInGoogle('popup');
-            if (u && u.email?.toLowerCase() === 'sohel901190@gmail.com') {
-              await upsertCloudDoc('site_settings', 'main', state.settings);
-              for (const c of state.categories) await upsertCloudDoc('categories', c.id, c);
-              for (const b of state.banners) await upsertCloudDoc('banners', b.id, b);
-              for (const p of state.products) await upsertCloudDoc('products', p.id, p);
-              await bumpCloudMeta();
-              notify('Google Cloud Sync Connected!');
-              render();
+            if (!u) break;
+            if (!isAuthorizedAdminEmail(u)) {
+              if (fbAuth) await signOut(fbAuth).catch(() => {});
+              state.firebaseUser = null;
+              state.errorMsg = state.lang === 'bn'
+                ? 'শুধু অনুমোদিত অ্যাডমিন (sohel901190@gmail.com) Cloud Sync যুক্ত করতে পারবেন।'
+                : 'Only authorized admin (sohel901190@gmail.com) can connect Cloud Sync.';
+              render(true);
+              break;
             }
+            const results = [];
+            results.push(await upsertCloudDoc('site_settings', 'main', state.settings));
+            for (const c of state.categories) results.push(await upsertCloudDoc('categories', c.id, c));
+            for (const b of state.banners) results.push(await upsertCloudDoc('banners', b.id, b));
+            for (const p of state.products) results.push(await upsertCloudDoc('products', p.id, p));
+            results.push(await bumpCloudMeta());
+            if (results.every(Boolean)) {
+              if (!state.staticBackend) {
+                await pushRamSync({ cloudVersion: state.cloudVersion });
+              }
+              notify('Google Cloud Sync Connected!');
+            } else {
+              state.errorMsg = state.lang === 'bn' ? 'Cloud Sync-এর কিছু অংশ সেভ হয়নি।' : 'Some items failed to sync to Cloud.';
+            }
+            render(true);
             break;
           }
           case 'open-admin-sidebar':
@@ -4232,10 +4354,16 @@
             render();
             break;
           case 'admin-refresh':
+            state.errorMsg = '';
+            if (fbDb && !state.staticBackend) {
+              await checkAndHydrateCloud(true);
+            }
             await loadAdminDashboard();
             notify('Synced!');
             break;
           case 'admin-logout':
+            state.adminLoggedOut = true;
+            state.adminAuthErrorType = '';
             if (fbAuth) await signOut(fbAuth).catch(() => {});
             state.adminToken = null;
             state.adminEmail = '';
@@ -4260,16 +4388,22 @@
           }
           case 'admin-del-prod': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const next = state.products.filter((p) => p.id !== id);
-              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-              await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
-              state.products = next;
+              let cloudOk = false;
               if (fbDb && isGoogleAdmin()) {
-                await deleteDoc(doc(fbDb, 'products', id)).catch(() => {});
-                await bumpCloudMeta(nextCloudVer);
+                cloudOk = await deleteCloudDoc('products', id);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud থেকে প্রোডাক্ট ডিলিট করা যায়নি।' : 'Failed to delete product from Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
+              } else if (state.staticBackend) {
+                throw new Error(state.lang === 'bn' ? 'ডিলিট করতে অনুমোদিত অ্যাডমিন অ্যাকাউন্টে সাইন-ইন থাকুন।' : 'Please sign in as authorized admin to delete.');
               }
-              notify('Product deleted');
+              state.products = next;
+              await pushRamSync({ products: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+              notify(cloudOk ? 'Product deleted & synced across devices!' : 'Product deleted on server');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete product';
             }
@@ -4302,16 +4436,22 @@
           }
           case 'admin-del-cat': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const next = state.categories.filter((c) => c.id !== id);
-              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-              await pushRamSync({ categories: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
-              state.categories = next;
+              let cloudOk = false;
               if (fbDb && isGoogleAdmin()) {
-                await deleteDoc(doc(fbDb, 'categories', id)).catch(() => {});
-                await bumpCloudMeta(nextCloudVer);
+                cloudOk = await deleteCloudDoc('categories', id);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud থেকে ক্যাটাগরি ডিলিট করা যায়নি।' : 'Failed to delete category from Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
+              } else if (state.staticBackend) {
+                throw new Error(state.lang === 'bn' ? 'ডিলিট করতে অনুমোদিত অ্যাডমিন অ্যাকাউন্টে সাইন-ইন থাকুন।' : 'Please sign in as authorized admin to delete.');
               }
-              notify('Category deleted');
+              state.categories = next;
+              await pushRamSync({ categories: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+              notify(cloudOk ? 'Category deleted & synced!' : 'Category deleted on server');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete category';
             }
@@ -4320,16 +4460,22 @@
           }
           case 'admin-del-banner': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const next = state.banners.filter((b) => b.id !== id);
-              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-              await pushRamSync({ banners: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
-              state.banners = next;
+              let cloudOk = false;
               if (fbDb && isGoogleAdmin()) {
-                await deleteDoc(doc(fbDb, 'banners', id)).catch(() => {});
-                await bumpCloudMeta(nextCloudVer);
+                cloudOk = await deleteCloudDoc('banners', id);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud থেকে ব্যানার ডিলিট করা যায়নি।' : 'Failed to delete banner from Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
+              } else if (state.staticBackend) {
+                throw new Error(state.lang === 'bn' ? 'ডিলিট করতে অনুমোদিত অ্যাডমিন অ্যাকাউন্টে সাইন-ইন থাকুন।' : 'Please sign in as authorized admin to delete.');
               }
-              notify('Banner deleted');
+              state.banners = next;
+              await pushRamSync({ banners: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+              notify(cloudOk ? 'Banner deleted & synced!' : 'Banner deleted on server');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete banner';
             }
@@ -4338,11 +4484,17 @@
           }
           case 'admin-del-coupon': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const next = state.adminCoupons.filter((c) => c.id !== id);
-              await pushRamSync({ coupons: next });
+              if (fbDb && isGoogleAdmin()) {
+                const cloudOk = await deleteCloudDoc('coupons', id);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud থেকে কুপন ডিলিট করা যায়নি।' : 'Failed to delete coupon from Cloud.');
+                }
+              }
               state.adminCoupons = next;
-              if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'coupons', id)).catch(() => {});
+              await pushRamSync({ coupons: next });
               notify('Coupon deleted');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete coupon';
@@ -4352,11 +4504,19 @@
           }
           case 'admin-toggle-rev': {
             try {
+              state.errorMsg = '';
               const next = state.reviews.map((r) => (r.id === btn.dataset.id ? { ...r, approved: !r.approved } : r));
-              await pushRamSync({ reviews: next });
-              state.reviews = next;
               const editedRev = next.find((r) => r.id === btn.dataset.id);
-              if (editedRev) await upsertCloudDoc('reviews', editedRev.id, editedRev);
+              let cloudOk = false;
+              if (editedRev && fbDb && isGoogleAdmin()) {
+                cloudOk = await upsertCloudDoc('reviews', editedRev.id, editedRev);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud-এ রিভিউ আপডেট করা যায়নি।' : 'Failed to update review in Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
+              }
+              state.reviews = next;
+              await pushRamSync({ reviews: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
               notify('Review updated');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to update review';
@@ -4366,11 +4526,19 @@
           }
           case 'admin-del-rev': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const next = state.reviews.filter((r) => r.id !== id);
-              await pushRamSync({ reviews: next });
+              let cloudOk = false;
+              if (fbDb && isGoogleAdmin()) {
+                cloudOk = await deleteCloudDoc('reviews', id);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud থেকে রিভিউ ডিলিট করা যায়নি।' : 'Failed to delete review from Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
+              }
               state.reviews = next;
-              if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'reviews', id)).catch(() => {});
+              await pushRamSync({ reviews: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
               notify('Review deleted');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete review';
@@ -4380,19 +4548,24 @@
           }
           case 'save-inv': {
             try {
+              state.errorMsg = '';
               const id = btn.dataset.id;
               const inp = document.getElementById(`inv-${id}`);
               const stock = Math.max(0, Number(inp?.value || 0));
-              const next = state.products.map((p) => (p.id === id ? { ...p, stock } : p));
-              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-              await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
-              state.products = next;
+              const nowIso = new Date().toISOString();
+              const next = state.products.map((p) => (p.id === id ? { ...p, stock, updatedAt: nowIso } : p));
               const edited = next.find((p) => p.id === id);
-              if (edited) {
-                const ok = await upsertCloudDoc('products', edited.id, edited);
-                if (ok) await bumpCloudMeta(nextCloudVer);
+              let cloudOk = false;
+              if (edited && fbDb && isGoogleAdmin()) {
+                cloudOk = await upsertCloudDoc('products', edited.id, edited);
+                if (state.staticBackend && !cloudOk) {
+                  throw new Error(state.lang === 'bn' ? 'Cloud-এ স্টক সেভ করা যায়নি।' : 'Failed to save stock in Cloud.');
+                }
+                if (cloudOk) await bumpCloudMeta();
               }
-              notify('Stock saved');
+              state.products = next;
+              await pushRamSync({ products: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+              notify(cloudOk ? 'Stock saved & synced!' : 'Stock saved');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to update stock';
             }
@@ -4747,8 +4920,10 @@
             updatedAt: serverTimestamp(),
           }, { merge: true });
           notify(state.lang === 'bn' ? 'প্রোফাইল সেভ হয়েছে!' : 'Profile saved!');
-        } else if (form.id === 'admin-login-form') {
+            } else if (form.id === 'admin-login-form') {
           state.errorMsg = '';
+          state.adminAuthErrorType = '';
+          state.adminLoggedOut = false;
           const emailVal = String(fd.get('email') || '').trim();
           const passVal = String(fd.get('password') || '');
           state.adminInputEmail = emailVal;
@@ -4810,13 +4985,14 @@
                 if (code === 'auth/unauthorized-domain') {
                   state.errorMsg = formatAuthError(fbErr);
                 } else if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+                  state.adminAuthErrorType = 'operation-not-allowed';
                   state.errorMsg = state.lang === 'bn'
-                    ? 'GitHub Pages-এ নিজস্ব সার্ভার নেই। নিচের Google (Desktop/Mobile) দিয়ে লগইন করুন অথবা পাসওয়ার্ড লগইনের জন্য AI Studio Live App লিংক ব্যবহার করুন।'
-                    : 'GitHub Pages has no server backend. Use Google Sign-In below, or open the AI Studio Live App URL for password login.';
+                    ? 'GitHub Pages-এ পাসওয়ার্ড লগইন চালু করতে Firebase Console-এ Email/Password Enable করুন, অথবা নিচের Google বাটনে ক্লিক করে সরাসরি ঢুকুন।'
+                    : 'To use password login on GitHub Pages, enable Email/Password in Firebase Auth, or sign in with Google below.';
                 } else {
                   state.errorMsg = state.lang === 'bn'
-                    ? 'ইমেইল বা পাসওয়ার্ড মেলেনি, অথবা GitHub Pages-এ Google (Desktop/Mobile) ব্যবহার করুন।'
-                    : (fbErr?.message || 'Invalid credentials or use Google Sign-In on static host.');
+                    ? 'ইমেইল বা পাসওয়ার্ড মেলেনি। GitHub Pages-এ পাসওয়ার্ড লগইন চালু করতে প্রথমবার Google দিয়ে ঢুকে Security & Backup ট্যাবে পাসওয়ার্ডটি সেট করুন, অথবা নিচের Google বাটনে ক্লিক করুন।'
+                    : (fbErr?.message || 'Invalid credentials. Link your password in Security & Backup after Google sign-in, or use Google Sign-In below.');
                 }
               }
               return;
@@ -4834,6 +5010,10 @@
             state.adminEmail = d.email || emailVal;
             state.adminInputPass = '';
             state.adminShowPass = false;
+            if (!fbAuth) await initFirebase().catch(() => {});
+            if (fbAuth && !isGoogleAdmin()) {
+              await signInWithEmailAndPassword(fbAuth, emailVal, passVal).catch(() => {});
+            }
             await loadAdminDashboard();
           } catch {
             state.errorMsg = state.lang === 'bn' ? 'নেটওয়ার্ক সমস্যা! দয়া করে ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' : 'Network error. Please check your connection and try again.';
@@ -4882,17 +5062,24 @@
               updatedAt: new Date().toISOString(),
             };
             const exists = state.products.some((p) => p.id === id);
-            const next = exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products];
-            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-            await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            const next = sortProductsLatest(exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products]);
+            let cloudOk = false;
+            if (fbDb && isGoogleAdmin()) {
+              cloudOk = await upsertCloudDoc('products', prod.id, prod);
+              if (state.staticBackend && !cloudOk) {
+                throw new Error(state.lang === 'bn' ? 'Cloud-এ প্রোডাক্ট সেভ করা যায়নি।' : 'Failed to publish product to Cloud.');
+              }
+              if (cloudOk) await bumpCloudMeta();
+            } else if (state.staticBackend) {
+              throw new Error(state.lang === 'bn' ? 'প্রোডাক্ট আপলোড করতে অনুমোদিত অ্যাডমিন অ্যাকাউন্টে সাইন-ইন থাকুন।' : 'Please sign in as authorized admin to publish.');
+            }
             state.products = next;
             state.adminEditProduct = null;
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'products';
-            const cloudOk = await upsertCloudDoc('products', prod.id, prod);
-            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
-            notify(cloudOk ? 'Product published & synced across devices!' : 'Published on server (Cloud backup skipped)');
+            await pushRamSync({ products: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+            notify(cloudOk ? 'Product published & synced across devices!' : 'Published on server (Connect Google Cloud Sync for all devices)');
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to publish product';
           }
@@ -4907,12 +5094,17 @@
             const id = `cat-${Date.now()}`;
             const newCat = { id, nameBn: nameBn || nameEn, nameEn: nameEn || nameBn, slug: id, image: img, descriptionBn: '', descriptionEn: '', sortOrder: state.categories.length + 1, active: true };
             const next = [...state.categories, newCat];
-            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-            await pushRamSync({ categories: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            let cloudOk = false;
+            if (fbDb && isGoogleAdmin()) {
+              cloudOk = await upsertCloudDoc('categories', newCat.id, newCat);
+              if (state.staticBackend && !cloudOk) {
+                throw new Error(state.lang === 'bn' ? 'Cloud-এ ক্যাটাগরি সেভ করা যায়নি।' : 'Failed to save category to Cloud.');
+              }
+              if (cloudOk) await bumpCloudMeta();
+            }
             state.categories = next;
-            const cloudOk = await upsertCloudDoc('categories', newCat.id, newCat);
-            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
-            notify('Category saved & synced!');
+            await pushRamSync({ categories: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+            notify(cloudOk ? 'Category saved & synced!' : 'Category saved on server');
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to save category';
           }
@@ -4927,12 +5119,17 @@
             const id = `banner-${Date.now()}`;
             const newBan = { id, titleBn: titleBn || titleEn, titleEn: titleEn || titleBn, subtitleBn: String(fd.get('subtitleBn') || ''), subtitleEn: String(fd.get('subtitleEn') || ''), ctaTextBn: 'কালেকশন দেখুন', ctaTextEn: 'Shop Now', ctaLink: '#catalog', image: img, sortOrder: state.banners.length + 1, active: true };
             const next = [...state.banners, newBan];
-            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-            await pushRamSync({ banners: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            let cloudOk = false;
+            if (fbDb && isGoogleAdmin()) {
+              cloudOk = await upsertCloudDoc('banners', newBan.id, newBan);
+              if (state.staticBackend && !cloudOk) {
+                throw new Error(state.lang === 'bn' ? 'Cloud-এ ব্যানার সেভ করা যায়নি।' : 'Failed to publish banner to Cloud.');
+              }
+              if (cloudOk) await bumpCloudMeta();
+            }
             state.banners = next;
-            const cloudOk = await upsertCloudDoc('banners', newBan.id, newBan);
-            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
-            notify('Banner published & synced!');
+            await pushRamSync({ banners: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+            notify(cloudOk ? 'Banner published & synced!' : 'Banner published on server');
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to publish banner';
           }
@@ -4943,9 +5140,14 @@
             const code = String(fd.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const c = { id: code, code, discountType: fd.get('discountType'), discountValue: Number(fd.get('discountValue')), minOrder: Number(fd.get('minOrder') || 0), maxDiscount: 0, active: true };
             const next = [...state.adminCoupons.filter((x) => x.id !== code), c];
-            await pushRamSync({ coupons: next });
+            if (fbDb && isGoogleAdmin()) {
+              const cloudOk = await upsertCloudDoc('coupons', c.id, c);
+              if (state.staticBackend && !cloudOk) {
+                throw new Error(state.lang === 'bn' ? 'Cloud-এ কুপন সেভ করা যায়নি।' : 'Failed to save coupon to Cloud.');
+              }
+            }
             state.adminCoupons = next;
-            await upsertCloudDoc('coupons', c.id, c);
+            await pushRamSync({ coupons: next });
             notify('Coupon saved!');
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to save coupon';
@@ -4963,12 +5165,18 @@
               updates[k] = ['deliveryDhaka', 'deliveryOutside', 'freeDeliveryThreshold'].includes(k) ? Number(v) : v;
             }
             const nextSettings = { ...state.settings, ...updates };
-            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
-            await pushRamSync({ settings: nextSettings, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            let cloudOk = false;
+            if (fbDb && isGoogleAdmin()) {
+              cloudOk = await upsertCloudDoc('site_settings', 'main', nextSettings);
+              if (state.staticBackend && !cloudOk) {
+                throw new Error(state.lang === 'bn' ? 'Cloud-এ সেটিংস সেভ করা যায়নি।' : 'Failed to save settings to Cloud.');
+              }
+              if (cloudOk) await bumpCloudMeta();
+            }
             state.settings = nextSettings;
-            const cloudOk = await upsertCloudDoc('site_settings', 'main', nextSettings);
-            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
-            notify('Settings saved & synced!');
+            applyThemeVars();
+            await pushRamSync({ settings: nextSettings, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
+            notify(cloudOk ? 'Settings saved & synced!' : 'Settings saved on server');
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to save settings';
           }
@@ -4976,29 +5184,62 @@
         } else if (form.id === 'admin-pass-form') {
           try {
             state.errorMsg = '';
-            if (state.staticBackend) {
-              state.errorMsg = state.lang === 'bn'
-                ? 'পাসকোড পরিবর্তন শুধু AI Studio Live Server-এ প্রযোজ্য।'
-                : 'Passcode changes apply on the AI Studio Live Server.';
-              render(true);
-              return;
+            const newPass = String(fd.get('newPassword') || '');
+            let handledServer = false;
+            if (!state.staticBackend) {
+              const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: newPass }) });
+              if (isMissingApiResponse(r)) {
+                state.staticBackend = true;
+              } else {
+                handledServer = true;
+                const d = await r.json().catch(() => ({}));
+                if (r.ok) {
+                  form.reset();
+                  if (fbAuth?.currentUser && isAuthorizedAdminEmail(fbAuth.currentUser)) {
+                    const hasPassProvider = fbAuth.currentUser.providerData?.some((p) => p.providerId === 'password');
+                    if (hasPassProvider) await updatePassword(fbAuth.currentUser, newPass).catch(() => {});
+                    else await linkWithCredential(fbAuth.currentUser, EmailAuthProvider.credential(fbAuth.currentUser.email, newPass)).catch(() => {});
+                  }
+                  notify('Passcode updated!');
+                } else {
+                  state.errorMsg = d.error || 'Failed to update passcode';
+                  render(true);
+                }
+              }
             }
-            const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: fd.get('newPassword') }) });
-            if (isMissingApiResponse(r)) {
-              state.staticBackend = true;
-              state.errorMsg = state.lang === 'bn'
-                ? 'পাসকোড পরিবর্তন শুধু AI Studio Live Server-এ প্রযোজ্য।'
-                : 'Passcode changes apply on the AI Studio Live Server.';
-              render(true);
-              return;
-            }
-            const d = await r.json().catch(() => ({}));
-            if (r.ok) {
-              form.reset();
-              notify('Passcode updated!');
-            } else {
-              state.errorMsg = d.error || 'Failed to update passcode';
-              render(true);
+            if (!handledServer) {
+              if (!fbAuth?.currentUser || !fbAuth.currentUser.email) {
+                state.errorMsg = state.lang === 'bn'
+                  ? 'স্ট্যাটিক হোস্টে পাসওয়ার্ড লিংক করতে আগে Google দিয়ে লগইন থাকুন।'
+                  : 'Sign in with Google first to link an Email/Password on this host.';
+                render(true);
+                return;
+              }
+              try {
+                const hasPassProvider = fbAuth.currentUser.providerData?.some((p) => p.providerId === 'password');
+                if (hasPassProvider) {
+                  await updatePassword(fbAuth.currentUser, newPass);
+                } else {
+                  const cred = EmailAuthProvider.credential(fbAuth.currentUser.email, newPass);
+                  await linkWithCredential(fbAuth.currentUser, cred);
+                }
+                form.reset();
+                notify(state.lang === 'bn' ? 'Firebase পাসওয়ার্ড সেট হয়েছে! এখন পাসওয়ার্ড দিয়েও লগইন করতে পারবেন।' : 'Firebase password linked! You can now sign in with email & password.');
+              } catch (pwErr) {
+                const code = pwErr?.code || '';
+                if (code === 'auth/operation-not-allowed') {
+                  state.errorMsg = state.lang === 'bn'
+                    ? 'Firebase Console -> Authentication -> Sign-in method থেকে Email/Password আগে Enable করুন।'
+                    : 'Enable Email/Password in Firebase Console -> Authentication -> Sign-in method first.';
+                } else if (code === 'auth/requires-recent-login') {
+                  state.errorMsg = state.lang === 'bn'
+                    ? 'পাসওয়ার্ড আপডেট করতে একবার লগআউট করে আবার Google দিয়ে লগইন করুন।'
+                    : 'Please sign out and sign back in with Google before updating your password.';
+                } else {
+                  state.errorMsg = pwErr?.message || 'Failed to link Firebase password';
+                }
+                render(true);
+              }
             }
           } catch {
             state.errorMsg = 'Network error updating passcode';
@@ -5039,22 +5280,29 @@
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          fetchCatalogFromServer();
+        if (document.hidden) {
+          stopCloudMetaListener();
+        } else {
+          fetchCatalogFromServer(true);
           ensureEventStream();
+          ensureCloudMetaListener();
         }
       });
 
       window.addEventListener('online', () => {
         fetchCatalogFromServer(true);
         ensureEventStream();
+        ensureCloudMetaListener();
       });
 
       render();
       if (state.route === 'admin' && !state.adminToken) {
         ensureAdminAuthStatus();
       }
-      Promise.all([fetchCatalogFromServer(true), initFirebase()]).then(() => checkAndHydrateCloud());
+      Promise.all([fetchCatalogFromServer(true), initFirebase()]).then(() => {
+        checkAndHydrateCloud();
+        ensureCloudMetaListener();
+      });
       ensureEventStream();
 
       function setHeroSlide(nextIdx) {
