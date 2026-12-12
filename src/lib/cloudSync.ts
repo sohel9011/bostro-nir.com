@@ -30,20 +30,29 @@ export async function fetchServerCatalog(): Promise<PublicCatalogPayload> {
 }
 
 export async function checkAndHydrateFromFirestore(
-  currentCatalog: PublicCatalogPayload
+  currentCatalog: PublicCatalogPayload,
+  force = false
 ): Promise<PublicCatalogPayload> {
-  // Single-document timestamp/version check to keep public Firestore reads minimal
+  // Zero visitor Firestore reads once Express RAM/disk cache is warm
+  if (!force && currentCatalog.hydratedFromCloud) {
+    return currentCatalog;
+  }
   try {
     const metaSnap = await getDoc(doc(db, 'meta', 'catalog_sync'));
     const cloudExists = metaSnap.exists();
     if (!cloudExists) {
-      return currentCatalog;
+      await fetch('/api/catalog/hydrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markOnly: true, cloudVersion: 1 }),
+      });
+      return await fetchServerCatalog();
     }
 
     const cloudVersion = Number(metaSnap.data()?.version || 1);
     const serverCloudVersion = currentCatalog.cloudVersion || 0;
 
-    if (!currentCatalog.hydratedFromCloud || cloudVersion > serverCloudVersion) {
+    if (force || !currentCatalog.hydratedFromCloud || cloudVersion > serverCloudVersion) {
       const [settingsSnap, catSnap, bannerSnap, prodSnap, revSnap] = await Promise.all([
         getDoc(doc(db, 'site_settings', 'main')),
         getDocs(query(collection(db, 'categories'), where('active', '==', true), limit(50))),
@@ -53,6 +62,7 @@ export async function checkAndHydrateFromFirestore(
       ]);
 
       const payload = {
+        force,
         cloudVersion,
         settings: settingsSnap.exists() ? (settingsSnap.data() as SiteSettings) : currentCatalog.settings,
         categories: catSnap.empty

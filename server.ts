@@ -96,6 +96,15 @@ function loadRuntimeState() {
     if (typeof raw.claimedAdminHash === 'string' && raw.claimedAdminHash.includes(':')) {
       claimedAdminHash = raw.claimedAdminHash;
     }
+    if (typeof raw.version === 'number' && raw.version > 0) {
+      catalogCache.version = raw.version;
+    }
+    if (typeof raw.cloudVersion === 'number' && raw.cloudVersion >= 0) {
+      catalogCache.cloudVersion = raw.cloudVersion;
+    }
+    if (typeof raw.updatedAt === 'string' && raw.updatedAt) {
+      catalogCache.updatedAt = raw.updatedAt;
+    }
     if (raw.settings && typeof raw.settings === 'object') {
       catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...raw.settings };
     }
@@ -107,6 +116,9 @@ function loadRuntimeState() {
     }
     if (Array.isArray(raw.products)) {
       catalogCache.products = raw.products;
+    }
+    if (Boolean(raw.hydratedFromCloud) || catalogCache.products.length > 0) {
+      catalogCache.hydratedFromCloud = true;
     }
     if (Array.isArray(raw.coupons)) {
       catalogCache.coupons = raw.coupons;
@@ -139,6 +151,10 @@ function saveRuntimeState() {
   try {
     const payload = {
       claimedAdminHash,
+      version: catalogCache.version,
+      cloudVersion: catalogCache.cloudVersion,
+      hydratedFromCloud: catalogCache.hydratedFromCloud,
+      updatedAt: catalogCache.updatedAt,
       settings: catalogCache.settings,
       categories: catalogCache.categories,
       banners: catalogCache.banners,
@@ -164,13 +180,18 @@ function hashPasscode(passcode: string): string {
 }
 
 function verifyPasscodeHash(passcode: string, stored: string): boolean {
-  const parts = stored.split(':');
-  if (parts.length !== 2) return false;
-  const [salt, keyHex] = parts;
-  const derived = crypto.scryptSync(passcode, salt, 64);
-  const expected = Buffer.from(keyHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
+  try {
+    const parts = stored.split(':');
+    if (parts.length !== 2) return false;
+    const [salt, keyHex] = parts;
+    if (!salt || !keyHex) return false;
+    const derived = crypto.scryptSync(passcode, salt, 64);
+    const expected = Buffer.from(keyHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
 }
 
 function safeTimingEqualStrings(a: string, b: string): boolean {
@@ -368,7 +389,7 @@ function escapeCsvCell(val: unknown): string {
 // --- Express App Setup ---
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '12mb' }));
 
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
   const authHeader = req.headers.authorization || '';
@@ -387,8 +408,14 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
 }
 
 // --- Public High-Traffic Catalog & SSE ---
-app.get('/api/catalog', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
+app.get('/api/catalog', (req, res) => {
+  const etag = `"v${catalogCache.version}"`;
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('ETag', etag);
+  if (req.headers['if-none-match'] === etag) {
+    res.status(304).end();
+    return;
+  }
   res.json({
     version: catalogCache.version,
     cloudVersion: catalogCache.cloudVersion,
@@ -433,9 +460,15 @@ app.get('/api/stream', (req, res) => {
 
 // Initial cold-start or newer-cloudVersion cache hydration
 app.post('/api/catalog/hydrate', (req, res) => {
-  const body = req.body as Partial<CatalogRamCache>;
+  const body = req.body as Partial<CatalogRamCache> & { markOnly?: boolean; force?: boolean };
+  if (body.markOnly) {
+    catalogCache.hydratedFromCloud = true;
+    saveRuntimeState();
+    res.json({ ok: true, version: catalogCache.version });
+    return;
+  }
   const incomingCloudVersion = typeof body.cloudVersion === 'number' ? body.cloudVersion : 0;
-  if (catalogCache.hydratedFromCloud && incomingCloudVersion <= catalogCache.cloudVersion) {
+  if (!body.force && catalogCache.hydratedFromCloud && incomingCloudVersion <= catalogCache.cloudVersion) {
     res.json({ ok: true, version: catalogCache.version, skipped: true });
     return;
   }
@@ -898,6 +931,9 @@ app.post('/api/admin/cache-sync', requireAdmin, (req, res) => {
       ordersStore.set(o.id, o);
     }
   }
+  if (typeof body.cloudVersion === 'number' && body.cloudVersion > catalogCache.cloudVersion) {
+    catalogCache.cloudVersion = body.cloudVersion;
+  }
   catalogCache.hydratedFromCloud = true;
   catalogCache.version += 1;
   catalogCache.updatedAt = new Date().toISOString();
@@ -906,6 +942,7 @@ app.post('/api/admin/cache-sync', requireAdmin, (req, res) => {
   res.json({
     ok: true,
     version: catalogCache.version,
+    cloudVersion: catalogCache.cloudVersion,
     updatedAt: catalogCache.updatedAt,
   });
 });

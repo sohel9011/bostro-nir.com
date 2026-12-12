@@ -1025,6 +1025,7 @@
         text-align: left;
         cursor: default;
         user-select: none;
+        touch-action: manipulation;
       }
 
       .footer-logo-white {
@@ -1374,24 +1375,44 @@
         }
       }
 
-      async function compressImage(file, maxW = 800, quality = 0.78) {
+      async function compressImage(file, maxW = 800, quality = 0.78, maxChars = 110000) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
-          reader.onerror = () => reject(new Error('Read failed'));
+          reader.onerror = () => reject(new Error('Failed to read image file'));
           reader.onload = () => {
             const img = new Image();
-            img.onerror = () => reject(new Error('Invalid image'));
+            img.onerror = () => reject(new Error('Invalid image format'));
             img.onload = () => {
-              const scale = img.width > maxW ? maxW / img.width : 1;
-              const w = Math.round(img.width * scale);
-              const h = Math.round(img.height * scale);
-              const c = document.createElement('canvas');
-              c.width = w;
-              c.height = h;
-              const ctx = c.getContext('2d');
-              ctx.drawImage(img, 0, 0, w, h);
-              const webp = c.toDataURL('image/webp', quality);
-              resolve(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', quality));
+              const encode = (widthLimit, q) => {
+                const scale = img.width > widthLimit ? widthLimit / img.width : 1;
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d');
+                if (!ctx) return '';
+                ctx.drawImage(img, 0, 0, w, h);
+                const webp = c.toDataURL('image/webp', q);
+                return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', q);
+              };
+
+              let widthLimit = maxW;
+              let q = quality;
+              let out = encode(widthLimit, q);
+              for (let attempt = 0; attempt < 6 && out.length > maxChars; attempt += 1) {
+                if (q > 0.48) {
+                  q = Math.max(0.45, Number((q - 0.12).toFixed(2)));
+                } else {
+                  widthLimit = Math.max(320, Math.round(widthLimit * 0.78));
+                }
+                out = encode(widthLimit, q);
+              }
+              if (!out) {
+                reject(new Error('Image compression failed'));
+                return;
+              }
+              resolve(out);
             };
             img.src = String(reader.result || '');
           };
@@ -1638,6 +1659,7 @@
         adminAuthBusy: false,
         adminInputEmail: '',
         adminInputPass: '',
+        adminShowPass: false,
         fbInitError: '',
         adminTab: 'overview',
         adminSidebarOpen: false,
@@ -1666,8 +1688,10 @@
       }
 
       function getRouteFromHash() {
-        const h = window.location.hash.replace(/^#/, '').trim().toLowerCase();
-        return h === 'track' || h === 'account' || h === 'admin' ? h : '';
+        const h = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+        if (h === 'track' || h === 'account' || h === 'admin') return h;
+        const p = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        return p === 'track' || p === 'account' || p === 'admin' ? p : '';
       }
 
       function syncAdminFormDraft() {
@@ -1683,23 +1707,36 @@
           const r = await fetch('/api/admin/auth-status', { cache: 'no-store' });
           if (!r.ok) return;
           const d = await r.json();
-          state.adminPassConfigured = Boolean(d.passwordConfigured);
-          state.adminSetupMode = !state.adminPassConfigured;
+          const nextConfigured = Boolean(d.passwordConfigured);
+          const nextSetupMode = !nextConfigured;
+          if (state.adminPassConfigured === nextConfigured && state.adminSetupMode === nextSetupMode) {
+            return;
+          }
+          state.adminPassConfigured = nextConfigured;
+          state.adminSetupMode = nextSetupMode;
           syncAdminFormDraft();
-          render();
+          render(true);
         } catch {
           // Ignore offline check
         }
       }
 
       function navigate(nextRoute) {
-        window.location.hash = nextRoute ? `#${nextRoute}` : '';
+        if (window.location.pathname !== '/' && window.location.pathname !== '') {
+          try {
+            window.history.replaceState(null, '', nextRoute ? `/#${nextRoute}` : '/');
+          } catch {
+            window.location.hash = nextRoute ? `#${nextRoute}` : '';
+          }
+        } else {
+          window.location.hash = nextRoute ? `#${nextRoute}` : '';
+        }
         state.route = nextRoute;
         if (nextRoute === 'admin' && !state.adminToken) {
           ensureAdminAuthStatus();
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        render();
+        render(true);
       }
 
       function notify(msg) {
@@ -1756,12 +1793,19 @@
           googleProvider.setCustomParameters({ prompt: 'select_account' });
           state.fbInitError = '';
 
-          // Startup connection validation
-          getDocFromServer(doc(fbDb, 'test', 'connection')).catch((err) => {
-            if (err && String(err.message).includes('the client is offline')) {
-              console.error('Please check your Firebase configuration.');
+          // Startup connection validation (once per browser session to preserve Firestore quota)
+          try {
+            if (!sessionStorage.getItem('bostronir_fb_conn_checked')) {
+              sessionStorage.setItem('bostronir_fb_conn_checked', '1');
+              getDocFromServer(doc(fbDb, 'test', 'connection')).catch((err) => {
+                if (err && String(err.message).includes('the client is offline')) {
+                  console.error('Please check your Firebase configuration.');
+                }
+              });
             }
-          });
+          } catch {
+            // Ignore sessionStorage restrictions
+          }
 
           // Handle Mobile Redirect Result
           getRedirectResult(fbAuth)
@@ -1877,9 +1921,11 @@
       }
 
       // --- Cloud Sync & High-Traffic RAM Cache ---
-      async function fetchCatalogFromServer() {
+      let cloudHydratePromise = null;
+
+      async function fetchCatalogFromServer(forceNoStore = false) {
         try {
-          const r = await fetch('/api/catalog', { cache: 'no-store' });
+          const r = await fetch('/api/catalog', { cache: forceNoStore ? 'no-store' : 'no-cache' });
           if (!r.ok) return;
           const d = await r.json();
           state.version = d.version || 1;
@@ -1893,45 +1939,64 @@
           applyThemeVars();
           render();
         } catch {
-          // Keep current defaults
+          // Keep current cached storefront data intact
         }
       }
 
-      async function checkAndHydrateCloud() {
+      async function checkAndHydrateCloud(force = false) {
         if (!fbDb) return;
-        try {
-          const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
-          if (!metaSnap.exists()) return;
-          const cloudVer = Number(metaSnap.data()?.version || 1);
-          if (!state.hydratedFromCloud || cloudVer > state.cloudVersion) {
-            const [setSnap, catSnap, banSnap, prodSnap, revSnap] = await Promise.all([
-              getDoc(doc(fbDb, 'site_settings', 'main')),
-              getDocs(query(collection(fbDb, 'categories'), where('active', '==', true), limit(50))),
-              getDocs(query(collection(fbDb, 'banners'), where('active', '==', true), limit(20))),
-              getDocs(query(collection(fbDb, 'products'), where('active', '==', true), limit(150))),
-              getDocs(query(collection(fbDb, 'reviews'), where('approved', '==', true), limit(100))),
-            ]);
-            const rawCats = catSnap.empty ? state.categories : catSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder);
-            const payload = {
-              cloudVersion: cloudVer,
-              settings: setSnap.exists() ? setSnap.data() : state.settings,
-              categories: normalizeCategories(rawCats),
-              banners: banSnap.empty ? state.banners : banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder),
-              products: prodSnap.docs.map((x) => x.data()),
-              reviews: revSnap.docs.map((x) => x.data()),
-            };
-            await fetch('/api/catalog/hydrate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            });
-            await fetchCatalogFromServer();
+        // Once the Node server cache is warm/hydrated, visitors load strictly from Express RAM + SSE (0 Firestore reads)
+        if (!force && state.hydratedFromCloud) return;
+        if (cloudHydratePromise) return cloudHydratePromise;
+
+        cloudHydratePromise = (async () => {
+          try {
+            const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
+            if (!metaSnap.exists()) {
+              state.hydratedFromCloud = true;
+              await fetch('/api/catalog/hydrate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ markOnly: true }),
+              }).catch(() => {});
+              return;
+            }
+            const cloudVer = Number(metaSnap.data()?.version || 1);
+            if (force || !state.hydratedFromCloud || cloudVer > state.cloudVersion) {
+              const [setSnap, catSnap, banSnap, prodSnap, revSnap] = await Promise.all([
+                getDoc(doc(fbDb, 'site_settings', 'main')),
+                getDocs(query(collection(fbDb, 'categories'), where('active', '==', true), limit(50))),
+                getDocs(query(collection(fbDb, 'banners'), where('active', '==', true), limit(20))),
+                getDocs(query(collection(fbDb, 'products'), where('active', '==', true), limit(150))),
+                getDocs(query(collection(fbDb, 'reviews'), where('approved', '==', true), limit(100))),
+              ]);
+              const rawCats = catSnap.empty ? state.categories : catSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder);
+              const payload = {
+                force,
+                cloudVersion: cloudVer,
+                settings: setSnap.exists() ? setSnap.data() : state.settings,
+                categories: normalizeCategories(rawCats),
+                banners: banSnap.empty ? state.banners : banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder),
+                products: prodSnap.docs.map((x) => x.data()),
+                reviews: revSnap.docs.map((x) => x.data()),
+              };
+              await fetch('/api/catalog/hydrate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+              });
+              await fetchCatalogFromServer(true);
+            }
+          } catch (err) {
+            if (err && String(err.message).includes('Missing or insufficient permissions')) {
+              handleFirestoreError(err, OperationType.GET, 'meta/catalog_sync');
+            }
+          } finally {
+            cloudHydratePromise = null;
           }
-        } catch (err) {
-          if (err && String(err.message).includes('Missing or insufficient permissions')) {
-            handleFirestoreError(err, OperationType.GET, 'meta/catalog_sync');
-          }
-        }
+        })();
+
+        return cloudHydratePromise;
       }
 
       function isGoogleAdmin() {
@@ -1940,7 +2005,7 @@
       }
 
       async function upsertCloudDoc(colName, docId, data) {
-        if (!fbDb || !isGoogleAdmin()) return;
+        if (!fbDb || !isGoogleAdmin()) return true;
         try {
           const ref = doc(fbDb, colName, docId);
           const snap = await getDoc(ref);
@@ -1952,26 +2017,34 @@
             createdAt: snap.exists() ? snap.data().createdAt || serverTimestamp() : serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          return true;
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, `${colName}/${docId}`);
+          return false;
         }
       }
 
-      async function bumpCloudMeta() {
-        if (!fbDb || !isGoogleAdmin()) return;
+      async function bumpCloudMeta(targetVersion) {
+        if (!fbDb || !isGoogleAdmin()) return true;
         try {
+          const nextVer = Math.max(1, Number(targetVersion || state.cloudVersion + 1 || state.version + 1));
           await setDoc(doc(fbDb, 'meta', 'catalog_sync'), {
-            version: Math.max(1, state.version + 1),
+            version: nextVer,
             updatedBy: fbAuth.currentUser.email,
             updatedAt: serverTimestamp(),
           });
+          state.cloudVersion = nextVer;
+          return true;
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, 'meta/catalog_sync');
+          return false;
         }
       }
 
       async function pushRamSync(partial) {
-        if (!state.adminToken) return;
+        if (!state.adminToken) {
+          throw new Error(state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.');
+        }
         const r = await fetch('/api/admin/cache-sync', {
           method: 'POST',
           headers: {
@@ -1982,9 +2055,12 @@
         });
         if (!r.ok) {
           const d = await r.json().catch(() => ({}));
-          throw new Error(d.error || 'Sync failed');
+          if (r.status === 401 || r.status === 403) {
+            state.adminToken = null;
+          }
+          throw new Error(d.error || 'Server sync failed');
         }
-        await fetchCatalogFromServer();
+        await fetchCatalogFromServer(true);
       }
 
       function applyThemeVars() {
@@ -1994,26 +2070,37 @@
 
       async function loadAdminDashboard() {
         if (!state.adminToken) return;
-        const r = await fetch('/api/admin/dashboard', {
-          headers: { Authorization: `Bearer ${state.adminToken}` },
-        });
-        if (!r.ok) {
-          state.adminToken = null;
-          render();
-          return;
+        try {
+          const r = await fetch('/api/admin/dashboard', {
+            headers: { Authorization: `Bearer ${state.adminToken}` },
+          });
+          if (r.status === 401 || r.status === 403) {
+            state.adminToken = null;
+            state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.';
+            render(true);
+            return;
+          }
+          if (!r.ok) {
+            state.errorMsg = state.lang === 'bn' ? 'ড্যাশবোর্ড লোড করা যায়নি, আবার চেষ্টা করুন।' : 'Failed to load dashboard, please retry.';
+            render(true);
+            return;
+          }
+          const d = await r.json();
+          state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+          state.categories = d.categories || [];
+          state.banners = d.banners || [];
+          state.products = d.products || [];
+          state.adminCoupons = d.coupons || [];
+          state.reviews = d.reviews || [];
+          state.adminOrders = d.orders || [];
+          state.adminCustomers = d.customers || [];
+          state.adminNewsletter = d.newsletter || [];
+          state.adminSteadfastReady = Boolean(d.steadfastConfigured);
+          render(true);
+        } catch {
+          state.errorMsg = state.lang === 'bn' ? 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি।' : 'Unable to reach server.';
+          render(true);
         }
-        const d = await r.json();
-        state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
-        state.categories = d.categories || [];
-        state.banners = d.banners || [];
-        state.products = d.products || [];
-        state.adminCoupons = d.coupons || [];
-        state.reviews = d.reviews || [];
-        state.adminOrders = d.orders || [];
-        state.adminCustomers = d.customers || [];
-        state.adminNewsletter = d.newsletter || [];
-        state.adminSteadfastReady = Boolean(d.steadfastConfigured);
-        render();
       }
 
       async function loadAccountData() {
@@ -3027,14 +3114,19 @@
                 <p style="font-size:12px;color:var(--muted);margin:0 0 20px;">
                   ${state.adminSetupMode ? (l === 'bn' ? 'প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট ও লগইন করুন' : 'First-run admin passcode setup & login') : (l === 'bn' ? 'অনুমোদিত অ্যাডমিন তথ্য দিয়ে প্রবেশ করুন' : 'Enter authorized administrator credentials')}
                 </p>
-                <form id="admin-login-form" autocomplete="off" style="display:flex;flex-direction:column;gap:12px;">
+                <form id="admin-login-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
                   <div>
-                    <label class="field-label">${l === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}</label>
-                    <input id="admin-email-input" type="email" name="email" required autocomplete="off" value="${esc(state.adminInputEmail)}" placeholder="admin@domain.com" class="input" oninput="this.dataset.dirty=1" />
+                    <label class="field-label" for="admin-email-input">${l === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}</label>
+                    <input id="admin-email-input" type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.adminInputEmail)}" placeholder="sohel901190@gmail.com" class="input" />
                   </div>
                   <div>
-                    <label class="field-label">${state.adminSetupMode ? (l === 'bn' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set Passcode') : (l === 'bn' ? 'পাসওয়ার্ড' : 'Password')}</label>
-                    <input id="admin-pass-input" type="password" name="password" required autocomplete="new-password" value="${esc(state.adminInputPass)}" placeholder="••••••••" class="input" />
+                    <label class="field-label" for="admin-pass-input">${state.adminSetupMode ? (l === 'bn' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set Passcode') : (l === 'bn' ? 'পাসওয়ার্ড' : 'Password')}</label>
+                    <div style="position:relative;display:flex;align-items:center;">
+                      <input id="admin-pass-input" type="${state.adminShowPass ? 'text' : 'password'}" name="password" required autocomplete="${state.adminSetupMode ? 'new-password' : 'current-password'}" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.adminInputPass)}" placeholder="••••••••" class="input" style="padding-right:64px;" />
+                      <button type="button" data-action="toggle-admin-pass" style="position:absolute;right:8px;background:none;border:none;font-size:12px;font-weight:600;color:#475569;cursor:pointer;padding:6px 8px;">
+                        ${state.adminShowPass ? (l === 'bn' ? 'লুকান' : 'Hide') : (l === 'bn' ? 'দেখুন' : 'Show')}
+                      </button>
+                    </div>
                   </div>
                   ${state.errorMsg ? `<div class="alert-err">${esc(state.errorMsg)}</div>` : ''}
                   <button type="submit" class="btn-dark" style="width:100%;" ${state.adminAuthBusy ? 'disabled' : ''}>
@@ -3127,8 +3219,8 @@
               </div>
               <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
                 <div>
-                  <strong>High-Traffic RAM Cache & Cross-Device Live Sync</strong>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Catalog v${state.version} · Cloud Sync: ${isGoogleAdmin() ? 'Connected via Google Admin' : 'Server RAM + SSE Active'}</div>
+                  <strong>Unlimited Server Cache &amp; All-Device Auto-Sync</strong>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Catalog v${state.version} · Live Server + SSE Broadcast Active (0 Visitor Firestore Quota Used)</div>
                 </div>
                 <button type="button" class="btn-primary-accent" data-action="admin-new-product">+ Add New Product</button>
               </div>
@@ -3470,9 +3562,15 @@
       }
 
       // --- Main Render Function ---
-      function render() {
+      function render(force = false) {
         const root = document.getElementById('app');
         if (!root) return;
+
+        syncAdminFormDraft();
+        // Do not overwrite the admin login DOM during background catalog/auth refreshes while the user is typing on mobile/desktop
+        if (!force && state.route === 'admin' && !state.adminToken && document.getElementById('admin-login-form')) {
+          return;
+        }
 
         let content = '';
         if (state.route === 'admin') {
@@ -3502,6 +3600,19 @@
       let focusSearchNext = false;
 
       function bindDynamicInputs() {
+        const adminEmailEl = document.getElementById('admin-email-input');
+        if (adminEmailEl) {
+          adminEmailEl.oninput = (e) => {
+            state.adminInputEmail = e.target.value;
+          };
+        }
+        const adminPassEl = document.getElementById('admin-pass-input');
+        if (adminPassEl) {
+          adminPassEl.oninput = (e) => {
+            state.adminInputPass = e.target.value;
+          };
+        }
+
         const searchEl = document.getElementById('global-search-input');
         if (searchEl) {
           if (focusSearchNext) {
@@ -3528,12 +3639,22 @@
         const prodPhotoInput = document.getElementById('prod-photo-upload');
         if (prodPhotoInput) {
           prodPhotoInput.onchange = async (e) => {
-            const files = Array.from(e.target.files || []).slice(0, Math.max(0, 8 - state.adminDraftImages.length));
-            for (const f of files) {
-              const url = await compressImage(f, 800, 0.78);
-              state.adminDraftImages.push(url);
+            try {
+              const files = Array.from(e.target.files || []).slice(0, Math.max(0, 8 - state.adminDraftImages.length));
+              if (!files.length) return;
+              notify(state.lang === 'bn' ? 'ছবি প্রস্তুত হচ্ছে...' : 'Processing photos...');
+              for (const f of files) {
+                const url = await compressImage(f, 760, 0.75, 95000);
+                state.adminDraftImages.push(url);
+              }
+              state.errorMsg = '';
+              render();
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to process photo(s)';
+              render();
+            } finally {
+              e.target.value = '';
             }
-            render();
           };
         }
 
@@ -3807,13 +3928,18 @@
             state.firebaseUser = null;
             render();
             break;
+          case 'toggle-admin-pass':
+            syncAdminFormDraft();
+            state.adminShowPass = !state.adminShowPass;
+            render(true);
+            break;
           case 'admin-google-continue': {
             if (fbAuth?.currentUser) {
               state.adminAuthBusy = true;
-              render();
+              render(true);
               await exchangeGoogleAdminToken(fbAuth.currentUser);
               state.adminAuthBusy = false;
-              render();
+              render(true);
             }
             break;
           }
@@ -3889,15 +4015,20 @@
             break;
           }
           case 'admin-del-prod': {
-            const id = btn.dataset.id;
-            const next = state.products.filter((p) => p.id !== id);
-            state.products = next;
-            await pushRamSync({ products: next });
-            if (fbDb && isGoogleAdmin()) {
-              await deleteDoc(doc(fbDb, 'products', id)).catch(() => {});
-              await bumpCloudMeta();
+            try {
+              const id = btn.dataset.id;
+              const next = state.products.filter((p) => p.id !== id);
+              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+              await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+              state.products = next;
+              if (fbDb && isGoogleAdmin()) {
+                await deleteDoc(doc(fbDb, 'products', id)).catch(() => {});
+                await bumpCloudMeta(nextCloudVer);
+              }
+              notify('Product deleted');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to delete product';
             }
-            notify('Product deleted');
             render();
             break;
           }
@@ -3921,70 +4052,97 @@
             break;
           }
           case 'admin-del-cat': {
-            const id = btn.dataset.id;
-            const next = state.categories.filter((c) => c.id !== id);
-            state.categories = next;
-            await pushRamSync({ categories: next });
-            if (fbDb && isGoogleAdmin()) {
-              await deleteDoc(doc(fbDb, 'categories', id)).catch(() => {});
-              await bumpCloudMeta();
+            try {
+              const id = btn.dataset.id;
+              const next = state.categories.filter((c) => c.id !== id);
+              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+              await pushRamSync({ categories: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+              state.categories = next;
+              if (fbDb && isGoogleAdmin()) {
+                await deleteDoc(doc(fbDb, 'categories', id)).catch(() => {});
+                await bumpCloudMeta(nextCloudVer);
+              }
+              notify('Category deleted');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to delete category';
             }
-            notify('Category deleted');
             render();
             break;
           }
           case 'admin-del-banner': {
-            const id = btn.dataset.id;
-            const next = state.banners.filter((b) => b.id !== id);
-            state.banners = next;
-            await pushRamSync({ banners: next });
-            if (fbDb && isGoogleAdmin()) {
-              await deleteDoc(doc(fbDb, 'banners', id)).catch(() => {});
-              await bumpCloudMeta();
+            try {
+              const id = btn.dataset.id;
+              const next = state.banners.filter((b) => b.id !== id);
+              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+              await pushRamSync({ banners: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+              state.banners = next;
+              if (fbDb && isGoogleAdmin()) {
+                await deleteDoc(doc(fbDb, 'banners', id)).catch(() => {});
+                await bumpCloudMeta(nextCloudVer);
+              }
+              notify('Banner deleted');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to delete banner';
             }
-            notify('Banner deleted');
             render();
             break;
           }
           case 'admin-del-coupon': {
-            const id = btn.dataset.id;
-            const next = state.adminCoupons.filter((c) => c.id !== id);
-            state.adminCoupons = next;
-            await pushRamSync({ coupons: next });
-            if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'coupons', id)).catch(() => {});
-            notify('Coupon deleted');
+            try {
+              const id = btn.dataset.id;
+              const next = state.adminCoupons.filter((c) => c.id !== id);
+              await pushRamSync({ coupons: next });
+              state.adminCoupons = next;
+              if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'coupons', id)).catch(() => {});
+              notify('Coupon deleted');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to delete coupon';
+            }
             render();
             break;
           }
           case 'admin-toggle-rev': {
-            const next = state.reviews.map((r) => (r.id === btn.dataset.id ? { ...r, approved: !r.approved } : r));
-            state.reviews = next;
-            await pushRamSync({ reviews: next });
-            notify('Review updated');
+            try {
+              const next = state.reviews.map((r) => (r.id === btn.dataset.id ? { ...r, approved: !r.approved } : r));
+              await pushRamSync({ reviews: next });
+              state.reviews = next;
+              notify('Review updated');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to update review';
+            }
             render();
             break;
           }
           case 'admin-del-rev': {
-            const next = state.reviews.filter((r) => r.id !== btn.dataset.id);
-            state.reviews = next;
-            await pushRamSync({ reviews: next });
-            notify('Review deleted');
+            try {
+              const next = state.reviews.filter((r) => r.id !== btn.dataset.id);
+              await pushRamSync({ reviews: next });
+              state.reviews = next;
+              notify('Review deleted');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to delete review';
+            }
             render();
             break;
           }
           case 'save-inv': {
-            const id = btn.dataset.id;
-            const inp = document.getElementById(`inv-${id}`);
-            const stock = Math.max(0, Number(inp?.value || 0));
-            const next = state.products.map((p) => (p.id === id ? { ...p, stock } : p));
-            state.products = next;
-            await pushRamSync({ products: next });
-            const edited = next.find((p) => p.id === id);
-            if (edited) {
-              await upsertCloudDoc('products', edited.id, edited);
-              await bumpCloudMeta();
+            try {
+              const id = btn.dataset.id;
+              const inp = document.getElementById(`inv-${id}`);
+              const stock = Math.max(0, Number(inp?.value || 0));
+              const next = state.products.map((p) => (p.id === id ? { ...p, stock } : p));
+              const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+              await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+              state.products = next;
+              const edited = next.find((p) => p.id === id);
+              if (edited) {
+                const ok = await upsertCloudDoc('products', edited.id, edited);
+                if (ok) await bumpCloudMeta(nextCloudVer);
+              }
+              notify('Stock saved');
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to update stock';
             }
-            notify('Stock saved');
             render();
             break;
           }
@@ -4154,7 +4312,7 @@
           state.adminInputEmail = emailVal;
           state.adminInputPass = passVal;
           state.adminAuthBusy = true;
-          render();
+          render(true);
           try {
             let endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
             let r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
@@ -4172,124 +4330,171 @@
               d = await r.json().catch(() => ({}));
             }
             if (!r.ok || !d.token) {
-              state.errorMsg = d.error || 'Authentication failed';
+              if (r.status === 401) {
+                state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : (d.error || 'Invalid admin email or password');
+              } else {
+                state.errorMsg = d.error || (state.lang === 'bn' ? 'লগইন সম্পন্ন করা যায়নি।' : 'Authentication failed');
+              }
               return;
             }
             state.adminToken = d.token;
             state.adminEmail = d.email || emailVal;
             state.adminInputPass = '';
+            state.adminShowPass = false;
             await loadAdminDashboard();
+          } catch {
+            state.errorMsg = state.lang === 'bn' ? 'নেটওয়ার্ক সমস্যা! দয়া করে ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' : 'Network error. Please check your connection and try again.';
           } finally {
             state.adminAuthBusy = false;
-            render();
+            render(true);
           }
         } else if (form.id === 'admin-product-form') {
-          const titleBn = String(fd.get('titleBn') || '').trim();
-          const titleEn = String(fd.get('titleEn') || '').trim();
-          const catId = String(fd.get('categoryId') || '').trim();
-          const price = Number(fd.get('price'));
-          const comparePrice = Number(fd.get('comparePrice') || 0);
-          const stock = Number(fd.get('stock'));
-          if ((!titleBn && !titleEn) || !catId || !price || state.adminDraftImages.length === 0) {
-            state.errorMsg = state.lang === 'bn' ? 'নাম, ক্যাটাগরি, দাম ও কমপক্ষে ১টি ছবি দিন।' : 'Title, category, price, and at least 1 photo required.';
-            render();
-            return;
+          try {
+            state.errorMsg = '';
+            const titleBn = String(fd.get('titleBn') || '').trim();
+            const titleEn = String(fd.get('titleEn') || '').trim();
+            const catId = String(fd.get('categoryId') || '').trim();
+            const price = Number(fd.get('price'));
+            const comparePrice = Number(fd.get('comparePrice') || 0);
+            const stock = Number(fd.get('stock'));
+            if ((!titleBn && !titleEn) || !catId || !price || state.adminDraftImages.length === 0) {
+              state.errorMsg = state.lang === 'bn' ? 'নাম, ক্যাটাগরি, দাম ও কমপক্ষে ১টি ছবি দিন।' : 'Title, category, price, and at least 1 photo required.';
+              render();
+              return;
+            }
+            const cat = state.categories.find((c) => c.id === catId);
+            const ep = state.adminEditProduct;
+            const id = ep?.id || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const prod = {
+              id,
+              titleBn: titleBn || titleEn,
+              titleEn: titleEn || titleBn,
+              slug: id,
+              categoryId: catId,
+              categoryNameBn: cat?.nameBn || '',
+              categoryNameEn: cat?.nameEn || '',
+              price,
+              comparePrice,
+              stock,
+              sku: String(fd.get('sku') || '').trim(),
+              sizes: String(fd.get('sizes') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
+              colors: String(fd.get('colors') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
+              images: [...state.adminDraftImages],
+              youtubeUrl: String(fd.get('youtubeUrl') || '').trim(),
+              descriptionBn: String(fd.get('descriptionBn') || '').trim(),
+              descriptionEn: String(fd.get('descriptionEn') || '').trim(),
+              sections: [...state.adminDraftSections],
+              badgeText: '',
+              active: form.querySelector('[name="active"]')?.checked ?? true,
+              updatedAt: new Date().toISOString(),
+            };
+            const exists = state.products.some((p) => p.id === id);
+            const next = exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products];
+            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+            await pushRamSync({ products: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            state.products = next;
+            state.adminEditProduct = null;
+            state.adminDraftImages = [];
+            state.adminDraftSections = [];
+            state.adminTab = 'products';
+            const cloudOk = await upsertCloudDoc('products', prod.id, prod);
+            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
+            notify(cloudOk ? 'Product published & synced across devices!' : 'Published on server (Cloud backup skipped)');
+          } catch (err) {
+            state.errorMsg = err instanceof Error ? err.message : 'Failed to publish product';
           }
-          const cat = state.categories.find((c) => c.id === catId);
-          const ep = state.adminEditProduct;
-          const id = ep?.id || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-          const prod = {
-            id,
-            titleBn: titleBn || titleEn,
-            titleEn: titleEn || titleBn,
-            slug: id,
-            categoryId: catId,
-            categoryNameBn: cat?.nameBn || '',
-            categoryNameEn: cat?.nameEn || '',
-            price,
-            comparePrice,
-            stock,
-            sku: String(fd.get('sku') || '').trim(),
-            sizes: String(fd.get('sizes') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
-            colors: String(fd.get('colors') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
-            images: [...state.adminDraftImages],
-            youtubeUrl: String(fd.get('youtubeUrl') || '').trim(),
-            descriptionBn: String(fd.get('descriptionBn') || '').trim(),
-            descriptionEn: String(fd.get('descriptionEn') || '').trim(),
-            sections: [...state.adminDraftSections],
-            badgeText: '',
-            active: form.querySelector('[name="active"]')?.checked ?? true,
-            updatedAt: new Date().toISOString(),
-          };
-          const exists = state.products.some((p) => p.id === id);
-          const next = exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products];
-          state.products = next;
-          state.adminEditProduct = null;
-          state.adminDraftImages = [];
-          state.adminDraftSections = [];
-          state.adminTab = 'products';
-          await pushRamSync({ products: next });
-          await upsertCloudDoc('products', prod.id, prod);
-          await bumpCloudMeta();
-          notify('Product published & synced!');
           render();
         } else if (form.id === 'admin-cat-form') {
-          const file = document.getElementById('cat-img-upload')?.files?.[0];
-          const img = file ? await compressImage(file, 600, 0.78) : '';
-          const nameBn = String(fd.get('nameBn') || '').trim();
-          const nameEn = String(fd.get('nameEn') || '').trim();
-          const id = `cat-${Date.now()}`;
-          const newCat = { id, nameBn: nameBn || nameEn, nameEn: nameEn || nameBn, slug: id, image: img, descriptionBn: '', descriptionEn: '', sortOrder: state.categories.length + 1, active: true };
-          const next = [...state.categories, newCat];
-          state.categories = next;
-          await pushRamSync({ categories: next });
-          await upsertCloudDoc('categories', newCat.id, newCat);
-          await bumpCloudMeta();
-          notify('Category saved!');
+          try {
+            state.errorMsg = '';
+            const file = document.getElementById('cat-img-upload')?.files?.[0];
+            const img = file ? await compressImage(file, 600, 0.75, 130000) : '';
+            const nameBn = String(fd.get('nameBn') || '').trim();
+            const nameEn = String(fd.get('nameEn') || '').trim();
+            const id = `cat-${Date.now()}`;
+            const newCat = { id, nameBn: nameBn || nameEn, nameEn: nameEn || nameBn, slug: id, image: img, descriptionBn: '', descriptionEn: '', sortOrder: state.categories.length + 1, active: true };
+            const next = [...state.categories, newCat];
+            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+            await pushRamSync({ categories: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            state.categories = next;
+            const cloudOk = await upsertCloudDoc('categories', newCat.id, newCat);
+            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
+            notify('Category saved & synced!');
+          } catch (err) {
+            state.errorMsg = err instanceof Error ? err.message : 'Failed to save category';
+          }
           render();
         } else if (form.id === 'admin-banner-form') {
-          const file = document.getElementById('ban-img-upload')?.files?.[0];
-          const img = file ? await compressImage(file, 1200, 0.8) : '';
-          const titleBn = String(fd.get('titleBn') || '').trim();
-          const titleEn = String(fd.get('titleEn') || '').trim();
-          const id = `banner-${Date.now()}`;
-          const newBan = { id, titleBn: titleBn || titleEn, titleEn: titleEn || titleBn, subtitleBn: String(fd.get('subtitleBn') || ''), subtitleEn: String(fd.get('subtitleEn') || ''), ctaTextBn: 'কালেকশন দেখুন', ctaTextEn: 'Shop Now', ctaLink: '#catalog', image: img, sortOrder: state.banners.length + 1, active: true };
-          const next = [...state.banners, newBan];
-          state.banners = next;
-          await pushRamSync({ banners: next });
-          await upsertCloudDoc('banners', newBan.id, newBan);
-          await bumpCloudMeta();
-          notify('Banner published!');
+          try {
+            state.errorMsg = '';
+            const file = document.getElementById('ban-img-upload')?.files?.[0];
+            const img = file ? await compressImage(file, 1080, 0.76, 175000) : '';
+            const titleBn = String(fd.get('titleBn') || '').trim();
+            const titleEn = String(fd.get('titleEn') || '').trim();
+            const id = `banner-${Date.now()}`;
+            const newBan = { id, titleBn: titleBn || titleEn, titleEn: titleEn || titleBn, subtitleBn: String(fd.get('subtitleBn') || ''), subtitleEn: String(fd.get('subtitleEn') || ''), ctaTextBn: 'কালেকশন দেখুন', ctaTextEn: 'Shop Now', ctaLink: '#catalog', image: img, sortOrder: state.banners.length + 1, active: true };
+            const next = [...state.banners, newBan];
+            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+            await pushRamSync({ banners: next, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            state.banners = next;
+            const cloudOk = await upsertCloudDoc('banners', newBan.id, newBan);
+            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
+            notify('Banner published & synced!');
+          } catch (err) {
+            state.errorMsg = err instanceof Error ? err.message : 'Failed to publish banner';
+          }
           render();
         } else if (form.id === 'admin-coupon-form') {
-          const code = String(fd.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-          const c = { id: code, code, discountType: fd.get('discountType'), discountValue: Number(fd.get('discountValue')), minOrder: Number(fd.get('minOrder') || 0), maxDiscount: 0, active: true };
-          const next = [...state.adminCoupons.filter((x) => x.id !== code), c];
-          state.adminCoupons = next;
-          await pushRamSync({ coupons: next });
-          await upsertCloudDoc('coupons', c.id, c);
-          notify('Coupon saved!');
+          try {
+            state.errorMsg = '';
+            const code = String(fd.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            const c = { id: code, code, discountType: fd.get('discountType'), discountValue: Number(fd.get('discountValue')), minOrder: Number(fd.get('minOrder') || 0), maxDiscount: 0, active: true };
+            const next = [...state.adminCoupons.filter((x) => x.id !== code), c];
+            await pushRamSync({ coupons: next });
+            state.adminCoupons = next;
+            await upsertCloudDoc('coupons', c.id, c);
+            notify('Coupon saved!');
+          } catch (err) {
+            state.errorMsg = err instanceof Error ? err.message : 'Failed to save coupon';
+          }
           render();
         } else if (form.id === 'admin-settings-form') {
-          const sfKeyEl = document.getElementById('sf-api-key-input');
-          const sfSecEl = document.getElementById('sf-secret-key-input');
-          if (sfKeyEl) state.adminSfKey = sfKeyEl.value;
-          if (sfSecEl) state.adminSfSecret = sfSecEl.value;
-          const updates = {};
-          for (const [k, v] of fd.entries()) {
-            updates[k] = ['deliveryDhaka', 'deliveryOutside', 'freeDeliveryThreshold'].includes(k) ? Number(v) : v;
+          try {
+            state.errorMsg = '';
+            const sfKeyEl = document.getElementById('sf-api-key-input');
+            const sfSecEl = document.getElementById('sf-secret-key-input');
+            if (sfKeyEl) state.adminSfKey = sfKeyEl.value;
+            if (sfSecEl) state.adminSfSecret = sfSecEl.value;
+            const updates = {};
+            for (const [k, v] of fd.entries()) {
+              updates[k] = ['deliveryDhaka', 'deliveryOutside', 'freeDeliveryThreshold'].includes(k) ? Number(v) : v;
+            }
+            const nextSettings = { ...state.settings, ...updates };
+            const nextCloudVer = Math.max(state.cloudVersion + 1, state.version + 1);
+            await pushRamSync({ settings: nextSettings, ...(isGoogleAdmin() ? { cloudVersion: nextCloudVer } : {}) });
+            state.settings = nextSettings;
+            const cloudOk = await upsertCloudDoc('site_settings', 'main', nextSettings);
+            if (cloudOk && isGoogleAdmin()) await bumpCloudMeta(nextCloudVer);
+            notify('Settings saved & synced!');
+          } catch (err) {
+            state.errorMsg = err instanceof Error ? err.message : 'Failed to save settings';
           }
-          state.settings = { ...state.settings, ...updates };
-          await pushRamSync({ settings: state.settings });
-          await upsertCloudDoc('site_settings', 'main', state.settings);
-          await bumpCloudMeta();
-          notify('Settings saved & synced!');
           render();
         } else if (form.id === 'admin-pass-form') {
-          const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: fd.get('newPassword') }) });
-          if (r.ok) {
-            form.reset();
-            notify('Passcode updated!');
+          try {
+            state.errorMsg = '';
+            const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: fd.get('newPassword') }) });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) {
+              form.reset();
+              notify('Passcode updated!');
+            } else {
+              state.errorMsg = d.error || 'Failed to update passcode';
+              render(true);
+            }
+          } catch {
+            state.errorMsg = 'Network error updating passcode';
+            render(true);
           }
         }
       });
@@ -4303,23 +4508,44 @@
         render();
       });
 
+      let es = null;
+      function ensureEventStream() {
+        if (es && es.readyState !== EventSource.CLOSED) return;
+        try {
+          es = new EventSource('/api/stream');
+          es.addEventListener('catalog_updated', () => {
+            fetchCatalogFromServer(true);
+          });
+          es.onerror = () => {
+            try { es?.close(); } catch {}
+            es = null;
+            setTimeout(() => {
+              if (!document.hidden) ensureEventStream();
+            }, 4000);
+          };
+        } catch {
+          // Ignore SSE setup failure
+        }
+      }
+
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          checkAndHydrateCloud();
+          fetchCatalogFromServer();
+          ensureEventStream();
         }
+      });
+
+      window.addEventListener('online', () => {
+        fetchCatalogFromServer(true);
+        ensureEventStream();
       });
 
       render();
       if (state.route === 'admin' && !state.adminToken) {
         ensureAdminAuthStatus();
       }
-      Promise.all([fetchCatalogFromServer(), initFirebase()]).then(() => checkAndHydrateCloud());
-
-      // Live SSE Stream
-      const es = new EventSource('/api/stream');
-      es.addEventListener('catalog_updated', () => {
-        fetchCatalogFromServer();
-      });
+      Promise.all([fetchCatalogFromServer(true), initFirebase()]).then(() => checkAndHydrateCloud());
+      ensureEventStream();
 
       function setHeroSlide(nextIdx) {
         const len = state.banners.filter((b) => b.active).length || 1;

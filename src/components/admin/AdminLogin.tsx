@@ -15,6 +15,7 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
   const [passwordConfigured, setPasswordConfigured] = useState<boolean | null>(null);
   const [setupMode, setSetupMode] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -34,12 +35,31 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
     setLoading(true);
     try {
       const endpoint = setupMode ? '/api/admin/setup-password' : '/api/admin/login';
-      const res = await fetch(endpoint, {
+      let res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = (await res.json()) as { token?: string; email?: string; error?: string };
+      let data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
+      if (res.status === 409) {
+        setSetupMode(false);
+        setPasswordConfigured(true);
+        res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
+      } else if (res.status === 412) {
+        setSetupMode(true);
+        setPasswordConfigured(false);
+        res = await fetch('/api/admin/setup-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
+      }
       if (!res.ok || !data.token) {
         setError(data.error || 'Authentication failed');
         return;
@@ -109,7 +129,7 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
           </div>
         </div>
 
-        <form onSubmit={handlePasswordSubmit} autoComplete="off" className="mt-6 space-y-4">
+        <form onSubmit={handlePasswordSubmit} autoComplete="on" className="mt-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               {lang === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}
@@ -117,10 +137,14 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
             <input
               type="email"
               required
-              autoComplete="off"
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@domain.com"
+              placeholder="sohel901190@gmail.com"
               className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#111827]"
             />
           </div>
@@ -135,15 +159,27 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
                   ? 'পাসওয়ার্ড'
                   : 'Password'}
             </label>
-            <input
-              type="password"
-              required
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#111827]"
-            />
+            <div className="relative flex items-center">
+              <input
+                type={showPass ? 'text' : 'password'}
+                required
+                autoComplete={setupMode ? 'new-password' : 'current-password'}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full pl-3.5 pr-14 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#111827]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                className="absolute right-2.5 text-xs font-semibold text-slate-500 hover:text-[#111827] cursor-pointer"
+              >
+                {showPass ? (lang === 'bn' ? 'লুকান' : 'Hide') : (lang === 'bn' ? 'দেখুন' : 'Show')}
+              </button>
+            </div>
           </div>
 
           {error && (
