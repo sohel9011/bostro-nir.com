@@ -728,16 +728,18 @@
 
       .prod-img-wrap {
         position: relative;
-        aspect-ratio: 4 / 3;
-        background: #f4f4f5;
+        aspect-ratio: 1 / 1;
+        background: #f8fafc;
         overflow: hidden;
         cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
       }
 
       .prod-img-wrap img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
+        padding: 6px;
       }
 
       .prod-float-actions {
@@ -811,10 +813,31 @@
       }
 
       .price-old {
-        font-size: 12px;
-        color: #94a3b8;
+        font-size: 13px;
+        color: #dc2626;
+        font-weight: 600;
         text-decoration: line-through;
         margin-left: 6px;
+      }
+
+      .modal-close-x {
+        width: 34px;
+        height: 34px;
+        border-radius: 9999px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .modal-close-x:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+        color: #b91c1c;
       }
 
       .empty-box {
@@ -1380,6 +1403,26 @@
         }
       }
 
+      function parseVariantList(val, fallback = []) {
+        const raw = Array.isArray(val) ? val : [val];
+        const out = [];
+        const seen = new Set();
+        for (const entry of raw) {
+          const parts = String(entry ?? '')
+            .split(/[,|،/\n]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          for (const part of parts) {
+            const key = part.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              out.push(part);
+            }
+          }
+        }
+        return out.length ? out.slice(0, 15) : [...fallback];
+      }
+
       async function compressImage(file, maxW = 800, quality = 0.78, maxChars = 110000) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1405,11 +1448,11 @@
               let widthLimit = maxW;
               let q = quality;
               let out = encode(widthLimit, q);
-              for (let attempt = 0; attempt < 6 && out.length > maxChars; attempt += 1) {
-                if (q > 0.48) {
-                  q = Math.max(0.45, Number((q - 0.12).toFixed(2)));
+              for (let attempt = 0; attempt < 10 && out.length > maxChars; attempt += 1) {
+                if (q > 0.38) {
+                  q = Math.max(0.35, Number((q - 0.1).toFixed(2)));
                 } else {
-                  widthLimit = Math.max(320, Math.round(widthLimit * 0.78));
+                  widthLimit = Math.max(240, Math.round(widthLimit * 0.75));
                 }
                 out = encode(widthLimit, q);
               }
@@ -1679,8 +1722,10 @@
         adminSfKey: '',
         adminSfSecret: '',
         adminEditProduct: null,
+        adminDraftForm: null,
         adminDraftImages: [],
         adminDraftSections: [],
+        checkoutDraft: { customerName: '', phone: '', address: '', note: '', trxId: '' },
         adminInvoiceOrder: null,
         toast: '',
         errorMsg: '',
@@ -1707,6 +1752,38 @@
         const pw = document.getElementById('admin-pass-input');
         if (em) state.adminInputEmail = em.value;
         if (pw) state.adminInputPass = pw.value;
+
+        const pf = document.getElementById('admin-product-form');
+        if (pf) {
+          const getVal = (name) => pf.querySelector(`[name="${name}"]`)?.value ?? '';
+          state.adminDraftForm = {
+            titleBn: getVal('titleBn'),
+            titleEn: getVal('titleEn'),
+            categoryId: getVal('categoryId'),
+            price: getVal('price'),
+            comparePrice: getVal('comparePrice'),
+            stock: getVal('stock'),
+            sizes: getVal('sizes'),
+            colors: getVal('colors'),
+            sku: getVal('sku'),
+            youtubeUrl: getVal('youtubeUrl'),
+            descriptionBn: getVal('descriptionBn'),
+            descriptionEn: getVal('descriptionEn'),
+            active: Boolean(pf.querySelector('[name="active"]')?.checked),
+          };
+        }
+
+        const cf = document.getElementById('checkout-form');
+        if (cf) {
+          const getCf = (name) => cf.querySelector(`[name="${name}"]`)?.value ?? '';
+          state.checkoutDraft = {
+            customerName: getCf('customerName'),
+            phone: getCf('phone'),
+            address: getCf('address'),
+            note: getCf('note'),
+            trxId: cf.querySelector('[name="trxId"]') ? getCf('trxId') : state.checkoutDraft.trxId,
+          };
+        }
       }
 
       function isMissingApiResponse(r) {
@@ -2442,16 +2519,23 @@
       function addItemsToCart(items, openCheckout = false) {
         for (const inc of items) {
           const idx = state.cart.findIndex((i) => i.key === inc.key);
+          const maxStock = Number(inc.stock) > 0 ? Number(inc.stock) : 99;
           if (idx >= 0) {
-            state.cart[idx].quantity = Math.min(inc.stock || 99, state.cart[idx].quantity + inc.quantity);
+            state.cart[idx].quantity = Math.min(maxStock, state.cart[idx].quantity + inc.quantity);
           } else {
             state.cart.push(inc);
           }
         }
         saveCart();
-        if (openCheckout) state.checkoutOpen = true;
-        else state.cartOpen = true;
-        render();
+        if (openCheckout) {
+          state.cartOpen = false;
+          state.completedOrder = null;
+          state.errorMsg = '';
+          state.checkoutOpen = true;
+        } else {
+          state.cartOpen = true;
+        }
+        render(true);
       }
 
       // --- Hidden 3-Tap Footer Logo Trigger ---
@@ -2490,11 +2574,16 @@
         const l = state.lang;
         const title = l === 'bn' ? p.titleBn : p.titleEn;
         const catName = l === 'bn' ? p.categoryNameBn : p.categoryNameEn;
-        const hasDisc = p.comparePrice > p.price && p.comparePrice > 0;
-        const discPct = hasDisc ? Math.round(((p.comparePrice - p.price) / p.comparePrice) * 100) : 0;
+        const priceNum = Number(p.price || 0);
+        const cmpNum = Number(p.comparePrice || 0);
+        const stockNum = Number(p.stock ?? 0);
+        const hasDisc = cmpNum > priceNum && cmpNum > 0;
+        const discPct = hasDisc ? Math.round(((cmpNum - priceNum) / cmpNum) * 100) : 0;
         const isWish = state.wishlist.includes(p.id);
         const isComp = state.compareIds.includes(p.id);
         const imgUrl = safeUrl(p.images?.[0] || '');
+        const sizes = parseVariantList(p.sizes);
+        const colors = parseVariantList(p.colors);
 
         return `
           <article class="prod-card">
@@ -2514,18 +2603,34 @@
                 <div class="prod-meta-line">
                   <span>${esc(catName)}</span>
                   <span>·</span>
-                  <span style="color:${p.stock > 0 ? '#047857' : '#b91c1c'};font-weight:600;">${p.stock > 0 ? (l === 'bn' ? 'স্টকে আছে' : 'In Stock') : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
-                  ${hasDisc ? `<span>·</span><span style="color:#b91c1c;font-weight:700;">-${discPct}%</span>` : ''}
+                  <span style="color:${stockNum > 0 ? '#047857' : '#b91c1c'};font-weight:600;">${stockNum > 0 ? (l === 'bn' ? 'স্টকে আছে' : 'In Stock') : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
+                  ${hasDisc ? `<span>·</span><span style="color:#dc2626;font-weight:700;">-${discPct}%</span>` : ''}
                 </div>
                 <h3 class="prod-title" data-action="open-pdp" data-id="${esc(p.id)}">${esc(title)}</h3>
+                ${
+                  sizes.length > 0
+                    ? `<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                        <span style="font-size:11px;color:var(--muted);">${l === 'bn' ? 'সাইজ:' : 'Sizes:'}</span>
+                        ${sizes.map((sz) => `<span style="font-size:11px;padding:1px 6px;border-radius:4px;background:#f1f5f9;color:#1e293b;font-weight:600;">${esc(sz)}</span>`).join('')}
+                      </div>`
+                    : ''
+                }
+                ${
+                  colors.length > 0
+                    ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                        <span style="font-size:11px;color:var(--muted);">${l === 'bn' ? 'কালার:' : 'Colors:'}</span>
+                        ${colors.map((c) => `<span style="font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #e2e8f0;color:#475569;">${esc(c)}</span>`).join('')}
+                      </div>`
+                    : ''
+                }
               </div>
             </div>
             <div class="prod-footer">
               <div>
-                <span class="price-now font-mono-nums">৳${Number(p.price || 0).toLocaleString()}</span>
-                ${hasDisc ? `<span class="price-old font-mono-nums">৳${Number(p.comparePrice).toLocaleString()}</span>` : ''}
+                <span class="price-now font-mono-nums">৳${priceNum.toLocaleString()}</span>
+                ${hasDisc ? `<span class="price-old font-mono-nums">৳${cmpNum.toLocaleString()}</span>` : ''}
               </div>
-              <button type="button" class="bag-btn" ${p.stock <= 0 ? 'disabled style="opacity:0.4;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
+              <button type="button" class="bag-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
                 ${svgBag}
                 <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
               </button>
@@ -2605,11 +2710,11 @@
           </div>
           ${
             state.mobileMenuOpen
-              ? `<div class="drawer-backdrop" data-action="close-mobile-menu">
-                  <aside class="drawer-left-panel" onclick="event.stopPropagation()">
+              ? `<div class="drawer-backdrop" data-action="close-mobile-menu" data-backdrop-close="1">
+                  <aside class="drawer-left-panel">
                     <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">
                       <span class="font-brand-display" style="font-size:24px;">${esc(brandName)}</span>
-                      <button type="button" class="icon-btn-plain" data-action="close-mobile-menu">${svgClose}</button>
+                      <button type="button" class="modal-close-x" data-action="close-mobile-menu" aria-label="Close">${svgClose}</button>
                     </div>
                     <div style="margin-top:16px;display:flex;flex-direction:column;gap:6px;">
                       <button type="button" class="pill-btn" style="text-align:left;" data-action="filter-cat" data-id="all">${l === 'bn' ? 'সব প্রোডাক্ট' : 'All Products'}</button>
@@ -2862,30 +2967,34 @@
         // 1. Product Detail Modal
         if (state.activeProduct) {
           const p = state.activeProduct;
-          const colors = p.colors?.length ? p.colors : ['Standard'];
-          const sizes = p.sizes?.length ? p.sizes : ['Free Size'];
-          const curColor = state.pdpColor || colors[0];
-          const curSize = state.pdpSize || sizes[0];
+          const colors = parseVariantList(p.colors, ['Standard']);
+          const sizes = parseVariantList(p.sizes, ['Free Size']);
+          const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
+          const curSize = sizes.includes(state.pdpSize) ? state.pdpSize : sizes[0];
+          const stockNum = Number(p.stock ?? 0);
+          const priceNum = Number(p.price || 0);
+          const cmpNum = Number(p.comparePrice || 0);
           const embed = extractYouTubeEmbed(p.youtubeUrl || '');
           const curImg = safeUrl(p.images?.[state.pdpImgIdx] || p.images?.[0] || '');
           const prodReviews = state.reviews.filter((r) => r.productId === p.id && r.approved);
+          const totalSelectedQty = state.pdpVariants.reduce((sum, v) => sum + v.quantity, 0);
 
           html += `
-            <div class="overlay no-print" data-action="close-pdp">
-              <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="overlay no-print" data-action="close-pdp" data-backdrop-close="1">
+              <div class="modal-card">
                 <div class="modal-head">
                   <span style="font-size:12px;color:var(--muted);">${esc(l === 'bn' ? p.categoryNameBn : p.categoryNameEn)} ${p.sku ? `· SKU: ${esc(p.sku)}` : ''}</span>
-                  <button type="button" class="icon-btn-plain" data-action="close-pdp">${svgClose}</button>
+                  <button type="button" class="modal-close-x" data-action="close-pdp" aria-label="Close">${svgClose}</button>
                 </div>
                 <div class="modal-body">
                   <div class="grid-2" style="gap:28px;">
                     <div>
-                      <div style="aspect-ratio:4/3;background:#f4f4f5;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;">
+                      <div style="aspect-ratio:1/1;background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;display:flex;align-items:center;justify-content:center;">
                         ${
                           state.pdpShowVideo && embed
                             ? `<iframe src="${esc(embed)}" style="width:100%;height:100%;border:0;" allowfullscreen></iframe>`
                             : curImg
-                              ? `<img src="${esc(curImg)}" alt="${esc(p.titleEn)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in;" data-action="open-lightbox" data-url="${esc(curImg)}" />`
+                              ? `<img src="${esc(curImg)}" alt="${esc(p.titleEn)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;padding:8px;cursor:zoom-in;" data-action="open-lightbox" data-url="${esc(curImg)}" />`
                               : ''
                         }
                       </div>
@@ -2893,8 +3002,8 @@
                         ${(p.images || [])
                           .map(
                             (im, i) => `
-                            <button type="button" data-action="pdp-img" data-idx="${i}" style="width:60px;height:60px;padding:0;border-radius:8px;overflow:hidden;border:2px solid ${!state.pdpShowVideo && state.pdpImgIdx === i ? '#b91c1c' : '#e2e8f0'};cursor:pointer;flex-shrink:0;">
-                              <img src="${esc(safeUrl(im))}" style="width:100%;height:100%;object-fit:cover;" />
+                            <button type="button" data-action="pdp-img" data-idx="${i}" style="width:60px;height:60px;padding:2px;background:#f8fafc;border-radius:8px;overflow:hidden;border:2px solid ${!state.pdpShowVideo && state.pdpImgIdx === i ? '#b91c1c' : '#e2e8f0'};cursor:pointer;flex-shrink:0;">
+                              <img src="${esc(safeUrl(im))}" style="width:100%;height:100%;object-fit:contain;" />
                             </button>`
                           )
                           .join('')}
@@ -2908,31 +3017,46 @@
 
                     <div>
                       <h2 style="font-size:22px;font-weight:700;margin:0 0 8px;">${esc(l === 'bn' ? p.titleBn : p.titleEn)}</h2>
-                      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:16px;">
-                        <span class="font-mono-nums" style="font-size:24px;font-weight:700;">৳${Number(p.price).toLocaleString()}</span>
-                        ${p.comparePrice > p.price ? `<span class="font-mono-nums" style="text-decoration:line-through;color:#94a3b8;">৳${Number(p.comparePrice).toLocaleString()}</span>` : ''}
-                        <span style="font-size:12px;font-weight:600;color:${p.stock > 0 ? '#047857' : '#b91c1c'};">${p.stock > 0 ? `${l === 'bn' ? 'স্টকে আছে' : 'In Stock'} (${p.stock})` : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
+                      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+                        <span class="font-mono-nums" style="font-size:24px;font-weight:700;">৳${priceNum.toLocaleString()}</span>
+                        ${cmpNum > priceNum ? `<span class="font-mono-nums" style="text-decoration:line-through;color:#dc2626;font-weight:600;font-size:16px;">৳${cmpNum.toLocaleString()}</span>` : ''}
+                        <span style="font-size:12px;font-weight:600;color:${stockNum > 0 ? '#047857' : '#dc2626'};">${stockNum > 0 ? `${l === 'bn' ? 'স্টকে আছে' : 'In Stock'} (${stockNum})` : (l === 'bn' ? 'স্টক শেষ' : 'Out of Stock')}</span>
                       </div>
 
                       <div style="margin-bottom:14px;">
-                        <p class="field-label">${l === 'bn' ? 'কালার' : 'Color'}: ${esc(curColor)}</p>
+                        <p class="field-label">${l === 'bn' ? 'কালার নির্বাচন করুন' : 'Select Color'}: <strong style="color:var(--primary);">${esc(curColor)}</strong></p>
                         <div style="display:flex;flex-wrap:wrap;gap:6px;">
                           ${colors.map((c) => `<button type="button" class="pill-btn ${curColor === c ? 'active' : ''}" data-action="pdp-color" data-val="${esc(c)}">${esc(c)}</button>`).join('')}
                         </div>
                       </div>
 
                       <div style="margin-bottom:14px;">
-                        <p class="field-label">${l === 'bn' ? 'সাইজ' : 'Size'}: ${esc(curSize)}</p>
+                        <p class="field-label">${l === 'bn' ? 'সাইজ নির্বাচন করুন' : 'Select Size'}: <strong style="color:var(--primary);">${esc(curSize)}</strong></p>
                         <div style="display:flex;flex-wrap:wrap;gap:6px;">
                           ${sizes.map((sz) => `<button type="button" class="pill-btn ${curSize === sz ? 'active' : ''}" data-action="pdp-size" data-val="${esc(sz)}">${esc(sz)}</button>`).join('')}
                         </div>
                       </div>
 
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;">
+                        <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:#fff;">
+                          <button type="button" class="icon-btn-plain" style="padding:7px 12px;font-weight:700;" data-action="pdp-qty" data-delta="-1">-</button>
+                          <span class="font-mono-nums" style="padding:0 10px;font-weight:600;">${state.pdpQty}</span>
+                          <button type="button" class="icon-btn-plain" style="padding:7px 12px;font-weight:700;" data-action="pdp-qty" data-delta="1">+</button>
+                        </div>
+                        ${
+                          colors.length > 1 || sizes.length > 1
+                            ? `<button type="button" class="btn-outline" style="flex:1;justify-content:center;border-color:var(--primary);color:var(--primary);" data-action="pdp-add-selected-var">
+                                + ${l === 'bn' ? `"${esc(curColor)} / ${esc(curSize)}" লিস্টে যোগ করুন` : `Add "${esc(curColor)} / ${esc(curSize)}" to Multi-List`}
+                              </button>`
+                            : ''
+                        }
+                      </div>
+
                       ${
                         colors.length > 1 || sizes.length > 1
                           ? `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
-                              <p style="font-size:12px;font-weight:600;margin:0 0 8px;">${l === 'bn' ? 'একসাথে একাধিক কালার ও সাইজ সিলেক্ট করুন' : 'Select Multiple Variants Together'}</p>
-                              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                              <p style="font-size:12px;font-weight:600;margin:0 0 8px;">${l === 'bn' ? '২-৩টি কালার বা ভিন্ন ভিন্ন সাইজ একসাথে বেছে নিন' : 'Pick 2–3 Colors or Different Sizes Together'}</p>
+                              <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow-y:auto;">
                                 ${colors
                                   .map((c) =>
                                     sizes
@@ -2951,15 +3075,20 @@
                                         .map(
                                           (vq, idx) => `
                                           <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 10px;border-radius:6px;border:1px solid var(--border);font-size:12px;">
-                                            <span>${esc(vq.color)} · ${esc(vq.size)}</span>
-                                            <div style="display:flex;align-items:center;gap:8px;">
+                                            <span style="font-weight:600;">${esc(vq.color)} · ${esc(vq.size)}</span>
+                                            <div style="display:flex;align-items:center;gap:6px;">
                                               <button type="button" class="pill-btn" style="padding:2px 8px;" data-action="pdp-var-qty" data-idx="${idx}" data-delta="-1">-</button>
-                                              <span class="font-mono-nums">${vq.quantity}</span>
+                                              <span class="font-mono-nums" style="min-width:18px;text-align:center;">${vq.quantity}</span>
                                               <button type="button" class="pill-btn" style="padding:2px 8px;" data-action="pdp-var-qty" data-idx="${idx}" data-delta="1">+</button>
+                                              <button type="button" class="pill-btn" style="padding:2px 7px;color:#dc2626;border-color:#fecaca;" data-action="pdp-rm-var" data-idx="${idx}" aria-label="Remove">&times;</button>
                                             </div>
                                           </div>`
                                         )
                                         .join('')}
+                                      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;padding-top:4px;color:var(--primary);">
+                                        <span>${l === 'bn' ? `নির্বাচিত মোট: ${totalSelectedQty} টি` : `Total selected: ${totalSelectedQty} pcs`}</span>
+                                        <span class="font-mono-nums">৳${(totalSelectedQty * priceNum).toLocaleString()}</span>
+                                      </div>
                                     </div>`
                                   : ''
                               }
@@ -2968,19 +3097,10 @@
                       }
 
                       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-                        ${
-                          state.pdpVariants.length === 0
-                            ? `<div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;">
-                                <button type="button" class="icon-btn-plain" style="padding:8px 12px;" data-action="pdp-qty" data-delta="-1">-</button>
-                                <span class="font-mono-nums" style="padding:0 10px;font-weight:600;">${state.pdpQty}</span>
-                                <button type="button" class="icon-btn-plain" style="padding:8px 12px;" data-action="pdp-qty" data-delta="1">+</button>
-                              </div>`
-                            : ''
-                        }
-                        <button type="button" class="btn-dark" style="flex:1;" ${p.stock <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
+                        <button type="button" class="btn-dark" style="flex:1;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
                           ${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}
                         </button>
-                        <button type="button" class="btn-primary-accent" ${p.stock <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
+                        <button type="button" class="btn-primary-accent" style="flex:1;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
                           ${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}
                         </button>
                       </div>
@@ -3036,11 +3156,11 @@
           const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
           const rem = Math.max(0, (s.freeDeliveryThreshold || 4000) - subtotal);
           html += `
-            <div class="drawer-backdrop drawer-right no-print" data-action="close-cart">
-              <aside class="drawer-panel" onclick="event.stopPropagation()">
+            <div class="drawer-backdrop drawer-right no-print" data-action="close-cart" data-backdrop-close="1">
+              <aside class="drawer-panel">
                 <div class="modal-head">
                   <strong style="font-size:15px;">${l === 'bn' ? 'শপিং ব্যাগ' : 'Shopping Bag'} (${state.cart.reduce((a, b) => a + b.quantity, 0)})</strong>
-                  <button type="button" class="icon-btn-plain" data-action="close-cart">${svgClose}</button>
+                  <button type="button" class="modal-close-x" data-action="close-cart" aria-label="Close">${svgClose}</button>
                 </div>
                 <div style="padding:10px 18px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;">
                   ${rem > 0 ? (l === 'bn' ? `ফ্রি ডেলিভারি পেতে আর ৳${rem.toLocaleString()} যোগ করুন` : `Add ৳${rem.toLocaleString()} more for free delivery`) : `<span style="color:#047857;font-weight:600;">${l === 'bn' ? 'ফ্রি ডেলিভারি আনলক হয়েছে!' : 'FREE Delivery Unlocked!'}</span>`}
@@ -3053,7 +3173,7 @@
                           .map(
                             (it) => `
                             <div style="display:flex;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #f1f5f9;">
-                              <img src="${esc(safeUrl(it.image))}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;background:#f4f4f5;" />
+                              <img src="${esc(safeUrl(it.image))}" style="width:70px;height:70px;border-radius:8px;object-fit:contain;background:#f8fafc;" />
                               <div style="flex:1;min-width:0;">
                                 <div style="display:flex;justify-content:space-between;gap:6px;">
                                   <strong style="font-size:13.5px;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</strong>
@@ -3100,12 +3220,13 @@
           const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
           const total = Math.max(0, subtotal - disc + delFee);
 
+          const cd = state.checkoutDraft || {};
           html += `
-            <div class="overlay" data-action="close-checkout">
-              <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="overlay" data-action="close-checkout" data-backdrop-close="1">
+              <div class="modal-card">
                 <div class="modal-head no-print">
                   <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট করুন' : 'Checkout')}</strong>
-                  <button type="button" class="icon-btn-plain" data-action="close-checkout">${svgClose}</button>
+                  <button type="button" class="modal-close-x" data-action="close-checkout" aria-label="Close">${svgClose}</button>
                 </div>
                 <div class="modal-body">
                   ${
@@ -3116,12 +3237,12 @@
                             <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h3>
                             <div>
                               <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
-                              <input name="customerName" required class="input" />
+                              <input name="customerName" required value="${esc(cd.customerName || '')}" class="input" />
                             </div>
                             <div class="grid-2">
                               <div>
                                 <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
-                                <input name="phone" type="tel" required placeholder="01XXXXXXXXX" class="input" />
+                                <input name="phone" type="tel" required value="${esc(cd.phone || '')}" placeholder="01XXXXXXXXX" class="input" />
                               </div>
                               <div>
                                 <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
@@ -3132,11 +3253,11 @@
                             </div>
                             <div>
                               <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
-                              <textarea name="address" required rows="2" class="input"></textarea>
+                              <textarea name="address" required rows="2" class="input">${esc(cd.address || '')}</textarea>
                             </div>
                             <div>
                               <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
-                              <input name="note" class="input" />
+                              <input name="note" value="${esc(cd.note || '')}" class="input" />
                             </div>
 
                             <h3 style="font-size:15px;margin:8px 0 0;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
@@ -3172,7 +3293,7 @@
                                               </div>`
                                     }
                                     <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
-                                    <input name="trxId" required placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
+                                    <input name="trxId" required value="${esc(cd.trxId || '')}" placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
                                   </div>`
                             }
                           </div>
@@ -3219,11 +3340,11 @@
         if (state.compareOpen) {
           const items = state.products.filter((p) => state.compareIds.includes(p.id));
           html += `
-            <div class="overlay no-print" data-action="close-compare">
-              <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="overlay no-print" data-action="close-compare" data-backdrop-close="1">
+              <div class="modal-card">
                 <div class="modal-head">
                   <strong>${l === 'bn' ? 'পণ্য তুলনা' : 'Compare Products'}</strong>
-                  <button type="button" class="icon-btn-plain" data-action="close-compare">${svgClose}</button>
+                  <button type="button" class="modal-close-x" data-action="close-compare" aria-label="Close">${svgClose}</button>
                 </div>
                 <div class="modal-body" style="overflow-x:auto;">
                   ${
@@ -3471,14 +3592,14 @@
 
         return `
           <div class="admin-shell">
-            ${state.adminSidebarOpen ? `<div class="drawer-backdrop" style="z-index:50;" data-action="close-admin-sidebar"></div>` : ''}
+            ${state.adminSidebarOpen ? `<div class="drawer-backdrop" style="z-index:50;" data-action="close-admin-sidebar" data-backdrop-close="1"></div>` : ''}
             <aside class="admin-sidebar ${state.adminSidebarOpen ? 'open' : ''} no-print">
               <div style="height:64px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;">
                 <div>
                   <div class="font-brand-display" style="font-size:20px;color:#fff;">${esc(s.brandNameBn)}</div>
                   <div style="font-size:11px;color:#94a3b8;">${esc(state.adminEmail)}</div>
                 </div>
-                <button type="button" class="icon-btn-plain mobile-only" data-action="close-admin-sidebar">${svgClose}</button>
+                <button type="button" class="icon-btn-plain mobile-only" style="color:#fff;" data-action="close-admin-sidebar">${svgClose}</button>
               </div>
               <nav style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:2px;">
                 ${ADMIN_TABS.map((tb) => `<button type="button" class="admin-tab-btn ${state.adminTab === tb.id ? 'active' : ''}" data-action="admin-tab" data-tab="${tb.id}">${esc(tb.label)}</button>`).join('')}
@@ -3498,6 +3619,8 @@
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   ${!isGoogleAdmin() ? `<button type="button" class="btn-primary-accent" style="padding:6px 10px;font-size:11.5px;" data-action="admin-connect-google">Connect Google Cloud Sync</button>` : ''}
                   <button type="button" class="btn-outline" data-action="admin-refresh">Sync</button>
+                  <button type="button" class="btn-dark" style="padding:7px 12px;font-size:12px;" data-action="go-home">${l === 'bn' ? 'স্টোর ভিউ' : 'Store View'}</button>
+                  <button type="button" class="modal-close-x" data-action="go-home" aria-label="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}" title="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}">${svgClose}</button>
                 </div>
               </header>
 
@@ -3509,11 +3632,11 @@
           </div>
           ${
             state.adminInvoiceOrder
-              ? `<div class="overlay" data-action="close-admin-invoice">
-                  <div class="modal-card" style="max-width:640px;" onclick="event.stopPropagation()">
+              ? `<div class="overlay" data-action="close-admin-invoice" data-backdrop-close="1">
+                  <div class="modal-card" style="max-width:640px;">
                     <div class="modal-head no-print">
                       <strong>Invoice #${esc(state.adminInvoiceOrder.id)}</strong>
-                      <button type="button" class="icon-btn-plain" data-action="close-admin-invoice">${svgClose}</button>
+                      <button type="button" class="modal-close-x" data-action="close-admin-invoice" aria-label="Close">${svgClose}</button>
                     </div>
                     <div class="modal-body">${renderInvoiceBlock(state.adminInvoiceOrder)}</div>
                   </div>
@@ -3545,7 +3668,7 @@
           case 'products':
             return `
               <div class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
                   <strong>All Products (${state.products.length})</strong>
                   <button type="button" class="btn-dark" data-action="admin-new-product">+ Add Product</button>
                 </div>
@@ -3556,18 +3679,42 @@
                         <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th style="text-align:right;">Actions</th></tr></thead>
                         <tbody>
                           ${state.products
-                            .map(
-                              (p) => `<tr>
-                                <td><strong>${esc(p.titleBn)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.titleEn)}${p.sku ? ` · <span class="font-mono-nums">${esc(p.sku)}</span>` : ''}</div></td>
-                                <td>${esc(p.categoryNameBn)}</td>
-                                <td class="font-mono-nums">৳${Number(p.price).toLocaleString()}</td>
+                            .map((p) => {
+                              const thumb = safeUrl(p.images?.[0] || '');
+                              const szList = parseVariantList(p.sizes);
+                              const clrList = parseVariantList(p.colors);
+                              const cmpNum = Number(p.comparePrice || 0);
+                              return `<tr>
+                                <td>
+                                  <div style="display:flex;align-items:center;gap:10px;min-width:210px;">
+                                    ${
+                                      thumb
+                                        ? `<img src="${esc(thumb)}" alt="${esc(p.titleBn)}" style="width:56px;height:56px;object-fit:contain;background:#f8fafc;border-radius:8px;border:1px solid var(--border);flex-shrink:0;" />`
+                                        : `<div style="width:56px;height:56px;background:#f1f5f9;border-radius:8px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8;flex-shrink:0;">No Img</div>`
+                                    }
+                                    <div style="min-width:0;">
+                                      <strong>${esc(p.titleBn)}</strong>
+                                      <div style="font-size:11px;color:var(--muted);">${esc(p.titleEn)}${p.sku ? ` · <span class="font-mono-nums">${esc(p.sku)}</span>` : ''}</div>
+                                      ${szList.length ? `<div style="font-size:11px;color:#334155;margin-top:2px;">Sizes: ${esc(szList.join(', '))}</div>` : ''}
+                                      ${clrList.length ? `<div style="font-size:11px;color:#475569;">Colors: ${esc(clrList.join(', '))}</div>` : ''}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div>${esc(p.categoryNameBn || p.categoryId)}</div>
+                                  <span style="display:inline-block;margin-top:3px;font-size:10.5px;padding:1px 6px;border-radius:4px;background:${p.active ? '#ecfdf5' : '#fef2f2'};color:${p.active ? '#047857' : '#b91c1c'};font-weight:600;">${p.active ? 'Active' : 'Hidden'}</span>
+                                </td>
+                                <td class="font-mono-nums">
+                                  <strong>৳${Number(p.price).toLocaleString()}</strong>
+                                  ${cmpNum > Number(p.price) ? `<div style="color:#dc2626;text-decoration:line-through;font-size:11.5px;">৳${cmpNum.toLocaleString()}</div>` : ''}
+                                </td>
                                 <td class="font-mono-nums">${p.stock}</td>
                                 <td style="text-align:right;white-space:nowrap;">
                                   <button type="button" class="btn-outline" data-action="admin-edit-prod" data-id="${esc(p.id)}">Edit</button>
                                   <button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-prod" data-id="${esc(p.id)}">Delete</button>
                                 </td>
-                              </tr>`
-                            )
+                              </tr>`;
+                            })
                             .join('')}
                         </tbody>
                       </table></div>`
@@ -3576,7 +3723,20 @@
             `;
 
           case 'add_product': {
-            const autoSku = (ep?.sku && ep.sku.trim()) ? ep.sku.trim() : generateNextSku(state.products, ep?.id || '');
+            const df = state.adminDraftForm;
+            const dTitleBn = df ? df.titleBn : (ep?.titleBn || '');
+            const dTitleEn = df ? df.titleEn : (ep?.titleEn || '');
+            const dCatId = df ? df.categoryId : (ep?.categoryId || '');
+            const dPrice = df ? df.price : (ep ? ep.price : '');
+            const dCompare = df ? df.comparePrice : (ep && ep.comparePrice > 0 ? ep.comparePrice : '');
+            const dStock = df ? df.stock : (ep ? ep.stock : '');
+            const dSizes = df ? df.sizes : (ep?.sizes || []).join(', ');
+            const dColors = df ? df.colors : (ep?.colors || []).join(', ');
+            const autoSku = (df?.sku && df.sku.trim()) ? df.sku.trim() : ((ep?.sku && ep.sku.trim()) ? ep.sku.trim() : generateNextSku(state.products, ep?.id || ''));
+            const dYoutube = df ? df.youtubeUrl : (ep?.youtubeUrl || '');
+            const dDescBn = df ? df.descriptionBn : (ep?.descriptionBn || '');
+            const dDescEn = df ? df.descriptionEn : (ep?.descriptionEn || '');
+            const dActive = df ? df.active : (!ep || ep.active);
             return `
               <form id="admin-product-form" class="card" style="display:flex;flex-direction:column;gap:14px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;">
@@ -3587,24 +3747,24 @@
                   ${ep ? `<button type="button" class="btn-outline" data-action="admin-tab" data-tab="products">Cancel</button>` : ''}
                 </div>
                 <div class="grid-2">
-                  <div><label class="field-label">Title (Bangla) *</label><input name="titleBn" value="${esc(ep?.titleBn || '')}" class="input" placeholder="প্রোডাক্টের নাম (বাংলা)" /></div>
-                  <div><label class="field-label">Title (English)</label><input name="titleEn" value="${esc(ep?.titleEn || '')}" class="input" placeholder="Product Title (English)" /></div>
+                  <div><label class="field-label">Title (Bangla) *</label><input name="titleBn" value="${esc(dTitleBn)}" class="input" placeholder="প্রোডাক্টের নাম (বাংলা)" /></div>
+                  <div><label class="field-label">Title (English)</label><input name="titleEn" value="${esc(dTitleEn)}" class="input" placeholder="Product Title (English)" /></div>
                 </div>
                 <div class="grid-4">
                   <div>
                     <label class="field-label">Category *</label>
                     <select name="categoryId" required class="input">
                       <option value="">-- Select --</option>
-                      ${state.categories.map((c) => `<option value="${esc(c.id)}" ${ep?.categoryId === c.id ? 'selected' : ''}>${esc(c.nameBn)} (${esc(c.nameEn)})</option>`).join('')}
+                      ${state.categories.map((c) => `<option value="${esc(c.id)}" ${dCatId === c.id ? 'selected' : ''}>${esc(c.nameBn)} (${esc(c.nameEn)})</option>`).join('')}
                     </select>
                   </div>
-                  <div><label class="field-label">Selling Price (৳) *</label><input name="price" type="number" min="1" required value="${ep ? ep.price : ''}" placeholder="৳" class="input font-mono-nums" /></div>
-                  <div><label class="field-label">Compare Price (৳)</label><input name="comparePrice" type="number" min="0" value="${ep && ep.comparePrice > 0 ? ep.comparePrice : ''}" placeholder="৳" class="input font-mono-nums" /></div>
-                  <div><label class="field-label">Stock Qty *</label><input name="stock" type="number" min="0" required value="${ep ? ep.stock : ''}" placeholder="0" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Selling Price (৳) *</label><input name="price" type="number" min="1" required value="${esc(dPrice)}" placeholder="৳" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Previous / Compare Price (৳ Red)</label><input name="comparePrice" type="number" min="0" value="${esc(dCompare)}" placeholder="৳" class="input font-mono-nums" /></div>
+                  <div><label class="field-label">Stock Qty *</label><input name="stock" type="number" min="0" required value="${esc(dStock)}" placeholder="0" class="input font-mono-nums" /></div>
                 </div>
                 <div class="grid-3">
-                  <div><label class="field-label">Sizes (comma separated)</label><input name="sizes" value="${esc((ep?.sizes || []).join(', '))}" placeholder="M, L, XL, XXL" class="input" /></div>
-                  <div><label class="field-label">Colors (comma separated)</label><input name="colors" value="${esc((ep?.colors || []).join(', '))}" placeholder="Black, Navy, Olive" class="input" /></div>
+                  <div><label class="field-label">Sizes (comma separated)</label><input name="sizes" value="${esc(dSizes)}" placeholder="M, L, XL, XXL" class="input" /></div>
+                  <div><label class="field-label">Colors (comma separated)</label><input name="colors" value="${esc(dColors)}" placeholder="Black, Navy, Olive" class="input" /></div>
                   <div>
                     <label class="field-label">${state.lang === 'bn' ? 'SKU (অটো সিরিয়াল)' : 'SKU (Auto Serial)'}</label>
                     <div style="display:flex;gap:6px;">
@@ -3648,17 +3808,17 @@
                 </div>
 
                 <div class="grid-2">
-                  <div><label class="field-label">YouTube Video URL (Optional)</label><input name="youtubeUrl" type="url" value="${esc(ep?.youtubeUrl || '')}" class="input" /></div>
+                  <div><label class="field-label">YouTube Video URL (Optional)</label><input name="youtubeUrl" type="url" value="${esc(dYoutube)}" class="input" /></div>
                   <div style="display:flex;align-items:flex-end;padding-bottom:8px;">
                     <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;">
-                      <input type="checkbox" name="active" ${!ep || ep.active ? 'checked' : ''} /> Published & Active
+                      <input type="checkbox" name="active" ${dActive ? 'checked' : ''} /> Published & Active
                     </label>
                   </div>
                 </div>
 
                 <div class="grid-2">
-                  <div><label class="field-label">Description (Bangla)</label><textarea name="descriptionBn" rows="3" class="input">${esc(ep?.descriptionBn || '')}</textarea></div>
-                  <div><label class="field-label">Description (English)</label><textarea name="descriptionEn" rows="3" class="input">${esc(ep?.descriptionEn || '')}</textarea></div>
+                  <div><label class="field-label">Description (Bangla)</label><textarea name="descriptionBn" rows="3" class="input">${esc(dDescBn)}</textarea></div>
+                  <div><label class="field-label">Description (English)</label><textarea name="descriptionEn" rows="3" class="input">${esc(dDescEn)}</textarea></div>
                 </div>
 
                 <div style="text-align:right;">
@@ -3966,16 +4126,20 @@
             try {
               const files = Array.from(e.target.files || []).slice(0, Math.max(0, 8 - state.adminDraftImages.length));
               if (!files.length) return;
+              syncAdminFormDraft();
+              const usedBytes = state.adminDraftImages.reduce((sum, img) => sum + String(img || '').length, 0);
+              const budget = Math.max(120000, 820000 - usedBytes);
+              const perPhotoMax = Math.min(90000, Math.max(40000, Math.floor(budget / files.length)));
               notify(state.lang === 'bn' ? 'ছবি প্রস্তুত হচ্ছে...' : 'Processing photos...');
               for (const f of files) {
-                const url = await compressImage(f, 760, 0.75, 95000);
+                const url = await compressImage(f, 760, 0.75, perPhotoMax);
                 state.adminDraftImages.push(url);
               }
               state.errorMsg = '';
-              render();
+              render(true);
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to process photo(s)';
-              render();
+              render(true);
             } finally {
               e.target.value = '';
             }
@@ -4002,6 +4166,16 @@
 
       // --- Global Event Delegation (Click & Submit) ---
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.lightboxUrl) { state.lightboxUrl = ''; render(); return; }
+          if (state.checkoutOpen) { state.checkoutOpen = false; state.completedOrder = null; render(); return; }
+          if (state.compareOpen) { state.compareOpen = false; render(); return; }
+          if (state.cartOpen) { state.cartOpen = false; render(); return; }
+          if (state.activeProduct) { state.activeProduct = null; render(); return; }
+          if (state.mobileMenuOpen) { state.mobileMenuOpen = false; render(); return; }
+          if (state.adminInvoiceOrder) { state.adminInvoiceOrder = null; render(); return; }
+          if (state.adminSidebarOpen) { state.adminSidebarOpen = false; render(); return; }
+        }
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const btn = e.target?.closest?.('[role="button"][data-action]');
         if (!btn) return;
@@ -4012,6 +4186,7 @@
       document.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-action]');
         if (!btn) return;
+        if (btn.dataset.backdropClose === '1' && e.target !== btn) return;
         const action = btn.dataset.action;
 
         switch (action) {
@@ -4021,6 +4196,12 @@
             break;
           case 'go-home':
             state.selectedCategoryId = 'all';
+            state.activeProduct = null;
+            state.cartOpen = false;
+            state.checkoutOpen = false;
+            state.compareOpen = false;
+            state.mobileMenuOpen = false;
+            state.adminSidebarOpen = false;
             navigate('');
             break;
           case 'nav':
@@ -4095,8 +4276,8 @@
           case 'quick-add': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
-            const color = p.colors?.[0] || 'Standard';
-            const size = p.sizes?.[0] || 'Free Size';
+            const color = parseVariantList(p.colors, ['Standard'])[0];
+            const size = parseVariantList(p.sizes, ['Free Size'])[0];
             addItemsToCart([{ key: `${p.id}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color, size, quantity: 1, stock: p.stock }], false);
             break;
           }
@@ -4106,8 +4287,8 @@
             state.activeProduct = p;
             state.pdpImgIdx = 0;
             state.pdpShowVideo = false;
-            state.pdpColor = p.colors?.[0] || 'Standard';
-            state.pdpSize = p.sizes?.[0] || 'Free Size';
+            state.pdpColor = parseVariantList(p.colors, ['Standard'])[0];
+            state.pdpSize = parseVariantList(p.sizes, ['Free Size'])[0];
             state.pdpQty = 1;
             state.pdpVariants = [];
             render();
@@ -4138,6 +4319,21 @@
             state.pdpQty = Math.max(1, state.pdpQty + Number(btn.dataset.delta || 0));
             render();
             break;
+          case 'pdp-add-selected-var': {
+            const p = state.activeProduct;
+            if (!p) break;
+            const colors = parseVariantList(p.colors, ['Standard']);
+            const sizes = parseVariantList(p.sizes, ['Free Size']);
+            const c = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
+            const sz = sizes.includes(state.pdpSize) ? state.pdpSize : sizes[0];
+            const qty = Math.max(1, state.pdpQty || 1);
+            const idx = state.pdpVariants.findIndex((v) => v.color === c && v.size === sz);
+            if (idx >= 0) state.pdpVariants[idx].quantity += qty;
+            else state.pdpVariants.push({ color: c, size: sz, quantity: qty });
+            state.pdpQty = 1;
+            render();
+            break;
+          }
           case 'pdp-toggle-var': {
             const c = btn.dataset.color;
             const sz = btn.dataset.size;
@@ -4151,7 +4347,17 @@
             const idx = Number(btn.dataset.idx);
             const delta = Number(btn.dataset.delta);
             if (state.pdpVariants[idx]) {
-              state.pdpVariants[idx].quantity = Math.max(1, state.pdpVariants[idx].quantity + delta);
+              const nextQ = state.pdpVariants[idx].quantity + delta;
+              if (nextQ <= 0) state.pdpVariants.splice(idx, 1);
+              else state.pdpVariants[idx].quantity = nextQ;
+              render();
+            }
+            break;
+          }
+          case 'pdp-rm-var': {
+            const idx = Number(btn.dataset.idx);
+            if (idx >= 0 && idx < state.pdpVariants.length) {
+              state.pdpVariants.splice(idx, 1);
               render();
             }
             break;
@@ -4160,9 +4366,13 @@
             const p = state.activeProduct;
             if (!p) break;
             const buyNow = btn.dataset.buy === '1';
+            const colors = parseVariantList(p.colors, ['Standard']);
+            const sizes = parseVariantList(p.sizes, ['Free Size']);
+            const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
+            const curSize = sizes.includes(state.pdpSize) ? state.pdpSize : sizes[0];
             const items = state.pdpVariants.length > 0
               ? state.pdpVariants.map((v) => ({ key: `${p.id}__${v.color}__${v.size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color: v.color, size: v.size, quantity: v.quantity, stock: p.stock }))
-              : [{ key: `${p.id}__${state.pdpColor}__${state.pdpSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color: state.pdpColor, size: state.pdpSize, quantity: state.pdpQty, stock: p.stock }];
+              : [{ key: `${p.id}__${curColor}__${curSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color: curColor, size: curSize, quantity: Math.max(1, state.pdpQty || 1), stock: p.stock }];
             state.activeProduct = null;
             addItemsToCart(items, buyNow);
             break;
@@ -4346,12 +4556,13 @@
             state.adminTab = btn.dataset.tab || 'overview';
             if (state.adminTab === 'add_product') {
               state.adminEditProduct = null;
+              state.adminDraftForm = null;
               state.adminDraftImages = [];
               state.adminDraftSections = [];
             }
             state.adminSidebarOpen = false;
             state.errorMsg = '';
-            render();
+            render(true);
             break;
           case 'admin-refresh':
             state.errorMsg = '';
@@ -4371,19 +4582,21 @@
             break;
           case 'admin-new-product':
             state.adminEditProduct = null;
+            state.adminDraftForm = null;
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'add_product';
-            render();
+            render(true);
             break;
           case 'admin-edit-prod': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
             state.adminEditProduct = p;
+            state.adminDraftForm = null;
             state.adminDraftImages = [...(p.images || [])];
             state.adminDraftSections = [...(p.sections || [])];
             state.adminTab = 'add_product';
-            render();
+            render(true);
             break;
           }
           case 'admin-del-prod': {
@@ -5024,15 +5237,16 @@
         } else if (form.id === 'admin-product-form') {
           try {
             state.errorMsg = '';
+            syncAdminFormDraft();
             const titleBn = String(fd.get('titleBn') || '').trim();
             const titleEn = String(fd.get('titleEn') || '').trim();
             const catId = String(fd.get('categoryId') || '').trim();
             const price = Number(fd.get('price'));
             const comparePrice = Number(fd.get('comparePrice') || 0);
-            const stock = Number(fd.get('stock'));
+            const stock = Math.max(0, Number(fd.get('stock') || 0));
             if ((!titleBn && !titleEn) || !catId || !price || state.adminDraftImages.length === 0) {
               state.errorMsg = state.lang === 'bn' ? 'নাম, ক্যাটাগরি, দাম ও কমপক্ষে ১টি ছবি দিন।' : 'Title, category, price, and at least 1 photo required.';
-              render();
+              render(true);
               return;
             }
             const cat = state.categories.find((c) => c.id === catId);
@@ -5050,8 +5264,8 @@
               comparePrice,
               stock,
               sku: String(fd.get('sku') || '').trim() || generateNextSku(state.products, ep?.id || ''),
-              sizes: String(fd.get('sizes') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
-              colors: String(fd.get('colors') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
+              sizes: parseVariantList(String(fd.get('sizes') || '')),
+              colors: parseVariantList(String(fd.get('colors') || '')),
               images: [...state.adminDraftImages],
               youtubeUrl: String(fd.get('youtubeUrl') || '').trim(),
               descriptionBn: String(fd.get('descriptionBn') || '').trim(),
@@ -5061,6 +5275,10 @@
               active: form.querySelector('[name="active"]')?.checked ?? true,
               updatedAt: new Date().toISOString(),
             };
+            const totalSize = JSON.stringify(prod).length;
+            if (totalSize > 940000) {
+              throw new Error(state.lang === 'bn' ? 'ছবির সাইজ অনেক বড় হয়েছে। দয়া করে ১–২টি ছবি কমিয়ে আবার চেষ্টা করুন।' : 'Total photo payload is too large for Cloud sync. Please remove 1–2 photos and try again.');
+            }
             const exists = state.products.some((p) => p.id === id);
             const next = sortProductsLatest(exists ? state.products.map((p) => (p.id === id ? prod : p)) : [prod, ...state.products]);
             let cloudOk = false;
@@ -5075,6 +5293,7 @@
             }
             state.products = next;
             state.adminEditProduct = null;
+            state.adminDraftForm = null;
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'products';
@@ -5083,7 +5302,7 @@
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to publish product';
           }
-          render();
+          render(true);
         } else if (form.id === 'admin-cat-form') {
           try {
             state.errorMsg = '';

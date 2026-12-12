@@ -264,7 +264,7 @@ export function ProductDetailModal({
                   ৳{product.price.toLocaleString()}
                 </span>
                 {product.comparePrice > product.price && (
-                  <span className="text-base text-slate-400 line-through font-mono-nums">
+                  <span className="text-base text-red-600 font-semibold line-through font-mono-nums">
                     ৳{product.comparePrice.toLocaleString()}
                   </span>
                 )}

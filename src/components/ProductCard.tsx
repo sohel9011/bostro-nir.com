@@ -41,7 +41,7 @@ export function ProductCard({
         {/* Product Image Container */}
         <div
           onClick={() => onOpenDetail(product)}
-          className="relative aspect-[4/3] w-full bg-[#F4F4F5] overflow-hidden cursor-pointer"
+          className="relative aspect-square w-full bg-[#F8FAFC] overflow-hidden cursor-pointer border-b border-slate-100"
         >
           {product.images[0] && !imgError ? (
             <img
@@ -49,7 +49,7 @@ export function ProductCard({
               alt={title}
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-contain p-1.5 group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 p-4 text-center">
@@ -106,7 +106,7 @@ export function ProductCard({
             {hasDiscount && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#B91C1C] font-semibold">-{discountPct}%</span>
+                <span className="text-red-600 font-semibold">-{discountPct}%</span>
               </>
             )}
           </div>
@@ -117,6 +117,17 @@ export function ProductCard({
           >
             {title}
           </h3>
+
+          {product.sizes?.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              <span className="text-[11px] text-slate-500">{lang === 'bn' ? 'সাইজ:' : 'Sizes:'}</span>
+              {product.sizes.map((sz) => (
+                <span key={sz} className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">
+                  {sz}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -127,7 +138,7 @@ export function ProductCard({
             ৳{product.price.toLocaleString()}
           </span>
           {hasDiscount && (
-            <span className="text-xs text-slate-400 line-through font-mono-nums">
+            <span className="text-xs text-red-600 font-semibold line-through font-mono-nums">
               ৳{product.comparePrice.toLocaleString()}
             </span>
           )}
