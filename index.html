@@ -305,6 +305,21 @@
         }
       }
 
+      .hero-track {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+
+      .hero-slide {
+        position: relative;
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+      }
+
       .hero-img {
         width: 100%;
         height: 100%;
@@ -1322,27 +1337,39 @@
 
       const DEFAULT_BANNERS = [
         {
-          id: 'banner-main',
+          id: 'banner-1',
           titleBn: 'বস্ত্রনীড় প্রিমিয়াম কালেকশন',
           titleEn: 'Bostronir Premium Apparel',
           subtitleBn: 'দৈনন্দিন আরাম ও নিখুঁত ফিট — ট্রাউজার, জার্সি, সুইফ শার্ট এবং টু-ইন-ওয়ান সেট।',
           subtitleEn: 'Engineered comfort & modern silhouette across trousers, jerseys, swiff shirts, and 2-in-1 sets.',
           ctaTextBn: 'কালেকশন দেখুন',
           ctaTextEn: 'Explore Collection',
-          image: '/src/assets/images/hero_bostronir_collection_1797078393395.jpg',
+          image: 'https://i.imgur.com/ibQCEh2.jpg',
           sortOrder: 1,
           active: true,
         },
         {
-          id: 'banner-jersey',
+          id: 'banner-2',
           titleBn: 'পারফরম্যান্স জার্সি ও টু-ইন-ওয়ান',
           titleEn: 'Performance Jersey & 2-in-1 Sets',
           subtitleBn: 'হালকা ব্রিদেবল ফেব্রিক ও আধুনিক ডিজাইন — ক্যাশ অন ডেলিভারিতে সারাদেশে।',
           subtitleEn: 'Breathable athletic weaves crafted for everyday movement with nationwide COD.',
-          ctaTextBn: 'জার্সি দেখুন',
-          ctaTextEn: 'Shop Jerseys',
-          image: '/src/assets/images/cat_jersey_showcase_1797078393673.jpg',
+          ctaTextBn: 'অর্ডার করুন',
+          ctaTextEn: 'Shop Now',
+          image: 'https://i.imgur.com/UWbcD70.jpg',
           sortOrder: 2,
+          active: true,
+        },
+        {
+          id: 'banner-3',
+          titleBn: 'এক্সক্লুসিভ ট্রেন্ডিং স্টাইল',
+          titleEn: 'Exclusive Trending Styles',
+          subtitleBn: '৪০০০৳+ অর্ডারে সারাদেশে ফ্রি ডেলিভারি — প্রিমিয়াম কোয়ালিটি ও দ্রুত ডেলিভারি।',
+          subtitleEn: 'Free nationwide delivery on orders 4000৳+ — premium quality guaranteed.',
+          ctaTextBn: 'সব পণ্য দেখুন',
+          ctaTextEn: 'View All',
+          image: 'https://i.imgur.com/TWRSp2b.jpg',
+          sortOrder: 3,
           active: true,
         },
       ];
@@ -1924,7 +1951,7 @@
         const l = state.lang;
         const s = state.settings;
         const activeBanners = state.banners.filter((b) => b.active);
-        const curBan = activeBanners.length > 0 ? activeBanners[state.heroSlide % activeBanners.length] : null;
+        const curHeroIdx = activeBanners.length > 0 ? state.heroSlide % activeBanners.length : 0;
         const activeCats = state.categories.filter((c) => c.active);
 
         const q = state.searchQuery.trim().toLowerCase();
@@ -1942,21 +1969,30 @@
 
         return `
           ${
-            curBan
+            activeBanners.length > 0
               ? `<section class="hero-section">
                   <div class="container" style="padding:0;">
                     <div class="hero-frame">
-                      ${curBan.image ? `<img src="${esc(safeUrl(curBan.image))}" alt="${esc(l === 'bn' ? curBan.titleBn : curBan.titleEn)}" referrerpolicy="no-referrer" class="hero-img" />` : ''}
-                      <div class="hero-scrim"></div>
-                      <div class="hero-content">
-                        <div class="hero-text-box">
-                          <p class="hero-tagline">${esc(l === 'bn' ? s.taglineBn : s.taglineEn)}</p>
-                          <h1 class="hero-title">${esc(l === 'bn' ? curBan.titleBn : curBan.titleEn)}</h1>
-                          <p class="hero-subtitle">${esc(l === 'bn' ? curBan.subtitleBn : curBan.subtitleEn)}</p>
-                          <button type="button" class="btn-primary-accent" style="background:${esc(s.accentColor)};" data-action="scroll-catalog">
-                            <span>${esc(l === 'bn' ? curBan.ctaTextBn : curBan.ctaTextEn)}</span>
-                          </button>
-                        </div>
+                      <div id="hero-track" class="hero-track" style="transform:translateX(-${curHeroIdx * 100}%);">
+                        ${activeBanners
+                          .map(
+                            (b) => `
+                          <div class="hero-slide">
+                            ${b.image ? `<img src="${esc(safeUrl(b.image))}" alt="${esc(l === 'bn' ? b.titleBn : b.titleEn)}" referrerpolicy="no-referrer" class="hero-img" />` : ''}
+                            <div class="hero-scrim"></div>
+                            <div class="hero-content">
+                              <div class="hero-text-box">
+                                <p class="hero-tagline">${esc(l === 'bn' ? s.taglineBn : s.taglineEn)}</p>
+                                <h1 class="hero-title">${esc(l === 'bn' ? b.titleBn : b.titleEn)}</h1>
+                                <p class="hero-subtitle">${esc(l === 'bn' ? b.subtitleBn : b.subtitleEn)}</p>
+                                <button type="button" class="btn-primary-accent" style="background:${esc(s.accentColor)};" data-action="scroll-catalog">
+                                  <span>${esc(l === 'bn' ? b.ctaTextBn : b.ctaTextEn)}</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>`
+                          )
+                          .join('')}
                       </div>
                       ${
                         activeBanners.length > 1
@@ -1966,7 +2002,7 @@
                                ${activeBanners
                                  .map(
                                    (b, idx) =>
-                                     `<button type="button" class="hero-dot" data-action="hero-dot" data-idx="${idx}" style="width:${idx === state.heroSlide % activeBanners.length ? '24px' : '8px'};background:${idx === state.heroSlide % activeBanners.length ? '#fff' : 'rgba(255,255,255,0.45)'};"></button>`
+                                     `<button type="button" class="hero-dot" data-action="hero-dot" data-idx="${idx}" style="width:${idx === curHeroIdx ? '24px' : '8px'};background:${idx === curHeroIdx ? '#fff' : 'rgba(255,255,255,0.45)'};"></button>`
                                  )
                                  .join('')}
                              </div>`
@@ -3267,19 +3303,16 @@
             break;
           case 'hero-prev': {
             const len = state.banners.filter((b) => b.active).length || 1;
-            state.heroSlide = (state.heroSlide - 1 + len) % len;
-            render();
+            setHeroSlide((state.heroSlide - 1 + len) % len);
             break;
           }
           case 'hero-next': {
             const len = state.banners.filter((b) => b.active).length || 1;
-            state.heroSlide = (state.heroSlide + 1) % len;
-            render();
+            setHeroSlide((state.heroSlide + 1) % len);
             break;
           }
           case 'hero-dot':
-            state.heroSlide = Number(btn.dataset.idx || 0);
-            render();
+            setHeroSlide(Number(btn.dataset.idx || 0));
             break;
           case 'filter-cat':
             state.selectedCategoryId = btn.dataset.id || 'all';
@@ -3949,14 +3982,28 @@
         fetchCatalogFromServer();
       });
 
-      // Auto hero slider
+      function setHeroSlide(nextIdx) {
+        const len = state.banners.filter((b) => b.active).length || 1;
+        state.heroSlide = ((nextIdx % len) + len) % len;
+        const track = document.getElementById('hero-track');
+        if (track) {
+          track.style.transform = `translateX(-${state.heroSlide * 100}%)`;
+          document.querySelectorAll('.hero-dot').forEach((dot, idx) => {
+            dot.style.width = idx === state.heroSlide ? '24px' : '8px';
+            dot.style.background = idx === state.heroSlide ? '#fff' : 'rgba(255,255,255,0.45)';
+          });
+        } else {
+          render();
+        }
+      }
+
+      // Auto hero slider (slides one by one every 4.5s)
       setInterval(() => {
         const len = state.banners.filter((b) => b.active).length;
         if (len > 1 && state.route === '' && !state.activeProduct && !state.checkoutOpen) {
-          state.heroSlide = (state.heroSlide + 1) % len;
-          render();
+          setHeroSlide(state.heroSlide + 1);
         }
-      }, 6500);
+      }, 4500);
     </script>
   </body>
 </html>
