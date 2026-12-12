@@ -2206,6 +2206,29 @@
         document.documentElement.style.setProperty('--accent', state.settings.accentColor || '#B91C1C');
       }
 
+      function generateNextSku(products, excludeId = '') {
+        let maxNum = 0;
+        const used = new Set();
+        const list = Array.isArray(products) ? products : [];
+        for (const p of list) {
+          if (excludeId && p.id === excludeId) continue;
+          const s = String(p.sku || '').trim().toUpperCase();
+          if (s) used.add(s);
+          const m = s.match(/^BN-(?:[A-Z]+-)?(\d+)$/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
+        }
+        let nextNum = Math.max(maxNum + 1, list.filter((p) => !excludeId || p.id !== excludeId).length + 1);
+        let candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+        while (used.has(candidate)) {
+          nextNum += 1;
+          candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+        }
+        return candidate;
+      }
+
       async function loadFirestoreAdminDashboard() {
         if (!fbDb || !isGoogleAdmin()) return;
         try {
@@ -3419,7 +3442,7 @@
                           ${state.products
                             .map(
                               (p) => `<tr>
-                                <td><strong>${esc(p.titleBn)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.titleEn)}</div></td>
+                                <td><strong>${esc(p.titleBn)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.titleEn)}${p.sku ? ` · <span class="font-mono-nums">${esc(p.sku)}</span>` : ''}</div></td>
                                 <td>${esc(p.categoryNameBn)}</td>
                                 <td class="font-mono-nums">৳${Number(p.price).toLocaleString()}</td>
                                 <td class="font-mono-nums">${p.stock}</td>
@@ -3436,7 +3459,8 @@
               </div>
             `;
 
-          case 'add_product':
+          case 'add_product': {
+            const autoSku = (ep?.sku && ep.sku.trim()) ? ep.sku.trim() : generateNextSku(state.products, ep?.id || '');
             return `
               <form id="admin-product-form" class="card" style="display:flex;flex-direction:column;gap:14px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;">
@@ -3465,7 +3489,13 @@
                 <div class="grid-3">
                   <div><label class="field-label">Sizes (comma separated)</label><input name="sizes" value="${esc((ep?.sizes || []).join(', '))}" placeholder="M, L, XL, XXL" class="input" /></div>
                   <div><label class="field-label">Colors (comma separated)</label><input name="colors" value="${esc((ep?.colors || []).join(', '))}" placeholder="Black, Navy, Olive" class="input" /></div>
-                  <div><label class="field-label">SKU</label><input name="sku" value="${esc(ep?.sku || '')}" placeholder="BN-TR-01" class="input font-mono-nums" /></div>
+                  <div>
+                    <label class="field-label">${state.lang === 'bn' ? 'SKU (অটো সিরিয়াল)' : 'SKU (Auto Serial)'}</label>
+                    <div style="display:flex;gap:6px;">
+                      <input id="admin-sku-input" name="sku" value="${esc(autoSku)}" placeholder="BN-001" class="input font-mono-nums" />
+                      <button type="button" class="btn-outline" data-action="regen-sku" style="white-space:nowrap;">${state.lang === 'bn' ? 'অটো' : 'Auto'}</button>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="card" style="background:#f8fafc;">
@@ -3520,6 +3550,7 @@
                 </div>
               </form>
             `;
+          }
 
           case 'categories':
             return `
@@ -4264,6 +4295,11 @@
             render();
             break;
           }
+          case 'regen-sku': {
+            const skuInp = document.getElementById('admin-sku-input');
+            if (skuInp) skuInp.value = generateNextSku(state.products, state.adminEditProduct?.id || '');
+            break;
+          }
           case 'admin-del-cat': {
             try {
               const id = btn.dataset.id;
@@ -4833,7 +4869,7 @@
               price,
               comparePrice,
               stock,
-              sku: String(fd.get('sku') || '').trim(),
+              sku: String(fd.get('sku') || '').trim() || generateNextSku(state.products, ep?.id || ''),
               sizes: String(fd.get('sizes') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
               colors: String(fd.get('colors') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15),
               images: [...state.adminDraftImages],

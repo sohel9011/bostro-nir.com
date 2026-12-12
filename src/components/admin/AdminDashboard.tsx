@@ -770,7 +770,10 @@ export function AdminDashboard({
                             )}
                             <div>
                               <p className="font-semibold text-[#111827]">{p.titleBn}</p>
-                              <p className="text-xs text-slate-500">{p.titleEn}</p>
+                              <p className="text-xs text-slate-500">
+                                {p.titleEn}
+                                {p.sku ? ` · ${p.sku}` : ''}
+                              </p>
                             </div>
                           </td>
                           <td className="py-3 px-4 text-xs text-slate-600">{p.categoryNameBn}</td>
@@ -809,9 +812,10 @@ export function AdminDashboard({
           {/* 3. ADD/EDIT PRODUCT */}
           {activeTab === 'add_product' && (
             <AdminProductForm
-              key={editingProduct?.id || 'new-product'}
+              key={editingProduct?.id || `new-product-${products.length}`}
               lang={lang}
               categories={categories}
+              products={products}
               editingProduct={editingProduct}
               onSave={handleSaveProduct}
               onCancelEdit={() => {

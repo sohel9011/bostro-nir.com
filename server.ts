@@ -89,6 +89,33 @@ function normalizeCategories(list: Category[]): Category[] {
   });
 }
 
+function ensureProductSkus(list: Product[]): Product[] {
+  let maxNum = 0;
+  const used = new Set<string>();
+  for (const p of list) {
+    const s = String(p.sku || '').trim().toUpperCase();
+    if (s) used.add(s);
+    const m = s.match(/^BN-(?:[A-Z]+-)?(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  let nextNum = Math.max(maxNum + 1, 1);
+  return list.map((p) => {
+    const existingSku = String(p.sku || '').trim();
+    if (existingSku) return p;
+    let candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+    while (used.has(candidate)) {
+      nextNum += 1;
+      candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+    }
+    used.add(candidate);
+    nextNum += 1;
+    return { ...p, sku: candidate };
+  });
+}
+
 function loadRuntimeState() {
   try {
     if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
@@ -115,7 +142,7 @@ function loadRuntimeState() {
       catalogCache.banners = raw.banners;
     }
     if (Array.isArray(raw.products)) {
-      catalogCache.products = raw.products;
+      catalogCache.products = ensureProductSkus(raw.products);
     }
     if (Boolean(raw.hydratedFromCloud) || catalogCache.products.length > 0) {
       catalogCache.hydratedFromCloud = true;
@@ -918,7 +945,7 @@ app.post('/api/admin/cache-sync', requireAdmin, (req, res) => {
     catalogCache.banners = body.banners;
   }
   if (Array.isArray(body.products)) {
-    catalogCache.products = body.products;
+    catalogCache.products = ensureProductSkus(body.products);
   }
   if (Array.isArray(body.coupons)) {
     catalogCache.coupons = body.coupons;

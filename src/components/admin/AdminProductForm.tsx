@@ -7,9 +7,35 @@ import { compressImageToDataUrl } from '../../lib/imageUtils';
 interface AdminProductFormProps {
   lang: Language;
   categories: Category[];
+  products?: Product[];
   editingProduct: Product | null;
   onSave: (product: Product) => Promise<void>;
   onCancelEdit: () => void;
+}
+
+function generateNextSku(products: Product[], excludeId = ''): string {
+  let maxNum = 0;
+  const used = new Set<string>();
+  for (const p of products) {
+    if (excludeId && p.id === excludeId) continue;
+    const s = String(p.sku || '').trim().toUpperCase();
+    if (s) used.add(s);
+    const m = s.match(/^BN-(?:[A-Z]+-)?(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  let nextNum = Math.max(
+    maxNum + 1,
+    products.filter((p) => !excludeId || p.id !== excludeId).length + 1
+  );
+  let candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+  while (used.has(candidate)) {
+    nextNum += 1;
+    candidate = `BN-${String(nextNum).padStart(3, '0')}`;
+  }
+  return candidate;
 }
 
 const ALL_SECTIONS: ProductSection[] = [
@@ -25,6 +51,7 @@ const ALL_SECTIONS: ProductSection[] = [
 export function AdminProductForm({
   lang,
   categories,
+  products = [],
   editingProduct,
   onSave,
   onCancelEdit,
@@ -38,7 +65,9 @@ export function AdminProductForm({
     editingProduct && editingProduct.comparePrice > 0 ? String(editingProduct.comparePrice) : ''
   );
   const [stock, setStock] = useState(editingProduct ? String(editingProduct.stock) : '');
-  const [sku, setSku] = useState(editingProduct?.sku || '');
+  const [sku, setSku] = useState(
+    () => (editingProduct?.sku && editingProduct.sku.trim()) || generateNextSku(products, editingProduct?.id || '')
+  );
   const [sizesInput, setSizesInput] = useState(editingProduct?.sizes.join(', ') || '');
   const [colorsInput, setColorsInput] = useState(editingProduct?.colors.join(', ') || '');
   const [images, setImages] = useState<string[]>(editingProduct?.images || []);
@@ -150,7 +179,7 @@ export function AdminProductForm({
       price: numPrice,
       comparePrice: numCompare,
       stock: numStock,
-      sku: sku.trim(),
+      sku: sku.trim() || generateNextSku(products, editingProduct?.id || ''),
       sizes: parsedSizes,
       colors: parsedColors,
       images,
@@ -168,14 +197,14 @@ export function AdminProductForm({
     try {
       await onSave(product);
       if (!editingProduct) {
-        // Reset completely blank after publish
+        // Reset completely blank after publish, advancing serial SKU automatically
         setTitleBn('');
         setTitleEn('');
         setCategoryId('');
         setPrice('');
         setComparePrice('');
         setStock('');
-        setSku('');
+        setSku(generateNextSku([product, ...products]));
         setSizesInput('');
         setColorsInput('');
         setImages([]);
@@ -338,14 +367,25 @@ export function AdminProductForm({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">SKU</label>
-          <input
-            type="text"
-            value={sku}
-            onChange={(e) => setSku(e.target.value)}
-            placeholder="BN-TR-01"
-            className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg font-mono-nums focus:outline-none focus:border-[#111827]"
-          />
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            {lang === 'bn' ? 'SKU (অটো সিরিয়াল)' : 'SKU (Auto Serial)'}
+          </label>
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              placeholder="BN-001"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg font-mono-nums focus:outline-none focus:border-[#111827]"
+            />
+            <button
+              type="button"
+              onClick={() => setSku(generateNextSku(products, editingProduct?.id || ''))}
+              className="px-3 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#111827] shrink-0 cursor-pointer"
+            >
+              {lang === 'bn' ? 'অটো' : 'Auto'}
+            </button>
+          </div>
         </div>
       </div>
 
