@@ -1311,6 +1311,7 @@
       import {
         getAuth,
         GoogleAuthProvider,
+        signInWithEmailAndPassword,
         signInWithPopup,
         signInWithRedirect,
         getRedirectResult,
@@ -1660,6 +1661,7 @@
         adminInputEmail: '',
         adminInputPass: '',
         adminShowPass: false,
+        staticBackend: false,
         fbInitError: '',
         adminTab: 'overview',
         adminSidebarOpen: false,
@@ -1701,10 +1703,22 @@
         if (pw) state.adminInputPass = pw.value;
       }
 
+      function isMissingApiResponse(r) {
+        if (r.status === 404 || r.status === 405 || r.status === 501) return true;
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        return !r.ok && ct.includes('text/html');
+      }
+
       async function ensureAdminAuthStatus() {
-        if (state.adminToken) return;
+        if (state.adminToken || state.staticBackend) return;
         try {
           const r = await fetch('/api/admin/auth-status', { cache: 'no-store' });
+          if (isMissingApiResponse(r)) {
+            state.staticBackend = true;
+            state.adminPassConfigured = true;
+            state.adminSetupMode = false;
+            return;
+          }
           if (!r.ok) return;
           const d = await r.json();
           const nextConfigured = Boolean(d.passwordConfigured);
@@ -1780,7 +1794,10 @@
 
       async function initFirebase() {
         try {
-          const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+          let res = await fetch('./firebase-applet-config.json', { cache: 'no-store' }).catch(() => null);
+          if (!res || !res.ok) {
+            res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+          }
           if (!res.ok) {
             state.fbInitError = `Config HTTP ${res.status}`;
             return;
@@ -1832,26 +1849,53 @@
 
       async function exchangeGoogleAdminToken(user) {
         try {
+          if (state.staticBackend) {
+            if (user?.emailVerified && user.email?.toLowerCase() === 'sohel901190@gmail.com') {
+              state.adminToken = 'firebase-auth-admin';
+              state.adminEmail = user.email;
+              state.errorMsg = '';
+              await loadAdminDashboard();
+              render(true);
+            } else {
+              state.errorMsg = 'This Google account is not authorized for admin access';
+              render(true);
+            }
+            return;
+          }
           const idToken = await user.getIdToken(true);
           const r = await fetch('/api/admin/google-session', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken }),
           });
-          const d = await r.json();
+          if (isMissingApiResponse(r)) {
+            state.staticBackend = true;
+            if (user?.emailVerified && user.email?.toLowerCase() === 'sohel901190@gmail.com') {
+              state.adminToken = 'firebase-auth-admin';
+              state.adminEmail = user.email;
+              state.errorMsg = '';
+              await loadAdminDashboard();
+              render(true);
+            } else {
+              state.errorMsg = 'This Google account is not authorized for admin access';
+              render(true);
+            }
+            return;
+          }
+          const d = await r.json().catch(() => ({}));
           if (r.ok && d.token) {
             state.adminToken = d.token;
             state.adminEmail = d.email || user.email || '';
             state.errorMsg = '';
             await loadAdminDashboard();
-            render();
+            render(true);
           } else {
             state.errorMsg = d.error || 'Unauthorized Google account';
-            render();
+            render(true);
           }
         } catch (err) {
           state.errorMsg = err instanceof Error ? err.message : 'Google session verification failed';
-          render();
+          render(true);
         }
       }
 
@@ -1923,9 +1967,56 @@
       // --- Cloud Sync & High-Traffic RAM Cache ---
       let cloudHydratePromise = null;
 
+      const STATIC_CACHE_KEY = 'bostronir_static_catalog_v1';
+
+      function loadStaticCatalogCache() {
+        const cached = safeJsonParse(STATIC_CACHE_KEY, null);
+        if (!cached || typeof cached !== 'object') return false;
+        state.cloudVersion = Number(cached.cloudVersion || 0);
+        if (cached.settings) state.settings = { ...DEFAULT_SETTINGS, ...cached.settings };
+        if (Array.isArray(cached.categories) && cached.categories.length) state.categories = normalizeCategories(cached.categories);
+        if (Array.isArray(cached.banners) && cached.banners.length) state.banners = cached.banners;
+        if (Array.isArray(cached.products)) state.products = cached.products;
+        if (Array.isArray(cached.reviews)) state.reviews = cached.reviews;
+        applyThemeVars();
+        return true;
+      }
+
+      function saveStaticCatalogCache(cloudVer) {
+        try {
+          localStorage.setItem(
+            STATIC_CACHE_KEY,
+            JSON.stringify({
+              cloudVersion: cloudVer || state.cloudVersion,
+              savedAt: Date.now(),
+              settings: state.settings,
+              categories: state.categories,
+              banners: state.banners,
+              products: state.products,
+              reviews: state.reviews,
+            })
+          );
+        } catch {
+          // Ignore quota exceeded in localStorage
+        }
+      }
+
       async function fetchCatalogFromServer(forceNoStore = false) {
+        if (state.staticBackend) {
+          loadStaticCatalogCache();
+          render();
+          return;
+        }
         try {
           const r = await fetch('/api/catalog', { cache: forceNoStore ? 'no-store' : 'no-cache' });
+          if (isMissingApiResponse(r)) {
+            state.staticBackend = true;
+            try { es?.close(); } catch {}
+            es = null;
+            loadStaticCatalogCache();
+            render();
+            return;
+          }
           if (!r.ok) return;
           const d = await r.json();
           state.version = d.version || 1;
@@ -1946,7 +2037,14 @@
       async function checkAndHydrateCloud(force = false) {
         if (!fbDb) return;
         // Once the Node server cache is warm/hydrated, visitors load strictly from Express RAM + SSE (0 Firestore reads)
-        if (!force && state.hydratedFromCloud) return;
+        if (!force && !state.staticBackend && state.hydratedFromCloud) return;
+        if (state.staticBackend && !force) {
+          const hasLocal = loadStaticCatalogCache();
+          if (hasLocal && sessionStorage.getItem('bostronir_static_checked')) {
+            return;
+          }
+          try { sessionStorage.setItem('bostronir_static_checked', '1'); } catch {}
+        }
         if (cloudHydratePromise) return cloudHydratePromise;
 
         cloudHydratePromise = (async () => {
@@ -1954,11 +2052,13 @@
             const metaSnap = await getDoc(doc(fbDb, 'meta', 'catalog_sync'));
             if (!metaSnap.exists()) {
               state.hydratedFromCloud = true;
-              await fetch('/api/catalog/hydrate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ markOnly: true }),
-              }).catch(() => {});
+              if (!state.staticBackend) {
+                await fetch('/api/catalog/hydrate', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ markOnly: true }),
+                }).catch(() => {});
+              }
               return;
             }
             const cloudVer = Number(metaSnap.data()?.version || 1);
@@ -1980,12 +2080,39 @@
                 products: prodSnap.docs.map((x) => x.data()),
                 reviews: revSnap.docs.map((x) => x.data()),
               };
-              await fetch('/api/catalog/hydrate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-              });
-              await fetchCatalogFromServer(true);
+              if (state.staticBackend) {
+                state.cloudVersion = cloudVer;
+                state.hydratedFromCloud = true;
+                state.settings = { ...DEFAULT_SETTINGS, ...payload.settings };
+                state.categories = payload.categories;
+                state.banners = payload.banners;
+                state.products = payload.products;
+                state.reviews = payload.reviews;
+                applyThemeVars();
+                saveStaticCatalogCache(cloudVer);
+                render();
+              } else {
+                const hyRes = await fetch('/api/catalog/hydrate', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload),
+                });
+                if (isMissingApiResponse(hyRes)) {
+                  state.staticBackend = true;
+                  state.cloudVersion = cloudVer;
+                  state.hydratedFromCloud = true;
+                  state.settings = { ...DEFAULT_SETTINGS, ...payload.settings };
+                  state.categories = payload.categories;
+                  state.banners = payload.banners;
+                  state.products = payload.products;
+                  state.reviews = payload.reviews;
+                  applyThemeVars();
+                  saveStaticCatalogCache(cloudVer);
+                  render();
+                } else {
+                  await fetchCatalogFromServer(true);
+                }
+              }
             }
           } catch (err) {
             if (err && String(err.message).includes('Missing or insufficient permissions')) {
@@ -2045,6 +2172,11 @@
         if (!state.adminToken) {
           throw new Error(state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.');
         }
+        if (state.staticBackend || state.adminToken === 'firebase-auth-admin') {
+          state.version += 1;
+          saveStaticCatalogCache(state.cloudVersion);
+          return;
+        }
         const r = await fetch('/api/admin/cache-sync', {
           method: 'POST',
           headers: {
@@ -2053,6 +2185,12 @@
           },
           body: JSON.stringify(partial),
         });
+        if (isMissingApiResponse(r)) {
+          state.staticBackend = true;
+          state.version += 1;
+          saveStaticCatalogCache(state.cloudVersion);
+          return;
+        }
         if (!r.ok) {
           const d = await r.json().catch(() => ({}));
           if (r.status === 401 || r.status === 403) {
@@ -2068,12 +2206,51 @@
         document.documentElement.style.setProperty('--accent', state.settings.accentColor || '#B91C1C');
       }
 
+      async function loadFirestoreAdminDashboard() {
+        if (!fbDb || !isGoogleAdmin()) return;
+        try {
+          const [setSnap, catSnap, banSnap, prodSnap, coupSnap, revSnap, ordSnap, custSnap, newsSnap] = await Promise.all([
+            getDoc(doc(fbDb, 'site_settings', 'main')),
+            getDocs(query(collection(fbDb, 'categories'), limit(50))),
+            getDocs(query(collection(fbDb, 'banners'), limit(20))),
+            getDocs(query(collection(fbDb, 'products'), limit(150))),
+            getDocs(query(collection(fbDb, 'coupons'), limit(50))),
+            getDocs(query(collection(fbDb, 'reviews'), limit(100))),
+            getDocs(query(collection(fbDb, 'orders'), limit(100))),
+            getDocs(query(collection(fbDb, 'users'), limit(100))),
+            getDocs(query(collection(fbDb, 'newsletter'), limit(100))),
+          ]);
+          if (setSnap.exists()) state.settings = { ...DEFAULT_SETTINGS, ...setSnap.data() };
+          if (!catSnap.empty) state.categories = normalizeCategories(catSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder));
+          if (!banSnap.empty) state.banners = banSnap.docs.map((x) => x.data()).sort((a, b) => a.sortOrder - b.sortOrder);
+          state.products = prodSnap.docs.map((x) => x.data());
+          state.adminCoupons = coupSnap.docs.map((x) => x.data());
+          state.reviews = revSnap.docs.map((x) => x.data());
+          state.adminOrders = ordSnap.docs.map((x) => x.data());
+          state.adminCustomers = custSnap.docs.map((x) => x.data());
+          state.adminNewsletter = newsSnap.docs.map((x) => x.data());
+          saveStaticCatalogCache(state.cloudVersion);
+          render(true);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'admin_dashboard');
+        }
+      }
+
       async function loadAdminDashboard() {
         if (!state.adminToken) return;
+        if (state.staticBackend || state.adminToken === 'firebase-auth-admin') {
+          await loadFirestoreAdminDashboard();
+          return;
+        }
         try {
           const r = await fetch('/api/admin/dashboard', {
             headers: { Authorization: `Bearer ${state.adminToken}` },
           });
+          if (isMissingApiResponse(r)) {
+            state.staticBackend = true;
+            await loadFirestoreAdminDashboard();
+            return;
+          }
           if (r.status === 401 || r.status === 403) {
             state.adminToken = null;
             state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.';
@@ -3117,7 +3294,7 @@
                 <form id="admin-login-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
                   <div>
                     <label class="field-label" for="admin-email-input">${l === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}</label>
-                    <input id="admin-email-input" type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.adminInputEmail)}" placeholder="sohel901190@gmail.com" class="input" />
+                    <input id="admin-email-input" type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(state.adminInputEmail)}" placeholder="${l === 'bn' ? 'ইমেইল লিখুন' : 'Enter admin email'}" class="input" />
                   </div>
                   <div>
                     <label class="field-label" for="admin-pass-input">${state.adminSetupMode ? (l === 'bn' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set Passcode') : (l === 'bn' ? 'পাসওয়ার্ড' : 'Password')}</label>
@@ -3219,8 +3396,8 @@
               </div>
               <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
                 <div>
-                  <strong>Unlimited Server Cache &amp; All-Device Auto-Sync</strong>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Catalog v${state.version} · Live Server + SSE Broadcast Active (0 Visitor Firestore Quota Used)</div>
+                  <strong>${state.staticBackend ? 'Firebase Cloud Mode (Static Host)' : 'Unlimited Server Cache &amp; All-Device Auto-Sync'}</strong>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">${state.staticBackend ? `Cloud v${state.cloudVersion || state.version} · Direct Firebase Sync Active` : `Catalog v${state.version} · Live Server + SSE Broadcast Active (0 Visitor Firestore Quota Used)`}</div>
                 </div>
                 <button type="button" class="btn-primary-accent" data-action="admin-new-product">+ Add New Product</button>
               </div>
@@ -3889,16 +4066,52 @@
             render();
             break;
           case 'apply-coupon': {
-            const code = (document.getElementById('coupon-code-input')?.value || '').trim().toUpperCase();
+            const code = (document.getElementById('coupon-code-input')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const sub = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
             state.checkoutCouponErr = '';
-            const r = await fetch('/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal: sub }) });
-            const d = await r.json();
-            if (!r.ok || !d.valid) {
+            if (!code) {
               state.checkoutCoupon = null;
-              state.checkoutCouponErr = d.error || 'Invalid coupon';
-            } else {
-              state.checkoutCoupon = { code: d.code, discount: d.discount };
+              state.checkoutCouponErr = state.lang === 'bn' ? 'কুপন কোড লিখুন।' : 'Enter a coupon code.';
+              render();
+              break;
+            }
+            let usedServer = false;
+            if (!state.staticBackend) {
+              const r = await fetch('/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal: sub }) });
+              if (isMissingApiResponse(r)) {
+                state.staticBackend = true;
+              } else {
+                usedServer = true;
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok || !d.valid) {
+                  state.checkoutCoupon = null;
+                  state.checkoutCouponErr = d.error || 'Invalid coupon';
+                } else {
+                  state.checkoutCoupon = { code: d.code, discount: d.discount };
+                }
+              }
+            }
+            if (!usedServer) {
+              let cData = null;
+              if (fbDb) {
+                try {
+                  const cSnap = await getDoc(doc(fbDb, 'coupons', code));
+                  cData = cSnap.exists() ? cSnap.data() : null;
+                } catch {
+                  cData = null;
+                }
+              }
+              if (!cData || !cData.active) {
+                state.checkoutCoupon = null;
+                state.checkoutCouponErr = state.lang === 'bn' ? 'সঠিক কুপন নয়।' : 'Invalid coupon';
+              } else if (sub < Number(cData.minOrder || 0)) {
+                state.checkoutCoupon = null;
+                state.checkoutCouponErr = state.lang === 'bn' ? `সর্বনিম্ন অর্ডার ৳${cData.minOrder}` : `Minimum order ৳${cData.minOrder}`;
+              } else {
+                let disc = cData.discountType === 'percent' ? Math.round((sub * Number(cData.discountValue || 0)) / 100) : Math.min(sub, Number(cData.discountValue || 0));
+                if (Number(cData.maxDiscount || 0) > 0) disc = Math.min(disc, Number(cData.maxDiscount));
+                state.checkoutCoupon = { code: cData.code, discount: Math.max(0, disc) };
+              }
             }
             render();
             break;
@@ -4106,6 +4319,8 @@
               const next = state.reviews.map((r) => (r.id === btn.dataset.id ? { ...r, approved: !r.approved } : r));
               await pushRamSync({ reviews: next });
               state.reviews = next;
+              const editedRev = next.find((r) => r.id === btn.dataset.id);
+              if (editedRev) await upsertCloudDoc('reviews', editedRev.id, editedRev);
               notify('Review updated');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to update review';
@@ -4115,9 +4330,11 @@
           }
           case 'admin-del-rev': {
             try {
-              const next = state.reviews.filter((r) => r.id !== btn.dataset.id);
+              const id = btn.dataset.id;
+              const next = state.reviews.filter((r) => r.id !== id);
               await pushRamSync({ reviews: next });
               state.reviews = next;
+              if (fbDb && isGoogleAdmin()) await deleteDoc(doc(fbDb, 'reviews', id)).catch(() => {});
               notify('Review deleted');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete review';
@@ -4147,12 +4364,23 @@
             break;
           }
           case 'sf-book': {
+            if (state.staticBackend) {
+              state.errorMsg = state.lang === 'bn' ? 'Steadfast বুকিংয়ের জন্য AI Studio Live Server ব্যবহার করুন।' : 'Use the AI Studio Live Server for Steadfast booking.';
+              render();
+              break;
+            }
             const r = await fetch('/api/admin/steadfast/book', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
               body: JSON.stringify({ orderId: btn.dataset.id, apiKeyOverride: state.adminSfKey, secretKeyOverride: state.adminSfSecret }),
             });
-            const d = await r.json();
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+              state.errorMsg = state.lang === 'bn' ? 'Steadfast বুকিংয়ের জন্য AI Studio Live Server ব্যবহার করুন।' : 'Use the AI Studio Live Server for Steadfast booking.';
+              render();
+              break;
+            }
+            const d = await r.json().catch(() => ({}));
             if (!r.ok || !d.order) {
               state.errorMsg = d.error || 'Steadfast booking failed';
             } else {
@@ -4163,12 +4391,23 @@
             break;
           }
           case 'sf-status': {
+            if (state.staticBackend) {
+              state.errorMsg = state.lang === 'bn' ? 'Steadfast স্ট্যাটাস চেকের জন্য AI Studio Live Server ব্যবহার করুন।' : 'Use the AI Studio Live Server for Steadfast status checks.';
+              render();
+              break;
+            }
             const r = await fetch('/api/admin/steadfast/status', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
               body: JSON.stringify({ orderId: btn.dataset.id, apiKeyOverride: state.adminSfKey, secretKeyOverride: state.adminSfSecret }),
             });
-            const d = await r.json();
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+              state.errorMsg = state.lang === 'bn' ? 'Steadfast স্ট্যাটাস চেকের জন্য AI Studio Live Server ব্যবহার করুন।' : 'Use the AI Studio Live Server for Steadfast status checks.';
+              render();
+              break;
+            }
+            const d = await r.json().catch(() => ({}));
             if (!r.ok || !d.order) state.errorMsg = d.error || 'Status check failed';
             else {
               state.adminOrders = state.adminOrders.map((o) => (o.id === d.order.id ? d.order : o));
@@ -4186,21 +4425,50 @@
             render();
             break;
           case 'dl-csv': {
-            const r = await fetch(`/api/admin/reports/csv?type=${encodeURIComponent(btn.dataset.type || 'orders')}`, {
-              headers: { Authorization: `Bearer ${state.adminToken}` },
-            });
-            const blob = await r.blob();
+            const reportType = btn.dataset.type || 'orders';
+            let blob = null;
+            if (!state.staticBackend) {
+              const r = await fetch(`/api/admin/reports/csv?type=${encodeURIComponent(reportType)}`, {
+                headers: { Authorization: `Bearer ${state.adminToken}` },
+              });
+              if (isMissingApiResponse(r)) state.staticBackend = true;
+              else if (r.ok) blob = await r.blob();
+            }
+            if (!blob) {
+              const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+              const rows = reportType === 'products'
+                ? [['ID', 'TitleBn', 'TitleEn', 'Price', 'Stock', 'Active'], ...state.products.map((p) => [p.id, p.titleBn, p.titleEn, p.price, p.stock, p.active])]
+                : [['OrderID', 'Customer', 'Phone', 'District', 'Total', 'Payment', 'Status'], ...state.adminOrders.map((o) => [o.id, o.customerName, o.phone, o.district, o.total, o.paymentMethod, o.status])];
+              blob = new Blob([rows.map((row) => row.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+            }
             const u = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = u;
-            a.download = `bostronir-${btn.dataset.type}.csv`;
+            a.download = `bostronir-${reportType}.csv`;
             a.click();
             URL.revokeObjectURL(u);
             break;
           }
           case 'export-backup': {
-            const r = await fetch('/api/admin/backup/export', { headers: { Authorization: `Bearer ${state.adminToken}` } });
-            const blob = new Blob([await r.text()], { type: 'application/json' });
+            let text = '';
+            if (!state.staticBackend) {
+              const r = await fetch('/api/admin/backup/export', { headers: { Authorization: `Bearer ${state.adminToken}` } });
+              if (isMissingApiResponse(r)) state.staticBackend = true;
+              else if (r.ok) text = await r.text();
+            }
+            if (!text) {
+              text = JSON.stringify({
+                exportedAt: new Date().toISOString(),
+                settings: state.settings,
+                categories: state.categories,
+                banners: state.banners,
+                products: state.products,
+                coupons: state.adminCoupons,
+                reviews: state.reviews,
+                orders: state.adminOrders,
+              }, null, 2);
+            }
+            const blob = new Blob([text], { type: 'application/json' });
             const u = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = u;
@@ -4217,16 +4485,33 @@
         if (el) {
           const id = el.dataset.id;
           const status = el.value;
-          const r = await fetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
-            body: JSON.stringify({ status }),
-          });
-          const d = await r.json();
-          if (r.ok && d.order) {
-            state.adminOrders = state.adminOrders.map((o) => (o.id === id ? d.order : o));
-            notify('Order status updated');
-            render();
+          if (!state.staticBackend) {
+            const r = await fetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` },
+              body: JSON.stringify({ status }),
+            });
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+            } else {
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && d.order) {
+                state.adminOrders = state.adminOrders.map((o) => (o.id === id ? d.order : o));
+                notify('Order status updated');
+                render();
+              }
+              return;
+            }
+          }
+          const existingOrd = state.adminOrders.find((o) => o.id === id);
+          if (existingOrd) {
+            const updatedOrd = { ...existingOrd, status };
+            const ok = await upsertCloudDoc('orders', id, updatedOrd);
+            if (ok) {
+              state.adminOrders = state.adminOrders.map((o) => (o.id === id ? updatedOrd : o));
+              notify('Order status updated');
+              render();
+            }
           }
         }
       });
@@ -4237,19 +4522,54 @@
         const fd = new FormData(form);
 
         if (form.id === 'newsletter-form') {
-          const r = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: fd.get('email') }) });
-          if (r.ok) {
+          const emailVal = String(fd.get('email') || '').trim().toLowerCase();
+          let ok = false;
+          if (!state.staticBackend) {
+            const r = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal }) });
+            if (isMissingApiResponse(r)) state.staticBackend = true;
+            else ok = r.ok;
+          }
+          if (state.staticBackend && fbDb && emailVal.length >= 5 && emailVal.length <= 120) {
+            const subId = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(doc(fbDb, 'newsletter', subId), { email: emailVal, createdAt: serverTimestamp() }).then(() => { ok = true; }).catch(() => {});
+          }
+          if (ok) {
             form.reset();
             notify(state.lang === 'bn' ? 'সাবস্ক্রাইব সম্পন্ন!' : 'Subscribed!');
           }
         } else if (form.id === 'review-form' && state.activeProduct) {
-          await fetch('/api/reviews', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: state.activeProduct.id, customerName: fd.get('customerName'), rating: Number(fd.get('rating')), comment: fd.get('comment'), userId: fbAuth?.currentUser?.uid || 'guest' }),
-          });
-          form.reset();
-          notify(state.lang === 'bn' ? 'রিভিউ জমা হয়েছে!' : 'Review submitted!');
+          let handled = false;
+          if (!state.staticBackend) {
+            const r = await fetch('/api/reviews', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ productId: state.activeProduct.id, customerName: fd.get('customerName'), rating: Number(fd.get('rating')), comment: fd.get('comment'), userId: fbAuth?.currentUser?.uid || 'guest' }),
+            });
+            if (isMissingApiResponse(r)) state.staticBackend = true;
+            else if (r.ok) handled = true;
+          }
+          if (state.staticBackend) {
+            if (!fbDb || !fbAuth?.currentUser?.emailVerified) {
+              notify(state.lang === 'bn' ? 'রিভিউ দিতে অ্যাকাউন্টে Google সাইন-ইন করুন।' : 'Please sign in with Google in Account to leave a review.');
+              return;
+            }
+            const revId = `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(doc(fbDb, 'reviews', revId), {
+              id: revId,
+              productId: state.activeProduct.id,
+              userId: fbAuth.currentUser.uid,
+              customerName: String(fd.get('customerName') || '').trim().slice(0, 80),
+              rating: Math.min(5, Math.max(1, Number(fd.get('rating') || 5))),
+              comment: String(fd.get('comment') || '').trim().slice(0, 1000),
+              approved: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            }).then(() => { handled = true; }).catch(() => {});
+          }
+          if (handled) {
+            form.reset();
+            notify(state.lang === 'bn' ? 'রিভিউ জমা হয়েছে!' : 'Review submitted!');
+          }
         } else if (form.id === 'checkout-form') {
           state.errorMsg = '';
           const payload = {
@@ -4264,32 +4584,118 @@
             couponCode: state.checkoutCoupon?.code || '',
             items: state.cart.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size, color: i.color })),
           };
-          const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-          const d = await r.json();
-          if (!r.ok || !d.order) {
-            state.errorMsg = d.error || 'Order failed';
-            render();
-            return;
+          let order = null;
+          if (!state.staticBackend) {
+            const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+            } else {
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok || !d.order) {
+                state.errorMsg = d.error || 'Order failed';
+                render();
+                return;
+              }
+              order = d.order;
+              if (fbDb && fbAuth?.currentUser?.emailVerified) {
+                await setDoc(doc(fbDb, 'orders', order.id), { ...order, userId: fbAuth.currentUser.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {});
+              }
+            }
           }
-          if (fbDb && fbAuth?.currentUser?.emailVerified) {
-            await setDoc(doc(fbDb, 'orders', d.order.id), { ...d.order, userId: fbAuth.currentUser.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {});
+          if (state.staticBackend) {
+            if (!fbDb || !fbAuth?.currentUser?.emailVerified) {
+              state.errorMsg = state.lang === 'bn'
+                ? 'এই স্ট্যাটিক হোস্টে অর্ডার করতে Account-এ Google সাইন-ইন করুন অথবা WhatsApp-এ অর্ডার করুন।'
+                : 'On this static host, please sign in with Google in Account first or order via WhatsApp.';
+              render();
+              return;
+            }
+            const itemsDetailed = state.cart.map((i) => ({
+              productId: i.productId,
+              titleBn: i.titleBn,
+              titleEn: i.titleEn,
+              price: Number(i.price),
+              quantity: Number(i.quantity),
+              size: i.size || 'Free Size',
+              color: i.color || 'Standard',
+            }));
+            const subtotal = itemsDetailed.reduce((sum, i) => sum + i.price * i.quantity, 0);
+            const discount = Math.min(subtotal, Number(state.checkoutCoupon?.discount || 0));
+            const rawDelivery = String(payload.district) === 'Dhaka' ? Number(state.settings.deliveryDhaka) : Number(state.settings.deliveryOutside);
+            const freeThresh = Number(state.settings.freeDeliveryThreshold || 0);
+            const deliveryFee = freeThresh > 0 && subtotal >= freeThresh ? 0 : rawDelivery;
+            const total = Math.max(0, subtotal - discount + deliveryFee);
+            const orderId = `BN-${Date.now().toString(36).toUpperCase()}`;
+            order = {
+              id: orderId,
+              userId: fbAuth.currentUser.uid,
+              customerName: String(payload.customerName || '').trim(),
+              phone: String(payload.phone || '').trim(),
+              district: String(payload.district || '').trim(),
+              address: String(payload.address || '').trim(),
+              note: String(payload.note || '').trim(),
+              items: itemsDetailed,
+              subtotal,
+              deliveryFee,
+              discount,
+              couponCode: String(payload.couponCode || ''),
+              total,
+              paymentMethod: payload.paymentMethod,
+              trxId: String(payload.trxId || '').trim(),
+              status: 'pending',
+            };
+            try {
+              await setDoc(doc(fbDb, 'orders', order.id), { ...order, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            } catch {
+              state.errorMsg = state.lang === 'bn' ? 'অর্ডার জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' : 'Could not save order. Please retry.';
+              render();
+              return;
+            }
           }
           state.cart = [];
           saveCart();
-          state.completedOrder = d.order;
+          state.completedOrder = order;
           await fetchCatalogFromServer();
           render();
         } else if (form.id === 'track-form') {
           state.trackErr = '';
-          const orderId = String(fd.get('orderId') || '').trim();
+          const orderId = String(fd.get('orderId') || '').trim().toUpperCase();
           const phone = String(fd.get('phone') || '').trim();
-          const r = await fetch(`/api/orders/track?orderId=${encodeURIComponent(orderId)}&phone=${encodeURIComponent(phone)}`);
-          const d = await r.json();
-          if (!r.ok || !d.order) {
+          let usedServer = false;
+          if (!state.staticBackend) {
+            const r = await fetch(`/api/orders/track?orderId=${encodeURIComponent(orderId)}&phone=${encodeURIComponent(phone)}`);
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+            } else {
+              usedServer = true;
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok || !d.order) {
+                state.trackResult = null;
+                state.trackErr = d.error || 'Order not found';
+              } else {
+                state.trackResult = d.order;
+              }
+            }
+          }
+          if (!usedServer) {
             state.trackResult = null;
-            state.trackErr = d.error || 'Order not found';
-          } else {
-            state.trackResult = d.order;
+            if (fbDb && fbAuth?.currentUser?.emailVerified && /^[a-zA-Z0-9_-]+$/.test(orderId)) {
+              try {
+                const snap = await getDoc(doc(fbDb, 'orders', orderId));
+                const ord = snap.exists() ? snap.data() : null;
+                const cleanInput = phone.replace(/\D/g, '').slice(-8);
+                const cleanOrd = String(ord?.phone || '').replace(/\D/g, '').slice(-8);
+                if (ord && cleanInput && cleanOrd === cleanInput) {
+                  state.trackResult = ord;
+                } else {
+                  state.trackErr = state.lang === 'bn' ? 'অর্ডার খুঁজে পাওয়া যায়নি।' : 'Order not found.';
+                }
+              } catch {
+                state.trackErr = state.lang === 'bn' ? 'ট্র্যাক করতে আপনার Google অ্যাকাউন্টে সাইন-ইন করুন।' : 'Sign in with your Google Account to view this order.';
+              }
+            } else {
+              state.trackErr = state.lang === 'bn' ? 'স্ট্যাটিক হোস্টে অর্ডার ট্র্যাক করতে Account-এ Google সাইন-ইন করুন।' : 'Sign in with Google in Account to track orders on this host.';
+            }
           }
           render();
         } else if (form.id === 'profile-form' && fbDb && state.firebaseUser) {
@@ -4314,23 +4720,74 @@
           state.adminAuthBusy = true;
           render(true);
           try {
-            let endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
-            let r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
-            let d = await r.json().catch(() => ({}));
-            // Auto-recover between 409 (already configured) and 412 (first-run unclaimed)
-            if (r.status === 409) {
-              state.adminSetupMode = false;
-              state.adminPassConfigured = true;
-              r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
-              d = await r.json().catch(() => ({}));
-            } else if (r.status === 412) {
-              state.adminSetupMode = true;
-              state.adminPassConfigured = false;
-              r = await fetch('/api/admin/setup-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
-              d = await r.json().catch(() => ({}));
+            let useStaticFallback = state.staticBackend;
+            let r = null;
+            let d = {};
+            if (!useStaticFallback) {
+              const endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
+              r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+              if (isMissingApiResponse(r)) {
+                state.staticBackend = true;
+                useStaticFallback = true;
+              } else {
+                d = await r.json().catch(() => ({}));
+                // Auto-recover between 409 (already configured) and 412 (first-run unclaimed)
+                if (r.status === 409) {
+                  state.adminSetupMode = false;
+                  state.adminPassConfigured = true;
+                  r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+                  d = await r.json().catch(() => ({}));
+                } else if (r.status === 412) {
+                  state.adminSetupMode = true;
+                  state.adminPassConfigured = false;
+                  r = await fetch('/api/admin/setup-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+                  d = await r.json().catch(() => ({}));
+                }
+              }
             }
-            if (!r.ok || !d.token) {
-              if (r.status === 401) {
+
+            if (useStaticFallback) {
+              if (!fbAuth) await initFirebase();
+              if (!fbAuth) {
+                state.errorMsg = state.lang === 'bn' ? 'Firebase কনফিগারেশন পাওয়া যায়নি।' : 'Firebase configuration unavailable.';
+                return;
+              }
+              if (emailVal.toLowerCase() !== 'sohel901190@gmail.com') {
+                state.errorMsg = state.lang === 'bn' ? 'অনুমোদিত অ্যাডমিন ইমেইল নয়।' : 'Unauthorized admin email.';
+                return;
+              }
+              try {
+                const cred = await signInWithEmailAndPassword(fbAuth, emailVal, passVal);
+                if (!cred.user.emailVerified) {
+                  state.errorMsg = state.lang === 'bn'
+                    ? 'Firebase-এ এই ইমেইলটি ভেরিফাইড নয়। নিচের Google (Desktop/Mobile) দিয়ে লগইন করুন।'
+                    : 'Email is not verified in Firebase Auth. Please use Google Sign-In below.';
+                  return;
+                }
+                state.adminToken = 'firebase-auth-admin';
+                state.adminEmail = cred.user.email || emailVal;
+                state.adminInputPass = '';
+                state.adminShowPass = false;
+                await loadAdminDashboard();
+              } catch (fbErr) {
+                const code = fbErr?.code || '';
+                if (code === 'auth/unauthorized-domain') {
+                  state.errorMsg = formatAuthError(fbErr);
+                } else if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+                  state.errorMsg = state.lang === 'bn'
+                    ? 'GitHub Pages-এ নিজস্ব সার্ভার নেই। নিচের Google (Desktop/Mobile) দিয়ে লগইন করুন অথবা পাসওয়ার্ড লগইনের জন্য AI Studio Live App লিংক ব্যবহার করুন।'
+                    : 'GitHub Pages has no server backend. Use Google Sign-In below, or open the AI Studio Live App URL for password login.';
+                } else {
+                  state.errorMsg = state.lang === 'bn'
+                    ? 'ইমেইল বা পাসওয়ার্ড মেলেনি, অথবা GitHub Pages-এ Google (Desktop/Mobile) ব্যবহার করুন।'
+                    : (fbErr?.message || 'Invalid credentials or use Google Sign-In on static host.');
+                }
+              }
+              return;
+            }
+
+            if (!r || !r.ok || !d.token) {
+              if (r?.status === 401) {
                 state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : (d.error || 'Invalid admin email or password');
               } else {
                 state.errorMsg = d.error || (state.lang === 'bn' ? 'লগইন সম্পন্ন করা যায়নি।' : 'Authentication failed');
@@ -4483,7 +4940,22 @@
         } else if (form.id === 'admin-pass-form') {
           try {
             state.errorMsg = '';
+            if (state.staticBackend) {
+              state.errorMsg = state.lang === 'bn'
+                ? 'পাসকোড পরিবর্তন শুধু AI Studio Live Server-এ প্রযোজ্য।'
+                : 'Passcode changes apply on the AI Studio Live Server.';
+              render(true);
+              return;
+            }
             const r = await fetch('/api/admin/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.adminToken}` }, body: JSON.stringify({ newPassword: fd.get('newPassword') }) });
+            if (isMissingApiResponse(r)) {
+              state.staticBackend = true;
+              state.errorMsg = state.lang === 'bn'
+                ? 'পাসকোড পরিবর্তন শুধু AI Studio Live Server-এ প্রযোজ্য।'
+                : 'Passcode changes apply on the AI Studio Live Server.';
+              render(true);
+              return;
+            }
             const d = await r.json().catch(() => ({}));
             if (r.ok) {
               form.reset();
@@ -4510,6 +4982,7 @@
 
       let es = null;
       function ensureEventStream() {
+        if (state.staticBackend) return;
         if (es && es.readyState !== EventSource.CLOSED) return;
         try {
           es = new EventSource('/api/stream');
@@ -4519,8 +4992,9 @@
           es.onerror = () => {
             try { es?.close(); } catch {}
             es = null;
+            if (state.staticBackend) return;
             setTimeout(() => {
-              if (!document.hidden) ensureEventStream();
+              if (!document.hidden && !state.staticBackend) ensureEventStream();
             }, 4000);
           };
         } catch {
