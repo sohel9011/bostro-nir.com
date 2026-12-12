@@ -6,6 +6,7 @@ import {
   CreditCard,
   Download,
   Edit3,
+  Eye,
   FolderTree,
   Globe,
   Image as ImageIcon,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   Package,
   Palette,
+  Phone,
   Plus,
   Printer,
   RefreshCw,
@@ -43,6 +45,7 @@ import type {
   SiteSettings,
 } from '../../types/store';
 import { AdminProductForm } from './AdminProductForm';
+import { DEFAULT_SITE_SETTINGS } from '../../data/defaults';
 import { compressImageToDataUrl } from '../../lib/imageUtils';
 import {
   deleteBannerFromCloud,
@@ -56,8 +59,9 @@ import {
   saveProductToCloud,
   saveSettingsToCloud,
 } from '../../lib/cloudSync';
-import { auth, db, handleFirestoreError, OperationType, signInWithGoogleSmart, signOutFirebase } from '../../lib/firebase';
-import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db, signInWithGoogleSmart, signOutFirebase } from '../../lib/firebase';
+import { EmailAuthProvider, linkWithCredential, updatePassword } from 'firebase/auth';
+import { deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 type AdminTab =
   | 'overview'
@@ -149,6 +153,16 @@ export function AdminDashboard({
   const [sfApiKey, setSfApiKey] = useState('');
   const [sfSecretKey, setSfSecretKey] = useState('');
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  // Courier update form state for full-page order view
+  const [courierTrackingInput, setCourierTrackingInput] = useState('');
+  const [courierCidInput, setCourierCidInput] = useState('');
+  const [courierStatusInput, setCourierStatusInput] = useState('');
+  const [courierSaving, setCourierSaving] = useState(false);
+  const [bookingOrderId, setBookingOrderId] = useState('');
+  const [checkingOrderId, setCheckingOrderId] = useState('');
+  const [statusUpdatingId, setStatusUpdatingId] = useState('');
 
   // Category Form State
   const [catNameBn, setCatNameBn] = useState('');
@@ -360,77 +374,182 @@ export function AdminDashboard({
     showToast('Coupon removed');
   };
 
+  const syncOrderLocally = (updated: Order) => {
+    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+    setSelectedOrder((prev) => (prev && prev.id === updated.id ? updated : prev));
+    setInvoiceOrder((prev) => (prev && prev.id === updated.id ? updated : prev));
+  };
+
+  const openOrderDetail = (ord: Order) => {
+    setErrorBanner('');
+    setSelectedOrder(ord);
+    setCourierTrackingInput(ord.steadfastTrackingCode || '');
+    setCourierCidInput(ord.steadfastConsignmentId || '');
+    setCourierStatusInput(ord.steadfastStatus || '');
+  };
+
   const handleOrderStatusChange = async (orderId: string, status: OrderStatus) => {
-    const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({ status }),
-    });
-    const data = (await res.json()) as { order?: Order };
-    if (res.ok && data.order) {
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order! : o)));
+    setErrorBanner('');
+    setStatusUpdatingId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      const data = (await res.json()) as { order?: Order; error?: string };
+      if (!res.ok || !data.order) {
+        setErrorBanner(data.error || 'Failed to update order status');
+        return;
+      }
+      syncOrderLocally(data.order);
       if (auth.currentUser?.email?.toLowerCase() === 'sohel901190@gmail.com') {
         try {
-          await setDoc(
-            doc(db, 'orders', orderId),
-            { status, updatedAt: serverTimestamp() },
-            { merge: true }
-          );
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+          await updateDoc(doc(db, 'orders', orderId), { status, updatedAt: serverTimestamp() });
+        } catch {
+          // Guest orders reside on server RAM if not mirrored by a signed-in user
         }
       }
-      showToast('Order status updated');
+      showToast(lang === 'bn' ? 'অর্ডার স্ট্যাটাস আপডেট হয়েছে' : 'Order status updated');
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Status update failed');
+    } finally {
+      setStatusUpdatingId('');
+    }
+  };
+
+  const handleUpdateCourier = async (
+    orderId: string,
+    markShipped = false
+  ) => {
+    setErrorBanner('');
+    setCourierSaving(true);
+    try {
+      const payload: {
+        trackingCode: string;
+        consignmentId: string;
+        courierStatus: string;
+        status?: OrderStatus;
+      } = {
+        trackingCode: courierTrackingInput.trim(),
+        consignmentId: courierCidInput.trim(),
+        courierStatus: courierStatusInput.trim(),
+      };
+      if (markShipped) {
+        payload.status = 'shipped';
+      }
+
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/courier`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { order?: Order; error?: string };
+      if (!res.ok || !data.order) {
+        setErrorBanner(data.error || 'Failed to update courier info');
+        return;
+      }
+      syncOrderLocally(data.order);
+      setCourierTrackingInput(data.order.steadfastTrackingCode || '');
+      setCourierCidInput(data.order.steadfastConsignmentId || '');
+      setCourierStatusInput(data.order.steadfastStatus || '');
+
+      if (auth.currentUser?.email?.toLowerCase() === 'sohel901190@gmail.com') {
+        try {
+          await updateDoc(doc(db, 'orders', orderId), {
+            steadfastTrackingCode: data.order.steadfastTrackingCode.slice(0, 64),
+            steadfastConsignmentId: data.order.steadfastConsignmentId.slice(0, 64),
+            steadfastStatus: data.order.steadfastStatus.slice(0, 64),
+            status: data.order.status,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // Ignore if order is server-RAM only
+        }
+      }
+
+      showToast(
+        lang === 'bn' ? 'কুরিয়ার তথ্য আপডেট হয়েছে!' : 'Courier details updated!'
+      );
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Courier update failed');
+    } finally {
+      setCourierSaving(false);
     }
   };
 
   const handleBookSteadfast = async (orderId: string) => {
     setErrorBanner('');
-    const res = await fetch('/api/admin/steadfast/book', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({
-        orderId,
-        apiKeyOverride: sfApiKey,
-        secretKeyOverride: sfSecretKey,
-      }),
-    });
-    const data = (await res.json()) as { order?: Order; error?: string };
-    if (!res.ok || !data.order) {
-      setErrorBanner(data.error || 'Steadfast booking failed');
-      return;
+    setBookingOrderId(orderId);
+    try {
+      const res = await fetch('/api/admin/steadfast/book', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          orderId,
+          apiKeyOverride: sfApiKey,
+          secretKeyOverride: sfSecretKey,
+        }),
+      });
+      const data = (await res.json()) as { order?: Order; error?: string };
+      if (!res.ok || !data.order) {
+        setErrorBanner(data.error || 'Steadfast booking failed');
+        return;
+      }
+      syncOrderLocally(data.order);
+      if (selectedOrder?.id === orderId) {
+        setCourierTrackingInput(data.order.steadfastTrackingCode || '');
+        setCourierCidInput(data.order.steadfastConsignmentId || '');
+        setCourierStatusInput(data.order.steadfastStatus || '');
+      }
+      showToast(`Steadfast Booked! CID: ${data.order.steadfastConsignmentId}`);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Steadfast booking failed');
+    } finally {
+      setBookingOrderId('');
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order! : o)));
-    showToast(`Steadfast Booked! CID: ${data.order.steadfastConsignmentId}`);
   };
 
   const handleCheckSteadfastStatus = async (orderId: string) => {
     setErrorBanner('');
-    const res = await fetch('/api/admin/steadfast/status', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({
-        orderId,
-        apiKeyOverride: sfApiKey,
-        secretKeyOverride: sfSecretKey,
-      }),
-    });
-    const data = (await res.json()) as { order?: Order; error?: string };
-    if (!res.ok || !data.order) {
-      setErrorBanner(data.error || 'Status check failed');
-      return;
+    setCheckingOrderId(orderId);
+    try {
+      const res = await fetch('/api/admin/steadfast/status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          orderId,
+          apiKeyOverride: sfApiKey,
+          secretKeyOverride: sfSecretKey,
+        }),
+      });
+      const data = (await res.json()) as { order?: Order; error?: string };
+      if (!res.ok || !data.order) {
+        setErrorBanner(data.error || 'Status check failed');
+        return;
+      }
+      syncOrderLocally(data.order);
+      if (selectedOrder?.id === orderId) {
+        setCourierStatusInput(data.order.steadfastStatus || '');
+      }
+      showToast(`Steadfast Status: ${data.order.steadfastStatus}`);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Status check failed');
+    } finally {
+      setCheckingOrderId('');
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order! : o)));
-    showToast(`Steadfast Status: ${data.order.steadfastStatus}`);
   };
 
   const handleApproveReview = async (rev: Review, approved: boolean) => {
@@ -502,6 +621,7 @@ export function AdminDashboard({
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorBanner('');
     const res = await fetch('/api/admin/change-password', {
       method: 'POST',
       headers: {
@@ -510,10 +630,60 @@ export function AdminDashboard({
       },
       body: JSON.stringify({ newPassword }),
     });
-    if (res.ok) {
-      setNewPassword('');
-      showToast('Admin password updated');
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      setErrorBanner(errData.error || 'Failed to update admin password');
+      return;
     }
+
+    let firebaseLinked = false;
+    let firebaseNotice = '';
+    if (auth.currentUser) {
+      try {
+        const hasPasswordProvider = auth.currentUser.providerData.some(
+          (p) => p.providerId === 'password'
+        );
+        if (hasPasswordProvider) {
+          await updatePassword(auth.currentUser, newPassword);
+        } else {
+          const cred = EmailAuthProvider.credential(
+            auth.currentUser.email || adminEmail,
+            newPassword
+          );
+          await linkWithCredential(auth.currentUser, cred);
+        }
+        firebaseLinked = true;
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/operation-not-allowed') {
+          firebaseNotice =
+            lang === 'bn'
+              ? 'সার্ভার পাসওয়ার্ড সেভ হয়েছে। অন্য ডিভাইস থেকেও Email+Password লগইন চালু করতে Firebase Console > Authentication > Sign-in method থেকে Email/Password Enable করুন (অথবা Secrets-এ ADMIN_PASSCODE সেট করুন)।'
+              : 'Server password updated. To use Email+Password on other devices, enable Email/Password in Firebase Console > Authentication > Sign-in method (or set ADMIN_PASSCODE in Secrets).';
+        } else if (code === 'auth/requires-recent-login') {
+          firebaseNotice =
+            lang === 'bn'
+              ? 'অন্য ডিভাইসে সিঙ্ক করতে অনুগ্রহ করে একবার Sign Out করে পুনরায় Google দিয়ে লগইন করে পাসওয়ার্ড সেট করুন।'
+              : 'Please Sign Out and sign back in with Google once, then update password to link it across devices.';
+        } else {
+          firebaseNotice = err instanceof Error ? err.message : 'Firebase password link failed';
+        }
+      }
+    }
+
+    setNewPassword('');
+    if (firebaseNotice) {
+      setErrorBanner(firebaseNotice);
+    }
+    showToast(
+      firebaseLinked
+        ? lang === 'bn'
+          ? 'পাসওয়ার্ড আপডেট ও সব ডিভাইসের জন্য সিঙ্ক হয়েছে!'
+          : 'Password updated & synced for all devices!'
+        : lang === 'bn'
+          ? 'সার্ভার পাসওয়ার্ড আপডেট হয়েছে'
+          : 'Admin password updated'
+    );
   };
 
   const totalRevenue = orders
@@ -562,6 +732,7 @@ export function AdminDashboard({
                 type="button"
                 onClick={() => {
                   if (tab.id !== 'add_product') setEditingProduct(null);
+                  setSelectedOrder(null);
                   setActiveTab(tab.id);
                   setSidebarOpen(false);
                 }}
@@ -602,7 +773,7 @@ export function AdminDashboard({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className={`flex-1 min-w-0 flex flex-col ${invoiceOrder ? 'no-print' : ''}`}>
         <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 no-print">
           <div className="flex items-center gap-3">
             <button
@@ -900,50 +1071,111 @@ export function AdminDashboard({
           {activeTab === 'orders' && (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
               <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#111827]">Orders ({orders.length})</p>
+                <p className="text-sm font-bold text-[#111827]">
+                  {lang === 'bn' ? `সকল অর্ডার (${orders.length})` : `Orders (${orders.length})`}
+                </p>
                 <span className="text-xs text-slate-500">
-                  Steadfast API: {steadfastConfigured || (sfApiKey && sfSecretKey) ? 'Ready' : 'Configure keys in Shipping tab'}
+                  Steadfast API:{' '}
+                  {steadfastConfigured || (sfApiKey && sfSecretKey)
+                    ? 'Ready'
+                    : 'Manual update available (or set keys in Shipping tab)'}
                 </span>
               </div>
 
               {orders.length === 0 ? (
-                <div className="p-10 text-center text-sm text-slate-500">No orders yet.</div>
+                <div className="p-10 text-center text-sm text-slate-500">
+                  {lang === 'bn' ? 'এখনো কোনো অর্ডার আসেনি।' : 'No orders yet.'}
+                </div>
               ) : (
                 <div className="divide-y divide-slate-100">
                   {orders.map((ord) => (
-                    <div key={ord.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold font-mono-nums text-[#111827]">{ord.id}</span>
-                          <span className="text-xs text-slate-500">
-                            {new Date(ord.createdAt).toLocaleString()}
-                          </span>
-                        </div>
-                        <p className="text-sm font-medium text-slate-800 mt-0.5">
-                          {ord.customerName} · <span className="font-mono-nums">{ord.phone}</span>
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {ord.address}, {ord.district} · {ord.paymentMethod.toUpperCase()}
-                          {ord.trxId ? ` (${ord.trxId})` : ''}
-                        </p>
-                        {ord.steadfastConsignmentId && (
-                          <p className="text-xs font-mono-nums text-emerald-700 mt-1">
-                            Steadfast CID: {ord.steadfastConsignmentId} · Tracking: {ord.steadfastTrackingCode} · Status: {ord.steadfastStatus}
-                          </p>
+                    <div
+                      key={ord.id}
+                      className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+                    >
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        {/* Ordered Item Thumbnail Preview */}
+                        {ord.items[0]?.image && (
+                          <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                            <img
+                              src={ord.items[0].image}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                            {ord.items.length > 1 && (
+                              <span className="absolute bottom-0.5 right-0.5 px-1.5 py-0.2 bg-[#111827]/85 text-white text-[10px] font-bold rounded font-mono-nums">
+                                +{ord.items.length - 1}
+                              </span>
+                            )}
+                          </div>
                         )}
+
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openOrderDetail(ord)}
+                              className="font-bold font-mono-nums text-[#111827] hover:text-[#B91C1C] underline-offset-2 hover:underline cursor-pointer"
+                            >
+                              {ord.id}
+                            </button>
+                            <span
+                              className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md ${
+                                ord.status === 'delivered'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : ord.status === 'cancelled'
+                                    ? 'bg-red-50 text-[#B91C1C] border border-red-200'
+                                    : ord.status === 'shipped'
+                                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              {ord.status}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              {new Date(ord.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium text-slate-800 mt-0.5">
+                            {ord.customerName} · <span className="font-mono-nums">{ord.phone}</span>
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {ord.address}, {ord.district} · {ord.paymentMethod.toUpperCase()}
+                            {ord.trxId ? ` (${ord.trxId})` : ''} ·{' '}
+                            {ord.items.reduce((s, i) => s + i.quantity, 0)} pcs
+                          </p>
+                          {(ord.steadfastConsignmentId || ord.steadfastTrackingCode || ord.steadfastStatus) && (
+                            <p className="text-xs font-mono-nums text-emerald-700 mt-1">
+                              {ord.steadfastConsignmentId ? `CID: ${ord.steadfastConsignmentId} · ` : ''}
+                              {ord.steadfastTrackingCode ? `Tracking: ${ord.steadfastTrackingCode} · ` : ''}
+                              {ord.steadfastStatus ? `Courier: ${ord.steadfastStatus}` : ''}
+                            </p>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold font-mono-nums text-sm mr-2">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span className="font-bold font-mono-nums text-sm mr-1">
                           ৳{ord.total.toLocaleString()}
                         </span>
 
+                        <button
+                          type="button"
+                          onClick={() => openOrderDetail(ord)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#B91C1C] hover:bg-red-700 rounded-lg cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>{lang === 'bn' ? 'অর্ডার ওপেন করুন' : 'Open Order'}</span>
+                        </button>
+
                         <select
                           value={ord.status}
+                          disabled={statusUpdatingId === ord.id}
                           onChange={(e) =>
                             handleOrderStatusChange(ord.id, e.target.value as OrderStatus)
                           }
-                          className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                          className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white cursor-pointer"
                         >
                           {['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].map(
                             (st) => (
@@ -957,20 +1189,22 @@ export function AdminDashboard({
                         {!ord.steadfastConsignmentId ? (
                           <button
                             type="button"
+                            disabled={bookingOrderId === ord.id}
                             onClick={() => handleBookSteadfast(ord.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#111827] rounded-lg disabled:opacity-50 cursor-pointer"
                           >
                             <Truck className="w-3.5 h-3.5" />
-                            <span>Book Steadfast</span>
+                            <span>{bookingOrderId === ord.id ? '...' : 'Book Steadfast'}</span>
                           </button>
                         ) : (
                           <button
                             type="button"
+                            disabled={checkingOrderId === ord.id}
                             onClick={() => handleCheckSteadfastStatus(ord.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
-                            <span>Steadfast Status</span>
+                            <span>{checkingOrderId === ord.id ? '...' : 'Steadfast Status'}</span>
                           </button>
                         )}
 
@@ -1734,9 +1968,20 @@ export function AdminDashboard({
                 onSubmit={handleChangePassword}
                 className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3"
               >
-                <h2 className="text-base font-bold text-[#111827]">Update Admin Passcode</h2>
+                <h2 className="text-base font-bold text-[#111827]">
+                  {lang === 'bn' ? 'অ্যাডমিন পাসওয়ার্ড সেট / পরিবর্তন' : 'Update Admin Passcode'}
+                </h2>
                 <p className="text-xs text-slate-500">
-                  Authorized Email: {adminEmail}
+                  Authorized Email: <span className="font-mono-nums font-semibold text-[#111827]">{adminEmail}</span>
+                </p>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  {auth.currentUser?.providerData.some((p) => p.providerId === 'password')
+                    ? lang === 'bn'
+                      ? 'আপনার Email + Password লগইন সব ডিভাইসের জন্য Cloud-এ যুক্ত আছে।'
+                      : 'Email + Password login is linked in Firebase Cloud for all devices.'
+                    : lang === 'bn'
+                      ? 'যেকোনো ডিভাইস থেকে শুধু Email ও Password দিয়ে লগইন করতে Google দিয়ে লগইন অবস্থায় এখানে পাসওয়ার্ড সেট করুন (Firebase Console-এ Email/Password চালু থাকতে হবে অথবা Secrets-এ ADMIN_PASSCODE দিন)।'
+                      : 'Set a password while signed in with Google to enable Email + Password login across devices (requires Email/Password enabled in Firebase Console, or ADMIN_PASSCODE in Secrets).'}
                 </p>
                 <input
                   type="password"
@@ -1751,7 +1996,7 @@ export function AdminDashboard({
                   type="submit"
                   className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
                 >
-                  Update Passcode
+                  {lang === 'bn' ? 'পাসওয়ার্ড আপডেট করুন' : 'Update Passcode'}
                 </button>
               </form>
 
@@ -1799,62 +2044,514 @@ export function AdminDashboard({
         </main>
       </div>
 
-      {/* Printable Invoice Modal from Orders Tab */}
+      {/* Dedicated Full-Page Order Detail Overlay View */}
+      {selectedOrder && (
+        <div
+          className={`fixed inset-0 z-40 bg-[#F8FAFC] overflow-y-auto ${
+            invoiceOrder ? 'no-print' : ''
+          }`}
+        >
+          <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'bn' ? 'সব অর্ডারে ফিরে যান' : 'Back to Orders'}</span>
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-bold font-mono-nums text-[#111827] truncate">
+                    #{selectedOrder.id}
+                  </h2>
+                  <span className="px-2 py-0.5 text-[11px] font-bold uppercase rounded bg-[#111827] text-white">
+                    {selectedOrder.status}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {new Date(selectedOrder.createdAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {toast && (
+                <span className="hidden sm:inline-block text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg">
+                  {toast}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setInvoiceOrder(selectedOrder)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>{lang === 'bn' ? 'ইনভয়েস প্রিন্ট' : 'Print Invoice'}</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+            {errorBanner && (
+              <div className="bg-red-50 border border-red-200 text-[#B91C1C] text-xs font-medium rounded-xl p-3.5 flex items-center justify-between">
+                <span>{errorBanner}</span>
+                <button type="button" onClick={() => setErrorBanner('')} className="p-1 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Ordered Products Showcase with All Images, Colors & Sizes */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h3 className="text-base font-bold text-[#111827]">
+                  {lang === 'bn'
+                    ? `অর্ডারকৃত পণ্য ও ছবি (${selectedOrder.items.length}টি আইটেম · মোট ${selectedOrder.items.reduce((s, i) => s + i.quantity, 0)} পিস)`
+                    : `Ordered Products & Photos (${selectedOrder.items.length} items)`}
+                </h3>
+                <span className="text-lg font-bold font-mono-nums text-[#111827]">
+                  ৳{selectedOrder.total.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {selectedOrder.items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex gap-4 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70"
+                  >
+                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.titleBn}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                          No Photo
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-[#111827] leading-snug">
+                          {item.titleBn}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">{item.titleEn}</p>
+
+                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                          <span className="px-2 py-0.5 text-xs font-semibold bg-white border border-slate-200 text-[#111827] rounded-md">
+                            {lang === 'bn' ? 'কালার:' : 'Color:'} {item.color || 'Standard'}
+                          </span>
+                          <span className="px-2 py-0.5 text-xs font-bold bg-[#111827] text-white rounded-md">
+                            {lang === 'bn' ? 'সাইজ:' : 'Size:'} {item.size || 'Free'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-200 text-xs">
+                        <span className="font-mono-nums text-slate-600">
+                          ৳{item.price.toLocaleString()} × {item.quantity}
+                        </span>
+                        <span className="text-sm font-bold font-mono-nums text-[#B91C1C]">
+                          ৳{(item.price * item.quantity).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left: Order Status & Courier Updates */}
+              <div className="lg:col-span-7 space-y-6">
+                {/* 1-Click Order Status Buttons */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+                  <h3 className="text-sm font-bold text-[#111827]">
+                    {lang === 'bn' ? 'অর্ডার স্ট্যাটাস আপডেট করুন' : 'Update Order Status'}
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as OrderStatus[]).map(
+                      (st) => {
+                        const active = selectedOrder.status === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            disabled={statusUpdatingId === selectedOrder.id}
+                            onClick={() => handleOrderStatusChange(selectedOrder.id, st)}
+                            className={`py-2.5 px-3 text-xs font-bold uppercase rounded-xl border transition-colors cursor-pointer disabled:opacity-50 ${
+                              active
+                                ? st === 'cancelled'
+                                  ? 'bg-[#B91C1C] text-white border-[#B91C1C]'
+                                  : 'bg-[#111827] text-white border-[#111827]'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+
+                {/* Courier & Steadfast Panel */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-[#B91C1C]" />
+                      <h3 className="text-sm font-bold text-[#111827]">
+                        {lang === 'bn' ? 'কুরিয়ার ও Steadfast আপডেট' : 'Courier & Steadfast Update'}
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!selectedOrder.steadfastConsignmentId ? (
+                        <button
+                          type="button"
+                          disabled={bookingOrderId === selectedOrder.id}
+                          onClick={() => handleBookSteadfast(selectedOrder.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#111827] hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>
+                            {bookingOrderId === selectedOrder.id ? '...' : 'Auto Book Steadfast'}
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={checkingOrderId === selectedOrder.id}
+                          onClick={() => handleCheckSteadfastStatus(selectedOrder.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>
+                            {checkingOrderId === selectedOrder.id ? '...' : 'Refresh Steadfast Status'}
+                          </span>
+                        </button>
+                      )}
+                      {!(steadfastConfigured || (sfApiKey && sfSecretKey)) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrder(null);
+                            setActiveTab('shipping');
+                          }}
+                          className="text-xs font-semibold text-[#B91C1C] hover:underline cursor-pointer"
+                        >
+                          {lang === 'bn' ? 'API সেট করুন' : 'Configure API'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Manual Courier Update Fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        {lang === 'bn' ? 'ট্র্যাকিং কোড (Tracking Code)' : 'Tracking Code'}
+                      </label>
+                      <input
+                        type="text"
+                        value={courierTrackingInput}
+                        onChange={(e) => setCourierTrackingInput(e.target.value)}
+                        placeholder="e.g. SF-123456"
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-nums focus:outline-none focus:border-[#111827]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        {lang === 'bn' ? 'কনসাইনমেন্ট আইডি (Consignment ID)' : 'Consignment ID'}
+                      </label>
+                      <input
+                        type="text"
+                        value={courierCidInput}
+                        onChange={(e) => setCourierCidInput(e.target.value)}
+                        placeholder="e.g. 9876543"
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-nums focus:outline-none focus:border-[#111827]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      {lang === 'bn' ? 'কুরিয়ার ডেলিভারি স্ট্যাটাস' : 'Courier Delivery Status'}
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <select
+                        value={courierStatusInput}
+                        onChange={(e) => setCourierStatusInput(e.target.value)}
+                        className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                      >
+                        <option value="">
+                          {lang === 'bn' ? '-- স্ট্যাটাস বেছে নিন --' : '-- Select Status --'}
+                        </option>
+                        <option value="in_review">in_review (প্রসেসিং)</option>
+                        <option value="pending">pending (পেন্ডিং)</option>
+                        <option value="in_transit">in_transit (পথে আছে)</option>
+                        <option value="hold">hold (হোল্ড)</option>
+                        <option value="delivered">delivered (ডেলিভার্ড)</option>
+                        <option value="partial_delivered">partial_delivered</option>
+                        <option value="cancelled">cancelled (ক্যানসেল)</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={courierStatusInput}
+                        onChange={(e) => setCourierStatusInput(e.target.value)}
+                        placeholder={
+                          lang === 'bn' ? 'অথবা কাস্টম কুরিয়ার নোট লিখুন...' : 'Or enter custom courier status...'
+                        }
+                        className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#111827]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={courierSaving}
+                      onClick={() => handleUpdateCourier(selectedOrder.id, false)}
+                      className="px-4 py-2 text-xs font-bold text-white bg-[#111827] hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                    >
+                      {courierSaving
+                        ? '...'
+                        : lang === 'bn'
+                          ? 'কুরিয়ার তথ্য সেভ করুন'
+                          : 'Save Courier Update'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={courierSaving}
+                      onClick={() => handleUpdateCourier(selectedOrder.id, true)}
+                      className="px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                    >
+                      {courierSaving
+                        ? '...'
+                        : lang === 'bn'
+                          ? 'সেভ ও Shipped মার্ক করুন'
+                          : 'Save & Mark Shipped'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Customer, Delivery & Payment Summary */}
+              <div className="lg:col-span-5 space-y-6">
+                <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+                  <h3 className="text-sm font-bold text-[#111827] border-b border-slate-100 pb-2.5">
+                    {lang === 'bn' ? 'কাস্টমার ও ডেলিভারি তথ্য' : 'Customer & Delivery Details'}
+                  </h3>
+
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <p className="text-xs text-slate-500">{lang === 'bn' ? 'নাম' : 'Name'}</p>
+                      <p className="font-bold text-[#111827]">{selectedOrder.customerName}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">{lang === 'bn' ? 'মোবাইল' : 'Phone'}</p>
+                      <a
+                        href={`tel:${selectedOrder.phone}`}
+                        className="inline-flex items-center gap-1.5 font-mono-nums font-bold text-[#B91C1C] hover:underline"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{selectedOrder.phone}</span>
+                      </a>
+                    </div>
+                    {selectedOrder.email && (
+                      <div>
+                        <p className="text-xs text-slate-500">Email</p>
+                        <p className="text-slate-700">{selectedOrder.email}</p>
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-xs text-slate-500">
+                        {lang === 'bn' ? 'জেলা ও ঠিকানা' : 'District & Address'}
+                      </p>
+                      <p className="text-slate-800 font-medium">{selectedOrder.district}</p>
+                      <p className="text-slate-600 text-xs mt-0.5">{selectedOrder.address}</p>
+                    </div>
+                    {selectedOrder.note && (
+                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs text-amber-900">
+                        <span className="font-bold">Note:</span> {selectedOrder.note}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{lang === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment'}</span>
+                      <span className="font-bold uppercase text-[#111827]">
+                        {selectedOrder.paymentMethod}
+                      </span>
+                    </div>
+                    {selectedOrder.trxId && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">TrxID</span>
+                        <span className="font-mono-nums font-semibold">{selectedOrder.trxId}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Subtotal</span>
+                      <span className="font-mono-nums">৳{selectedOrder.subtotal.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Delivery Fee</span>
+                      <span className="font-mono-nums">৳{selectedOrder.deliveryFee.toLocaleString()}</span>
+                    </div>
+                    {selectedOrder.discount > 0 && (
+                      <div className="flex justify-between text-emerald-700">
+                        <span>Discount {selectedOrder.couponCode ? `(${selectedOrder.couponCode})` : ''}</span>
+                        <span className="font-mono-nums">-৳{selectedOrder.discount.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between pt-2 border-t border-slate-200 text-base font-bold text-[#111827]">
+                      <span>{lang === 'bn' ? 'সর্বমোট' : 'Total'}</span>
+                      <span className="font-mono-nums">৳{selectedOrder.total.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Invoice Modal from Orders Tab or Order Detail View */}
       {invoiceOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-xl rounded-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white w-full max-w-2xl rounded-2xl p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between no-print">
               <h3 className="text-base font-bold text-[#111827]">Invoice #{invoiceOrder.id}</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
+                  <span>{lang === 'bn' ? 'প্রিন্ট করুন' : 'Print'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setInvoiceOrder(null)}
-                  className="p-1.5 text-slate-500"
+                  className="p-1.5 text-slate-500 hover:text-[#111827] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
-            <div className="border border-slate-200 rounded-xl p-5 space-y-3 text-sm">
-              <div className="flex justify-between">
-                <div>
-                  <p className="font-brand-display text-xl font-bold">{settings.brandNameBn}</p>
-                  <p className="text-xs text-slate-500">{settings.whatsappNumber}</p>
+
+            <div className="border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={settings.logoDataUrl || DEFAULT_SITE_SETTINGS.logoDataUrl}
+                    alt={settings.brandNameEn}
+                    referrerPolicy="no-referrer"
+                    className="w-12 h-12 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0"
+                  />
+                  <div>
+                    <p className="font-brand-display text-2xl font-bold text-[#111827]">
+                      {settings.brandNameBn} ({settings.brandNameEn})
+                    </p>
+                    <p className="text-xs text-slate-500">WhatsApp: {settings.whatsappNumber}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-mono-nums font-bold">{invoiceOrder.id}</p>
+                <div className="text-right shrink-0">
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">INVOICE</p>
+                  <p className="font-mono-nums text-base font-bold text-[#111827]">#{invoiceOrder.id}</p>
                   <p className="text-xs text-slate-500">
                     {new Date(invoiceOrder.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
-              <div className="border-t border-slate-200 pt-2">
-                <p className="font-semibold">{invoiceOrder.customerName}</p>
-                <p className="text-xs text-slate-600">
-                  {invoiceOrder.phone} · {invoiceOrder.address}, {invoiceOrder.district}
-                </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-slate-500 font-semibold mb-0.5">Customer</p>
+                  <p className="text-sm font-bold text-[#111827]">{invoiceOrder.customerName}</p>
+                  <p className="text-slate-600 font-mono-nums">{invoiceOrder.phone}</p>
+                  <p className="text-slate-600">
+                    {invoiceOrder.address}, {invoiceOrder.district}
+                  </p>
+                </div>
+                <div className="sm:text-right">
+                  <p className="text-slate-500 font-semibold mb-0.5">Payment & Courier</p>
+                  <p className="font-bold uppercase text-[#111827]">{invoiceOrder.paymentMethod}</p>
+                  {invoiceOrder.trxId && (
+                    <p className="font-mono-nums text-slate-600">TrxID: {invoiceOrder.trxId}</p>
+                  )}
+                  {invoiceOrder.steadfastTrackingCode && (
+                    <p className="font-mono-nums text-slate-600">
+                      Tracking: {invoiceOrder.steadfastTrackingCode}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="border-t border-slate-200 pt-2 space-y-1">
-                {invoiceOrder.items.map((it, i) => (
-                  <div key={i} className="flex justify-between text-xs">
-                    <span>
-                      {it.titleBn} ({it.color} · {it.size}) × {it.quantity}
-                    </span>
-                    <span className="font-mono-nums">৳{(it.price * it.quantity).toLocaleString()}</span>
+
+              <table className="w-full text-xs border-t border-b border-slate-200">
+                <thead>
+                  <tr className="text-left text-slate-500 border-b border-slate-200">
+                    <th className="py-2">Product</th>
+                    <th className="py-2">Color & Size</th>
+                    <th className="py-2 text-right">Qty</th>
+                    <th className="py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoiceOrder.items.map((it, i) => (
+                    <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                      <td className="py-2 font-medium text-[#111827]">
+                        <div className="flex items-center gap-2">
+                          {it.image && (
+                            <img
+                              src={it.image}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0"
+                            />
+                          )}
+                          <span>{it.titleBn}</span>
+                        </div>
+                      </td>
+                      <td className="py-2 text-slate-600">
+                        {it.color} · {it.size}
+                      </td>
+                      <td className="py-2 text-right font-mono-nums">{it.quantity}</td>
+                      <td className="py-2 text-right font-mono-nums font-semibold">
+                        ৳{(it.price * it.quantity).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="flex flex-col items-end space-y-1 text-xs">
+                <div className="flex justify-between w-52">
+                  <span className="text-slate-500">Subtotal</span>
+                  <span className="font-mono-nums">৳{invoiceOrder.subtotal.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between w-52">
+                  <span className="text-slate-500">Delivery Fee</span>
+                  <span className="font-mono-nums">৳{invoiceOrder.deliveryFee.toLocaleString()}</span>
+                </div>
+                {invoiceOrder.discount > 0 && (
+                  <div className="flex justify-between w-52 text-emerald-700">
+                    <span>Discount</span>
+                    <span className="font-mono-nums">-৳{invoiceOrder.discount.toLocaleString()}</span>
                   </div>
-                ))}
-              </div>
-              <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
-                <span>Total ({invoiceOrder.paymentMethod.toUpperCase()})</span>
-                <span className="font-mono-nums">৳{invoiceOrder.total.toLocaleString()}</span>
+                )}
+                <div className="flex justify-between w-52 pt-2 border-t border-slate-200 text-sm font-bold text-[#111827]">
+                  <span>Total ({invoiceOrder.paymentMethod.toUpperCase()})</span>
+                  <span className="font-mono-nums">৳{invoiceOrder.total.toLocaleString()}</span>
+                </div>
               </div>
             </div>
           </div>

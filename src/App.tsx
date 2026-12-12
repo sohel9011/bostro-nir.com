@@ -17,6 +17,7 @@ import { checkAndHydrateFromFirestore, fetchServerCatalog } from './lib/cloudSyn
 import { StoreHeader } from './components/StoreHeader';
 import { HeroAndCategories } from './components/HeroAndCategories';
 import { ProductCard } from './components/ProductCard';
+import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -39,8 +40,21 @@ const SECTION_ORDER: ProductSection[] = [
 ];
 
 function getRouteFromHash(): string {
-  const h = window.location.hash.replace(/^#/, '').trim().toLowerCase();
-  if (h === 'track' || h === 'account' || h === 'admin') return h;
+  const raw = window.location.hash.replace(/^#/, '').trim();
+  const lower = raw.toLowerCase();
+  if (
+    lower === 'track' ||
+    lower === 'account' ||
+    lower === 'admin' ||
+    lower === 'cart' ||
+    lower === 'checkout' ||
+    lower === 'compare'
+  ) {
+    return lower;
+  }
+  if (lower.startsWith('product/') && raw.length > 8) {
+    return `product/${raw.slice(8)}`;
+  }
   return '';
 }
 
@@ -60,13 +74,9 @@ export default function App() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
 
-  // Storefront filters & modals
+  // Storefront filters
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
 
   // Tracking prefill after order completion
   const [trackPrefill, setTrackPrefill] = useState<{ orderId: string; phone: string }>({
@@ -112,7 +122,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(getRouteFromHash());
+    const onHashChange = () => {
+      setRoute(getRouteFromHash());
+      window.scrollTo({ top: 0 });
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -255,24 +268,32 @@ export default function App() {
       }
       return next;
     });
-    if (openCheckoutAfter) {
-      setCheckoutOpen(true);
-    } else {
-      setCartOpen(true);
-    }
+    navigate(openCheckoutAfter ? 'checkout' : 'cart');
   };
 
-  const handleQuickAdd = (product: Product) => {
-    const color = product.colors[0] || 'Standard';
+  const [catalogViewMode, setCatalogViewMode] = useState<'slider' | 'grid'>('grid');
+
+  const handleQuickAdd = (product: Product, imageIdx = 0) => {
+    const namedColor = product.colors[imageIdx];
+    const color =
+      namedColor && namedColor.trim() && namedColor.trim().toLowerCase() !== 'standard'
+        ? namedColor.trim()
+        : product.images.length > 1 &&
+            (!product.colors[0] || product.colors[0].toLowerCase() === 'standard')
+          ? lang === 'bn'
+            ? `কালার ${imageIdx + 1}`
+            : `Color ${imageIdx + 1}`
+          : product.colors[0] || 'Standard';
     const size = product.sizes[0] || 'Free Size';
+    const image = product.images[imageIdx] || product.images[0] || '';
     handleAddMultipleToCart(
       [
         {
-          key: `${product.id}__${color}__${size}`,
+          key: `${product.id}__${imageIdx}__${color}__${size}`,
           productId: product.id,
           titleBn: product.titleBn,
           titleEn: product.titleEn,
-          image: product.images[0] || '',
+          image,
           price: product.price,
           color,
           size,
@@ -342,6 +363,22 @@ export default function App() {
     [products, compareIds]
   );
 
+  const activeProductId = route.startsWith('product/')
+    ? decodeURIComponent(route.slice('product/'.length))
+    : '';
+
+  const activeProduct = useMemo(
+    () => (activeProductId ? products.find((p) => p.id === activeProductId) || null : null),
+    [activeProductId, products]
+  );
+
+  const openProductPage = useCallback(
+    (product: Product) => {
+      navigate(`product/${encodeURIComponent(product.id)}`);
+    },
+    [navigate]
+  );
+
   // Admin Route View
   if (route === 'admin') {
     if (!adminToken) {
@@ -390,8 +427,8 @@ export default function App() {
         cartCount={cartCount}
         wishlistCount={wishlist.length}
         compareCount={compareIds.length}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenCompare={() => setCompareOpen(true)}
+        onOpenCart={() => navigate('cart')}
+        onOpenCompare={() => navigate('compare')}
         onSelectCategory={setSelectedCategoryId}
         onNavigate={navigate}
       />
@@ -411,8 +448,79 @@ export default function App() {
             products={products}
             wishlistIds={wishlist}
             onBack={() => navigate('')}
-            onOpenProduct={(p) => setActiveProduct(p)}
+            onOpenProduct={openProductPage}
           />
+        ) : route === 'cart' ? (
+          <CartDrawer
+            open={true}
+            items={cart}
+            lang={lang}
+            settings={settings}
+            onClose={() => navigate('')}
+            onUpdateQty={handleUpdateCartQty}
+            onRemoveItem={handleRemoveCartItem}
+            onProceedCheckout={() => navigate('checkout')}
+          />
+        ) : route === 'checkout' ? (
+          <CheckoutModal
+            open={true}
+            items={cart}
+            lang={lang}
+            settings={settings}
+            onClose={() => navigate('')}
+            onOrderSuccess={() => {
+              setCart([]);
+              refreshFromServer();
+            }}
+            onGoToTrack={(orderId, phone) => {
+              setTrackPrefill({ orderId, phone });
+              navigate('track');
+            }}
+          />
+        ) : route === 'compare' ? (
+          <CompareModal
+            open={true}
+            products={compareProducts}
+            lang={lang}
+            onClose={() => navigate('')}
+            onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+            onOpenProduct={openProductPage}
+          />
+        ) : route.startsWith('product/') ? (
+          loadingCatalog && !activeProduct ? (
+            <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+              <div className="h-96 bg-slate-100 border border-slate-200 rounded-2xl animate-pulse" />
+            </section>
+          ) : activeProduct ? (
+            <ProductDetailModal
+              product={activeProduct}
+              lang={lang}
+              settings={settings}
+              reviews={reviews}
+              isWishlisted={wishlist.includes(activeProduct.id)}
+              isCompared={compareIds.includes(activeProduct.id)}
+              onClose={() => navigate('')}
+              onToggleWishlist={toggleWishlist}
+              onToggleCompare={toggleCompare}
+              onAddMultipleToCart={handleAddMultipleToCart}
+              onSubmitReview={handleSubmitReview}
+            />
+          ) : (
+            <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center">
+              <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+                <h1 className="text-xl font-bold text-[#111827]">
+                  {lang === 'bn' ? 'পণ্যটি পাওয়া যায়নি' : 'Product not found'}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => navigate('')}
+                  className="px-5 py-2.5 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
+                >
+                  {lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}
+                </button>
+              </div>
+            </section>
+          )
         ) : (
           <>
             <HeroAndCategories
@@ -425,13 +533,13 @@ export default function App() {
             />
 
             {/* Main Catalog & Section Showcases */}
-            <section id="catalog-section" className="max-w-7xl mx-auto px-4 sm:px-6 pb-12 space-y-12">
+            <section id="catalog-section" className="max-w-7xl mx-auto px-2.5 sm:px-6 pb-12 space-y-12">
               {loadingCatalog ? (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                  {Array.from({ length: 4 }).map((_, i) => (
+                <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
+                  {Array.from({ length: 6 }).map((_, i) => (
                     <div
                       key={i}
-                      className="h-72 bg-slate-100 border border-slate-200 rounded-xl animate-pulse"
+                      className="h-52 sm:h-72 bg-slate-100 border border-slate-200 rounded-xl animate-pulse"
                     />
                   ))}
                 </div>
@@ -457,7 +565,7 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  {/* Filtered / All Products Grid */}
+                  {/* Filtered / All Products */}
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                       <h2 className="text-xl sm:text-2xl font-bold text-[#111827]">
@@ -469,9 +577,39 @@ export default function App() {
                             : categories.find((c) => c.id === selectedCategoryId)?.nameEn ||
                               t(lang, 'allProducts')}
                       </h2>
-                      <span className="text-xs font-mono-nums text-slate-500">
-                        {filteredProducts.length} {lang === 'bn' ? 'টি পণ্য' : 'items'}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        {selectedCategoryId === 'all' &&
+                          !searchQuery.trim() &&
+                          filteredProducts.length > 1 && (
+                            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setCatalogViewMode('slider')}
+                                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                                  catalogViewMode === 'slider'
+                                    ? 'bg-[#111827] text-white'
+                                    : 'text-slate-600 hover:text-[#111827]'
+                                }`}
+                              >
+                                {lang === 'bn' ? 'স্লাইডার' : 'Slider'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCatalogViewMode('grid')}
+                                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                                  catalogViewMode === 'grid'
+                                    ? 'bg-[#111827] text-white'
+                                    : 'text-slate-600 hover:text-[#111827]'
+                                }`}
+                              >
+                                {lang === 'bn' ? 'সব গ্রিড' : 'Grid'}
+                              </button>
+                            </div>
+                          )}
+                        <span className="text-xs font-mono-nums text-slate-500">
+                          {filteredProducts.length} {lang === 'bn' ? 'টি পণ্য' : 'items'}
+                        </span>
+                      </div>
                     </div>
 
                     {filteredProducts.length === 0 ? (
@@ -480,8 +618,23 @@ export default function App() {
                           ? 'এই ফিল্টারে কোনো প্রোডাক্ট পাওয়া যায়নি।'
                           : 'No products match this filter.'}
                       </div>
+                    ) : catalogViewMode === 'slider' &&
+                      selectedCategoryId === 'all' &&
+                      !searchQuery.trim() &&
+                      filteredProducts.length > 1 ? (
+                      <ProductCarousel
+                        products={filteredProducts}
+                        lang={lang}
+                        settings={settings}
+                        wishlist={wishlist}
+                        compareIds={compareIds}
+                        onToggleWishlist={toggleWishlist}
+                        onToggleCompare={toggleCompare}
+                        onOpenDetail={openProductPage}
+                        onQuickAdd={handleQuickAdd}
+                      />
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                      <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
                         {filteredProducts.map((product) => (
                           <ProductCard
                             key={product.id}
@@ -492,7 +645,7 @@ export default function App() {
                             isCompared={compareIds.includes(product.id)}
                             onToggleWishlist={toggleWishlist}
                             onToggleCompare={toggleCompare}
-                            onOpenDetail={(p) => setActiveProduct(p)}
+                            onOpenDetail={openProductPage}
                             onQuickAdd={handleQuickAdd}
                           />
                         ))}
@@ -500,7 +653,7 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Curated Homepage Sections (when browsing all products without search) */}
+                  {/* Curated Homepage Sections (Auto-Sliding Carousels) */}
                   {selectedCategoryId === 'all' &&
                     !searchQuery.trim() &&
                     SECTION_ORDER.map((sectionKey) => {
@@ -511,22 +664,37 @@ export default function App() {
                           <h2 className="text-xl font-bold text-[#111827] mb-5">
                             {SECTION_LABELS[sectionKey][lang]}
                           </h2>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {sectionItems.slice(0, 8).map((product) => (
-                              <ProductCard
-                                key={`${sectionKey}-${product.id}`}
-                                product={product}
-                                lang={lang}
-                                settings={settings}
-                                isWishlisted={wishlist.includes(product.id)}
-                                isCompared={compareIds.includes(product.id)}
-                                onToggleWishlist={toggleWishlist}
-                                onToggleCompare={toggleCompare}
-                                onOpenDetail={(p) => setActiveProduct(p)}
-                                onQuickAdd={handleQuickAdd}
-                              />
-                            ))}
-                          </div>
+                          {sectionItems.length > 1 ? (
+                            <ProductCarousel
+                              products={sectionItems.slice(0, 12)}
+                              lang={lang}
+                              settings={settings}
+                              wishlist={wishlist}
+                              compareIds={compareIds}
+                              onToggleWishlist={toggleWishlist}
+                              onToggleCompare={toggleCompare}
+                              onOpenDetail={openProductPage}
+                              onQuickAdd={handleQuickAdd}
+                              autoIntervalMs={5000}
+                            />
+                          ) : (
+                            <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
+                              {sectionItems.map((product) => (
+                                <ProductCard
+                                  key={`${sectionKey}-${product.id}`}
+                                  product={product}
+                                  lang={lang}
+                                  settings={settings}
+                                  isWishlisted={wishlist.includes(product.id)}
+                                  isCompared={compareIds.includes(product.id)}
+                                  onToggleWishlist={toggleWishlist}
+                                  onToggleCompare={toggleCompare}
+                                  onOpenDetail={openProductPage}
+                                  onQuickAdd={handleQuickAdd}
+                                />
+                              ))}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -538,66 +706,7 @@ export default function App() {
       </main>
 
       <StoreFooter lang={lang} settings={settings} onNavigate={navigate} />
-      <FloatingActions settings={settings} />
-
-      {/* Product Detail Modal */}
-      {activeProduct && (
-        <ProductDetailModal
-          product={activeProduct}
-          lang={lang}
-          settings={settings}
-          reviews={reviews}
-          isWishlisted={wishlist.includes(activeProduct.id)}
-          isCompared={compareIds.includes(activeProduct.id)}
-          onClose={() => setActiveProduct(null)}
-          onToggleWishlist={toggleWishlist}
-          onToggleCompare={toggleCompare}
-          onAddMultipleToCart={handleAddMultipleToCart}
-          onSubmitReview={handleSubmitReview}
-        />
-      )}
-
-      {/* Slide-in Cart Drawer */}
-      <CartDrawer
-        open={cartOpen}
-        items={cart}
-        lang={lang}
-        settings={settings}
-        onClose={() => setCartOpen(false)}
-        onUpdateQty={handleUpdateCartQty}
-        onRemoveItem={handleRemoveCartItem}
-        onProceedCheckout={() => {
-          setCartOpen(false);
-          setCheckoutOpen(true);
-        }}
-      />
-
-      {/* 1-Page Checkout & Printable Invoice */}
-      <CheckoutModal
-        open={checkoutOpen}
-        items={cart}
-        lang={lang}
-        settings={settings}
-        onClose={() => setCheckoutOpen(false)}
-        onOrderSuccess={() => {
-          setCart([]);
-          refreshFromServer();
-        }}
-        onGoToTrack={(orderId, phone) => {
-          setTrackPrefill({ orderId, phone });
-          navigate('track');
-        }}
-      />
-
-      {/* Product Comparison Modal */}
-      <CompareModal
-        open={compareOpen}
-        products={compareProducts}
-        lang={lang}
-        onClose={() => setCompareOpen(false)}
-        onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
-        onOpenProduct={(p) => setActiveProduct(p)}
-      />
+      {route === '' && <FloatingActions settings={settings} />}
     </div>
   );
 }

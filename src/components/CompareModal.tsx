@@ -1,4 +1,4 @@
-import { Trash2, X } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import type { Language, Product } from '../types/store';
 
 interface CompareModalProps {
@@ -21,19 +21,21 @@ export function CompareModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden">
+    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <button
+        type="button"
+        onClick={onClose}
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#111827] mb-6 cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+      </button>
+
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[#111827]">
+          <h1 className="text-lg font-bold text-[#111827]">
             {lang === 'bn' ? 'পণ্য তুলনা' : 'Compare Products'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-slate-500 hover:text-[#111827] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          </h1>
         </div>
 
         <div className="p-6 overflow-x-auto">
@@ -54,7 +56,6 @@ export function CompareModal({
                         <button
                           type="button"
                           onClick={() => {
-                            onClose();
                             onOpenProduct(p);
                           }}
                           className="font-bold text-[#111827] hover:text-[#B91C1C] text-left cursor-pointer"
@@ -129,6 +130,6 @@ export function CompareModal({
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

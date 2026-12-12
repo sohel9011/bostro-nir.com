@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { ArrowLeft, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import type { Language } from '../../types/store';
-import { signInWithGoogleSmart } from '../../lib/firebase';
+import { auth, signInWithGoogleSmart } from '../../lib/firebase';
 
 interface AdminLoginProps {
   lang: Language;
@@ -33,12 +34,44 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
     e.preventDefault();
     setError('');
     setLoading(true);
+    const cleanEmail = email.trim().toLowerCase();
     try {
+      // 1. Try Firebase Email/Password Auth first (works across all devices & cloud sync)
+      try {
+        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        const idToken = await cred.user.getIdToken();
+        const fbRes = await fetch('/api/admin/google-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        });
+        const fbData = (await fbRes.json().catch(() => ({}))) as {
+          token?: string;
+          email?: string;
+          error?: string;
+        };
+        if (fbRes.ok && fbData.token) {
+          onSuccess(fbData.token, fbData.email || cred.user.email || cleanEmail);
+          return;
+        }
+        if (fbRes.status === 403 && !cred.user.emailVerified) {
+          setError(
+            lang === 'bn'
+              ? 'এই ইমেইলটি ভেরিফাইড নয়। প্রথমে Google দিয়ে একবার লগইন করে Security ট্যাব থেকে পাসওয়ার্ড সেট করুন।'
+              : 'Email not verified in Firebase. Sign in once with Google and set your password in Security tab.'
+          );
+          return;
+        }
+      } catch {
+        // Fall through to server passcode auth when Firebase Email/Password isn't enabled or configured
+      }
+
+      // 2. Fallback to server passcode login / first-run setup
       const endpoint = setupMode ? '/api/admin/setup-password' : '/api/admin/login';
       let res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
       let data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
       if (res.status === 409) {
@@ -47,7 +80,7 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
         res = await fetch('/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password }),
+          body: JSON.stringify({ email: cleanEmail, password }),
         });
         data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
       } else if (res.status === 412) {
@@ -56,17 +89,31 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
         res = await fetch('/api/admin/setup-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password }),
+          body: JSON.stringify({ email: cleanEmail, password }),
         });
         data = (await res.json().catch(() => ({}))) as { token?: string; email?: string; error?: string };
       }
       if (!res.ok || !data.token) {
-        setError(data.error || 'Authentication failed');
+        if (res.status === 403) {
+          setError(
+            lang === 'bn'
+              ? 'অনুমোদিত অ্যাডমিন ইমেইল নয়। অ্যাডমিন ইমেইল দিয়ে চেষ্টা করুন।'
+              : data.error || 'Unauthorized admin email'
+          );
+        } else if (res.status === 401) {
+          setError(
+            lang === 'bn'
+              ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়। অন্য ডিভাইস থেকে লগইন করতে চাইলে Google সাইন-ইন করে Security ট্যাব থেকে পাসওয়ার্ড লিংক করুন।'
+              : 'Invalid email or password. To sign in across devices, sign in with Google once and set your password in Security tab.'
+          );
+        } else {
+          setError(data.error || 'Authentication failed');
+        }
         return;
       }
-      onSuccess(data.token, data.email || email.trim());
+      onSuccess(data.token, data.email || cleanEmail);
     } catch {
-      setError('Connection error');
+      setError(lang === 'bn' ? 'সার্ভার কানেকশন সমস্যা হয়েছে।' : 'Connection error');
     } finally {
       setLoading(false);
     }

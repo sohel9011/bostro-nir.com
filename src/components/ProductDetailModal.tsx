@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   GitCompareArrows,
   Heart,
@@ -34,7 +35,10 @@ interface ProductDetailModalProps {
   }) => Promise<void>;
 }
 
-interface VariantSelection {
+interface PickedVariantItem {
+  uid: string;
+  imageIdx: number;
+  image: string;
   color: string;
   size: string;
   quantity: number;
@@ -56,16 +60,46 @@ export function ProductDetailModal({
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [showVideo, setShowVideo] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxZoom, setLightboxZoom] = useState<{ active: boolean; xPct: number; yPct: number }>({
+    active: false,
+    xPct: 50,
+    yPct: 50,
+  });
+  const [zoomLens, setZoomLens] = useState<{
+    active: boolean;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>({ active: false, x: 0, y: 0, w: 0, h: 0 });
 
-  const colors = product.colors.length > 0 ? product.colors : ['Standard'];
+  const rawColors = product.colors.length > 0 ? product.colors : ['Standard'];
+  const getColorLabelForImage = (idx: number): string => {
+    const named = rawColors[idx];
+    if (named && named.trim() && named.trim().toLowerCase() !== 'standard') {
+      return named.trim();
+    }
+    if (product.images.length > 1) {
+      return lang === 'bn' ? `কালার ${idx + 1}` : `Color ${idx + 1}`;
+    }
+    return rawColors[0] || 'Standard';
+  };
+
+  const displayColors =
+    product.images.length > 1 &&
+    rawColors.length === 1 &&
+    rawColors[0].toLowerCase() === 'standard'
+      ? product.images.map((_, idx) => getColorLabelForImage(idx))
+      : rawColors;
+
   const sizes = product.sizes.length > 0 ? product.sizes : ['Free Size'];
 
-  const [selectedColor, setSelectedColor] = useState(colors[0]);
+  const [selectedColor, setSelectedColor] = useState(displayColors[0] || 'Standard');
   const [selectedSize, setSelectedSize] = useState(sizes[0]);
   const [singleQty, setSingleQty] = useState(1);
 
-  // Multi-variant selection queue
-  const [variantQueue, setVariantQueue] = useState<VariantSelection[]>([]);
+  // Multi-photo / multi-color + independent size queue
+  const [pickedItems, setPickedItems] = useState<PickedVariantItem[]>([]);
 
   // Review state
   const [revName, setRevName] = useState('');
@@ -81,48 +115,147 @@ export function ProductDetailModal({
 
   const productReviews = reviews.filter((r) => r.productId === product.id && r.approved);
 
-  const handleToggleVariantInQueue = (color: string, size: string) => {
-    setVariantQueue((prev) => {
-      const idx = prev.findIndex((v) => v.color === color && v.size === size);
-      if (idx >= 0) {
-        return prev.filter((_, i) => i !== idx);
+  const LENS_SIZE = 180;
+  const ZOOM_FACTOR = 2.6;
+
+  const isFinePointerDesktop = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  const handleGalleryMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isFinePointerDesktop() || showVideo || !product.images[activeImageIdx]) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    setZoomLens({ active: true, x, y, w: rect.width, h: rect.height });
+  };
+
+  const handleGalleryMouseLeave = () => {
+    setZoomLens((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
+  const handleTogglePickPhoto = (imgIdx: number) => {
+    const img = product.images[imgIdx] || '';
+    const colorLabel = getColorLabelForImage(imgIdx);
+    setShowVideo(false);
+    setActiveImageIdx(imgIdx);
+    setSelectedColor(colorLabel);
+
+    setPickedItems((prev) => {
+      const hasAnyForPhoto = prev.some((item) => item.imageIdx === imgIdx);
+      if (hasAnyForPhoto) {
+        return prev.filter((item) => item.imageIdx !== imgIdx);
       }
-      return [...prev, { color, size, quantity: 1 }];
+      return [
+        ...prev,
+        {
+          uid: `${imgIdx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          imageIdx: imgIdx,
+          image: img,
+          color: colorLabel,
+          size: selectedSize,
+          quantity: 1,
+        },
+      ];
     });
   };
 
-  const updateQueueQty = (idx: number, delta: number) => {
-    setVariantQueue((prev) =>
-      prev.map((item, i) =>
-        i === idx
-          ? { ...item, quantity: Math.max(1, Math.min(product.stock || 99, item.quantity + delta)) }
+  const handleAddActivePhotoWithNextSize = () => {
+    const imgIdx = activeImageIdx;
+    const img = product.images[imgIdx] || product.images[0] || '';
+    const colorLabel = getColorLabelForImage(imgIdx);
+    setPickedItems((prev) => {
+      const existingSizes = prev.filter((p) => p.imageIdx === imgIdx).map((p) => p.size);
+      const nextSize = sizes.find((s) => !existingSizes.includes(s)) || selectedSize;
+      return [
+        ...prev,
+        {
+          uid: `${imgIdx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          imageIdx: imgIdx,
+          image: img,
+          color: colorLabel,
+          size: nextSize,
+          quantity: 1,
+        },
+      ];
+    });
+  };
+
+  const handleDuplicatePhotoWithDifferentSize = (item: PickedVariantItem) => {
+    setPickedItems((prev) => {
+      const existingSizes = prev.filter((p) => p.imageIdx === item.imageIdx).map((p) => p.size);
+      const nextSize = sizes.find((s) => !existingSizes.includes(s)) || sizes.find((s) => s !== item.size) || item.size;
+      return [
+        ...prev,
+        {
+          uid: `${item.imageIdx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          imageIdx: item.imageIdx,
+          image: item.image,
+          color: item.color,
+          size: nextSize,
+          quantity: 1,
+        },
+      ];
+    });
+  };
+
+  const handlePickedSizeChange = (uid: string, size: string) => {
+    setPickedItems((prev) =>
+      prev.map((item) => (item.uid === uid ? { ...item, size } : item))
+    );
+  };
+
+  const handlePickedQtyChange = (uid: string, delta: number) => {
+    setPickedItems((prev) =>
+      prev.map((item) =>
+        item.uid === uid
+          ? {
+              ...item,
+              quantity: Math.max(1, Math.min(product.stock || 99, item.quantity + delta)),
+            }
           : item
       )
     );
   };
 
+  const handleRemovePicked = (uid: string) => {
+    setPickedItems((prev) => prev.filter((item) => item.uid !== uid));
+  };
+
   const buildCartItems = (): CartItem[] => {
-    if (variantQueue.length > 0) {
-      return variantQueue.map((v) => ({
-        key: `${product.id}__${v.color}__${v.size}`,
-        productId: product.id,
-        titleBn: product.titleBn,
-        titleEn: product.titleEn,
-        image: product.images[0] || '',
-        price: product.price,
-        color: v.color,
-        size: v.size,
-        quantity: v.quantity,
-        stock: product.stock,
-      }));
+    if (pickedItems.length > 0) {
+      const mergedMap = new Map<string, CartItem>();
+      for (const item of pickedItems) {
+        const key = `${product.id}__${item.imageIdx}__${item.color}__${item.size}`;
+        const existing = mergedMap.get(key);
+        if (existing) {
+          existing.quantity = Math.min(product.stock || 99, existing.quantity + item.quantity);
+        } else {
+          mergedMap.set(key, {
+            key,
+            productId: product.id,
+            titleBn: product.titleBn,
+            titleEn: product.titleEn,
+            image: item.image || product.images[0] || '',
+            price: product.price,
+            color: item.color,
+            size: item.size,
+            quantity: item.quantity,
+            stock: product.stock,
+          });
+        }
+      }
+      return Array.from(mergedMap.values());
     }
+
+    const activeImg = product.images[activeImageIdx] || product.images[0] || '';
     return [
       {
-        key: `${product.id}__${selectedColor}__${selectedSize}`,
+        key: `${product.id}__${activeImageIdx}__${selectedColor}__${selectedSize}`,
         productId: product.id,
         titleBn: product.titleBn,
         titleEn: product.titleEn,
-        image: product.images[0] || '',
+        image: activeImg,
         price: product.price,
         color: selectedColor,
         size: selectedSize,
@@ -131,6 +264,15 @@ export function ProductDetailModal({
       },
     ];
   };
+
+  const totalPickedPieces = pickedItems.reduce((sum, item) => sum + item.quantity, 0);
+  const pickedTotalAmount = product.price * totalPickedPieces;
+  const hasDiscount = product.comparePrice > product.price && product.comparePrice > 0;
+  const discountPct = hasDiscount
+    ? Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)
+    : 0;
+  const activePhotoLabel = getColorLabelForImage(activeImageIdx);
+  const isActivePhotoPicked = pickedItems.some((item) => item.imageIdx === activeImageIdx);
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,35 +294,38 @@ export function ProductDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
-      <div className="relative bg-white w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
-        {/* Top Modal Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-          <div className="text-xs text-slate-500 flex items-center gap-2 truncate">
-            <span>{catName}</span>
-            {product.sku && (
-              <>
-                <span>·</span>
-                <span className="font-mono-nums">SKU: {product.sku}</span>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 text-slate-500 hover:text-[#111827] rounded-lg cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+      {/* Clean Top Breadcrumb Bar (Matches Dedicated Full Page View) */}
+      <nav className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-4">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1 font-medium hover:text-[#111827] cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{lang === 'bn' ? 'হোম' : 'Home'}</span>
+        </button>
+        <span>/</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="hover:text-[#111827] cursor-pointer"
+        >
+          {lang === 'bn' ? 'সব পণ্য' : 'All Products'}
+        </button>
+        <span>/</span>
+        <span className="text-[#111827] font-semibold truncate">{title}</span>
+      </nav>
 
-        {/* Scrollable Content */}
-        <div className="overflow-y-auto p-5 sm:p-7">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            {/* Left: Gallery + Lightbox + YouTube Video */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            {/* Left: Gallery + Per-Photo "+ নিন" Multi-Color Selector + YouTube Video */}
             <div>
-              <div className="relative aspect-[4/3] w-full bg-[#F4F4F5] rounded-xl overflow-hidden border border-slate-200">
+              <div
+                onMouseMove={handleGalleryMouseMove}
+                onMouseLeave={handleGalleryMouseLeave}
+                className="relative aspect-square sm:aspect-[4/3] w-full bg-[#F4F4F5] rounded-2xl overflow-hidden border border-slate-200 select-none"
+              >
                 {showVideo && embedUrl ? (
                   <iframe
                     src={embedUrl}
@@ -195,17 +340,66 @@ export function ProductDetailModal({
                       src={product.images[activeImageIdx]}
                       alt={title}
                       referrerPolicy="no-referrer"
-                      onClick={() => setLightboxOpen(true)}
+                      onClick={() => {
+                        setLightboxZoom({ active: false, xPct: 50, yPct: 50 });
+                        setLightboxOpen(true);
+                      }}
                       className="w-full h-full object-cover cursor-zoom-in"
                     />
+
+                    {/* Desktop High-Res Magnifying Glass Loupe */}
+                    {zoomLens.active && zoomLens.w > 0 && zoomLens.h > 0 && (
+                      <div
+                        style={{
+                          width: LENS_SIZE,
+                          height: LENS_SIZE,
+                          left: zoomLens.x - LENS_SIZE / 2,
+                          top: zoomLens.y - LENS_SIZE / 2,
+                        }}
+                        className="hidden md:block pointer-events-none absolute z-20 rounded-full overflow-hidden border-[3px] border-white shadow-[0_14px_38px_rgba(0,0,0,0.35)] ring-1 ring-black/20 bg-white"
+                      >
+                        <img
+                          src={product.images[activeImageIdx]}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          style={{
+                            width: zoomLens.w * ZOOM_FACTOR,
+                            height: zoomLens.h * ZOOM_FACTOR,
+                            maxWidth: 'none',
+                            transform: `translate3d(${LENS_SIZE / 2 - zoomLens.x * ZOOM_FACTOR}px, ${LENS_SIZE / 2 - zoomLens.y * ZOOM_FACTOR}px, 0)`,
+                          }}
+                          className="object-cover pointer-events-none select-none"
+                        />
+                        <div className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_20px_rgba(0,0,0,0.16)]" />
+                        <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-white/80 shadow-xs" />
+                        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/75 text-white text-[10px] font-bold font-mono-nums tracking-wide">
+                          {ZOOM_FACTOR}×
+                        </span>
+                      </div>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => setLightboxOpen(true)}
+                      onMouseEnter={handleGalleryMouseLeave}
+                      onClick={() => {
+                        setLightboxZoom({ active: false, xPct: 50, yPct: 50 });
+                        setLightboxOpen(true);
+                      }}
                       aria-label="Zoom image"
-                      className="absolute bottom-3 right-3 p-2 bg-white/90 text-[#111827] rounded-lg shadow-sm hover:bg-white cursor-pointer"
+                      className="z-30 absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/75 text-white text-xs font-semibold rounded-lg shadow-sm hover:bg-black cursor-pointer"
                     >
-                      <ZoomIn className="w-4 h-4" />
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      <span>{lang === 'bn' ? 'জুম' : 'Zoom'}</span>
                     </button>
+                    {product.images.length > 1 && (
+                      <span
+                        onMouseEnter={handleGalleryMouseLeave}
+                        className="z-30 absolute bottom-3 right-3 px-2.5 py-1 bg-black/75 text-white text-xs font-semibold font-mono-nums rounded-lg"
+                      >
+                        {activeImageIdx + 1}/{product.images.length}
+                      </span>
+                    )}
                   </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
@@ -214,42 +408,104 @@ export function ProductDetailModal({
                 )}
               </div>
 
-              {/* Thumbnails & Video Switcher */}
-              <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
-                {product.images.map((img, idx) => (
+              {/* Thumbnails with "+ নিন" / "✓ ১টি" button under each photo */}
+              <div className="mt-4 space-y-3">
+                <div className="flex flex-wrap gap-2.5">
+                  {product.images.map((img, idx) => {
+                    const countForPhoto = pickedItems
+                      .filter((item) => item.imageIdx === idx)
+                      .reduce((s, i) => s + i.quantity, 0);
+                    const isPicked = countForPhoto > 0;
+                    const colorLabel = getColorLabelForImage(idx);
+                    return (
+                      <div key={idx} className="w-20 sm:w-22 shrink-0 flex flex-col gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowVideo(false);
+                            setActiveImageIdx(idx);
+                            setSelectedColor(colorLabel);
+                          }}
+                          className={`relative w-full aspect-square rounded-xl overflow-hidden border-2 bg-[#F4F4F5] cursor-pointer ${
+                            isPicked
+                              ? 'border-emerald-700'
+                              : !showVideo && activeImageIdx === idx
+                                ? 'border-[#111827]'
+                                : 'border-slate-200'
+                          }`}
+                        >
+                          <img
+                            src={img}
+                            alt={colorLabel}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePickPhoto(idx)}
+                          disabled={product.stock <= 0}
+                          className={`w-full py-1.5 px-2 text-xs font-bold rounded-lg border flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-40 ${
+                            isPicked
+                              ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                              : 'bg-white text-[#111827] border-slate-300 hover:bg-[#111827] hover:text-white'
+                          }`}
+                        >
+                          {isPicked ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                {lang === 'bn' ? `${countForPhoto}টি` : `${countForPhoto}`}
+                              </span>
+                            </>
+                          ) : (
+                            <span>{lang === 'bn' ? '+ নিন' : '+ Pick'}</span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  {embedUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setShowVideo(true)}
+                      className={`w-20 h-20 rounded-xl border flex flex-col items-center justify-center gap-1 text-xs font-semibold cursor-pointer ${
+                        showVideo
+                          ? 'border-[#B91C1C] bg-red-50 text-[#B91C1C]'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400'
+                      }`}
+                    >
+                      <PlayCircle className="w-6 h-6" />
+                      <span>Video</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-xs text-slate-500">
+                  {lang === 'bn'
+                    ? 'ছবির নিচে "+ নিন" ক্লিক করে একাধিক কালার একসাথে নিতে পারবেন'
+                    : 'Click "+ Pick" below photos to select multiple colors together'}
+                </p>
+
+                {product.images.length > 0 && (
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() => {
-                      setShowVideo(false);
-                      setActiveImageIdx(idx);
-                    }}
-                    className={`w-16 h-16 rounded-lg overflow-hidden border shrink-0 cursor-pointer ${
-                      !showVideo && activeImageIdx === idx
-                        ? 'border-[#B91C1C] ring-1 ring-[#B91C1C]'
-                        : 'border-slate-200'
+                    disabled={product.stock <= 0}
+                    onClick={() => handleTogglePickPhoto(activeImageIdx)}
+                    className={`w-full sm:w-auto px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border transition-colors cursor-pointer disabled:opacity-40 ${
+                      isActivePhotoPicked
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-red-50 hover:border-red-300 hover:text-[#B91C1C]'
+                        : 'bg-white border-slate-300 text-[#111827] hover:bg-slate-50'
                     }`}
                   >
-                    <img
-                      src={img}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-                {embedUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setShowVideo(true)}
-                    className={`w-16 h-16 rounded-lg border shrink-0 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold cursor-pointer ${
-                      showVideo
-                        ? 'border-[#B91C1C] bg-red-50 text-[#B91C1C]'
-                        : 'border-slate-200 bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <PlayCircle className="w-5 h-5" />
-                    <span>Video</span>
+                    {isActivePhotoPicked
+                      ? lang === 'bn'
+                        ? `✓ "${activePhotoLabel}" নির্বাচিত (সরাতে ক্লিক)`
+                        : `✓ "${activePhotoLabel}" Selected (Click to remove)`
+                      : lang === 'bn'
+                        ? `+ এই ছবি/কালার (${activePhotoLabel}) অর্ডারে নিন`
+                        : `+ Add this photo/color (${activePhotoLabel}) to order`}
                   </button>
                 )}
               </div>
@@ -257,66 +513,105 @@ export function ProductDetailModal({
 
             {/* Right: Contiguous Purchase Module */}
             <div>
-              <h2 className="text-2xl font-bold text-[#111827] leading-snug mb-2">{title}</h2>
-
-              <div className="flex items-baseline gap-3 mb-4">
-                <span className="text-2xl font-bold text-[#111827] font-mono-nums">
-                  ৳{product.price.toLocaleString()}
-                </span>
-                {product.comparePrice > product.price && (
-                  <span className="text-base text-red-600 font-semibold line-through font-mono-nums">
-                    ৳{product.comparePrice.toLocaleString()}
-                  </span>
+              <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mb-2">
+                <span>{catName}</span>
+                {product.sku && (
+                  <>
+                    <span>·</span>
+                    <span className="font-mono-nums">SKU: {product.sku}</span>
+                  </>
                 )}
-                <span
-                  className={`text-xs font-semibold ${
-                    product.stock > 0 ? 'text-emerald-700' : 'text-[#B91C1C]'
-                  }`}
-                >
-                  {product.stock > 0
-                    ? `${t(lang, 'inStock')} (${product.stock})`
-                    : t(lang, 'outOfStock')}
-                </span>
               </div>
 
-              {/* Single Variant Quick Select */}
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] leading-snug mb-3">
+                {title}
+              </h1>
+
+              <div className="flex flex-wrap items-baseline gap-3 mb-2">
+                <span className="text-2xl sm:text-3xl font-bold text-[#111827] font-mono-nums">
+                  ৳{product.price.toLocaleString()}
+                </span>
+                {hasDiscount && (
+                  <>
+                    <span className="text-base text-slate-400 line-through font-mono-nums">
+                      ৳{product.comparePrice.toLocaleString()}
+                    </span>
+                    <span className="text-xs font-bold text-[#B91C1C] font-mono-nums">
+                      -{discountPct}%
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <p
+                className={`text-xs font-bold mb-4 ${
+                  product.stock > 0 ? 'text-emerald-700' : 'text-[#B91C1C]'
+                }`}
+              >
+                {product.stock > 0
+                  ? `${t(lang, 'inStock')} (${product.stock})`
+                  : t(lang, 'outOfStock')}
+              </p>
+
+              {/* Size & Multi-Color Picker Controls */}
               <div className="space-y-4 border-t border-slate-200 pt-4">
-                <div>
-                  <p className="text-xs font-semibold text-slate-600 mb-2">
-                    {lang === 'bn' ? 'কালার' : 'Color'}: <span className="text-[#111827]">{selectedColor}</span>
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {colors.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setSelectedColor(c)}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                          selectedColor === c
-                            ? 'bg-[#111827] text-white border-[#111827]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    ))}
+                {displayColors.length > 1 && pickedItems.length === 0 && (
+                  <div>
+                    <p className="text-xs font-semibold text-slate-600 mb-2">
+                      {lang === 'bn' ? 'কালার' : 'Color'}:{' '}
+                      <span className="text-[#111827]">{selectedColor}</span>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {displayColors.map((c, idx) => (
+                        <button
+                          key={`${c}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedColor(c);
+                            if (idx < product.images.length) {
+                              setShowVideo(false);
+                              setActiveImageIdx(idx);
+                            }
+                          }}
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                            selectedColor === c
+                              ? 'bg-[#111827] text-white border-[#111827]'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div>
-                  <p className="text-xs font-semibold text-slate-600 mb-2">
-                    {lang === 'bn' ? 'সাইজ' : 'Size'}: <span className="text-[#111827]">{selectedSize}</span>
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <p className="text-xs sm:text-sm font-bold text-[#111827]">
+                      {lang === 'bn' ? 'সাইজ নির্বাচন করুন' : 'Select Size'}{' '}
+                      <span className="text-[#B91C1C]">*</span>
+                    </p>
+                    {sizes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleAddActivePhotoWithNextSize}
+                        className="px-3 py-1 text-xs font-bold text-[#B91C1C] border border-dashed border-[#B91C1C] rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                      >
+                        {lang === 'bn' ? '+ একাধিক ভিন্ন সাইজ নিন' : '+ Add Different Sizes'}
+                      </button>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {sizes.map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => setSelectedSize(s)}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                        className={`min-w-[52px] px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors cursor-pointer ${
                           selectedSize === s
                             ? 'bg-[#111827] text-white border-[#111827]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                            : 'bg-white text-slate-800 border-slate-200 hover:border-slate-400'
                         }`}
                       >
                         {s}
@@ -325,81 +620,121 @@ export function ProductDetailModal({
                   </div>
                 </div>
 
-                {/* Multi-Variant Matrix Selection */}
-                {(colors.length > 1 || sizes.length > 1) && (
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-semibold text-[#111827]">
-                        {t(lang, 'selectVariants')}
+                {/* Picked Multi-Color & Independent Size Box */}
+                {pickedItems.length > 0 && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs sm:text-sm font-bold text-[#111827]">
+                        {lang === 'bn'
+                          ? `নির্বাচিত আইটেম (${pickedItems.length} ধরন, মোট ${totalPickedPieces} পিস)`
+                          : `Selected Items (${pickedItems.length} items, ${totalPickedPieces} pcs)`}
                       </p>
-                      <span className="text-[11px] text-slate-500">
-                        {t(lang, 'multiVariantHint')}
+                      <span className="text-sm font-bold font-mono-nums text-[#111827]">
+                        ৳{pickedTotalAmount.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {colors.map((c) =>
-                        sizes.map((s) => {
-                          const active = variantQueue.some((v) => v.color === c && v.size === s);
-                          return (
-                            <button
-                              key={`${c}-${s}`}
-                              type="button"
-                              onClick={() => handleToggleVariantInQueue(c, s)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-[#B91C1C] text-white border-[#B91C1C]'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                              }`}
-                            >
-                              {active && <Check className="w-3 h-3" />}
-                              <span>
-                                {c} / {s}
-                              </span>
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
 
-                    {variantQueue.length > 0 && (
-                      <div className="mt-3 space-y-2 border-t border-slate-200 pt-2.5">
-                        {variantQueue.map((vq, idx) => (
-                          <div
-                            key={`${vq.color}-${vq.size}`}
-                            className="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"
-                          >
-                            <span className="font-medium text-[#111827]">
-                              {vq.color} · {vq.size}
-                            </span>
-                            <div className="flex items-center gap-2">
+                    <div className="space-y-2.5">
+                      {pickedItems.map((item) => (
+                        <div
+                          key={item.uid}
+                          className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-3 min-w-0">
+                              {item.image && (
+                                <img
+                                  src={item.image}
+                                  alt={item.color}
+                                  referrerPolicy="no-referrer"
+                                  className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-bold text-[#111827] truncate">
+                                  {item.color}
+                                </p>
+                                <p className="text-xs text-slate-500 font-mono-nums">
+                                  ৳{product.price.toLocaleString()} × {item.quantity} ={' '}
+                                  <span className="font-bold text-[#111827]">
+                                    ৳{(product.price * item.quantity).toLocaleString()}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex items-center border border-slate-200 rounded-lg">
+                                <button
+                                  type="button"
+                                  onClick={() => handlePickedQtyChange(item.uid, -1)}
+                                  className="px-2.5 py-1.5 text-slate-600 hover:text-[#111827] cursor-pointer"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span className="px-2 text-xs font-semibold font-mono-nums">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePickedQtyChange(item.uid, 1)}
+                                  className="px-2.5 py-1.5 text-slate-600 hover:text-[#111827] cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
                               <button
                                 type="button"
-                                onClick={() => updateQueueQty(idx, -1)}
-                                className="p-1 text-slate-600 hover:text-[#111827]"
+                                onClick={() => handleRemovePicked(item.uid)}
+                                aria-label="Remove"
+                                className="p-1.5 text-slate-400 hover:text-[#B91C1C] border border-slate-200 rounded-lg cursor-pointer"
                               >
-                                <Minus className="w-3 h-3" />
-                              </button>
-                              <span className="font-mono-nums font-semibold w-5 text-center">
-                                {vq.quantity}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => updateQueueQty(idx, 1)}
-                                className="p-1 text-slate-600 hover:text-[#111827]"
-                              >
-                                <Plus className="w-3 h-3" />
+                                <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    )}
+
+                          {/* Independent Size Picker for THIS specific photo/color */}
+                          <div className="space-y-2 pt-2 border-t border-slate-100">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-[#B91C1C] mr-1">
+                                {lang === 'bn' ? 'সাইজ বাছুন *:' : 'Pick Size *:'}
+                              </span>
+                              {sizes.map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onClick={() => handlePickedSizeChange(item.uid, s)}
+                                  className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                    item.size === s
+                                      ? 'bg-[#111827] text-white border-[#111827]'
+                                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                                  }`}
+                                >
+                                  {s}
+                                </button>
+                              ))}
+                            </div>
+
+                            {sizes.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicatePhotoWithDifferentSize(item)}
+                                className="px-3 py-1.5 text-xs font-bold text-[#B91C1C] border border-dashed border-[#B91C1C]/60 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                              >
+                                {lang === 'bn' ? '+ আরেকটি সাইজ' : '+ Another Size'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {/* Quantity & CTAs */}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
-                  {variantQueue.length === 0 && (
+                  {pickedItems.length === 0 && (
                     <div className="flex items-center border border-slate-200 rounded-lg">
                       <button
                         type="button"
@@ -424,15 +759,14 @@ export function ProductDetailModal({
                     disabled={product.stock <= 0}
                     onClick={() => {
                       onAddMultipleToCart(buildCartItems(), false);
-                      onClose();
                     }}
                     className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
                     style={{ backgroundColor: settings.primaryColor || '#111827' }}
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>
-                      {variantQueue.length > 0
-                        ? `${t(lang, 'addSelectedToCart')} (${variantQueue.length})`
+                      {pickedItems.length > 0
+                        ? `${t(lang, 'addSelectedToCart')} (${totalPickedPieces})`
                         : t(lang, 'addToCart')}
                     </span>
                   </button>
@@ -442,7 +776,6 @@ export function ProductDetailModal({
                     disabled={product.stock <= 0}
                     onClick={() => {
                       onAddMultipleToCart(buildCartItems(), true);
-                      onClose();
                     }}
                     className="px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
                     style={{ backgroundColor: settings.accentColor || '#B91C1C' }}
@@ -565,30 +898,62 @@ export function ProductDetailModal({
               )}
             </form>
           </div>
-        </div>
       </div>
 
-      {/* Image Lightbox */}
+      {/* Image Lightbox with High-Res Click-to-Zoom */}
       {lightboxOpen && product.images[activeImageIdx] && (
         <div
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
+          className="fixed inset-0 z-[60] bg-black/92 flex items-center justify-center p-4"
         >
           <button
             type="button"
             onClick={() => setLightboxOpen(false)}
-            className="absolute top-4 right-4 p-2 text-white hover:bg-white/10 rounded-full"
+            aria-label="Close lightbox"
+            className="absolute top-4 right-4 z-10 p-2 text-white hover:bg-white/15 rounded-full cursor-pointer"
           >
             <X className="w-6 h-6" />
           </button>
-          <img
-            src={product.images[activeImageIdx]}
-            alt={title}
-            referrerPolicy="no-referrer"
-            className="max-w-full max-h-[90vh] object-contain rounded-lg"
-          />
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+              const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+              setLightboxZoom((prev) => ({
+                active: !prev.active,
+                xPct,
+                yPct,
+              }));
+            }}
+            onMouseMove={(e) => {
+              if (!lightboxZoom.active || !isFinePointerDesktop()) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+              const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+              setLightboxZoom({ active: true, xPct, yPct });
+            }}
+            className={`relative overflow-hidden rounded-lg max-w-full max-h-[90vh] ${
+              lightboxZoom.active ? 'cursor-zoom-out' : 'cursor-zoom-in'
+            }`}
+          >
+            <img
+              src={product.images[activeImageIdx]}
+              alt={title}
+              referrerPolicy="no-referrer"
+              style={
+                lightboxZoom.active
+                  ? {
+                      transform: 'scale(2.2)',
+                      transformOrigin: `${lightboxZoom.xPct}% ${lightboxZoom.yPct}%`,
+                    }
+                  : undefined
+              }
+              className="max-w-full max-h-[90vh] object-contain transition-transform duration-150 ease-out select-none"
+            />
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

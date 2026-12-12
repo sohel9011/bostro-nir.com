@@ -580,6 +580,7 @@ app.post('/api/orders', (req, res) => {
       quantity: number;
       size?: string;
       color?: string;
+      image?: string;
     }>;
   };
 
@@ -624,12 +625,16 @@ app.post('/api/orders', (req, res) => {
       res.status(400).json({ error: `Insufficient stock for ${product.titleEn}` });
       return;
     }
+    const validImage =
+      typeof item.image === 'string' && product.images.includes(item.image)
+        ? item.image
+        : product.images[0] || '';
     subtotal += product.price * qty;
     verifiedItems.push({
       productId: product.id,
       titleBn: product.titleBn,
       titleEn: product.titleEn,
-      image: product.images[0] || '',
+      image: validImage,
       price: product.price,
       quantity: qty,
       size: String(item.size || '').slice(0, 30),
@@ -732,25 +737,60 @@ app.post('/api/orders', (req, res) => {
   res.status(201).json({ order });
 });
 
-// --- Order Tracking (Requires Order ID + Phone verification to protect PII) ---
+// --- Order Tracking (Supports Phone Number OR Order ID OR Courier Tracking ID) ---
 app.get('/api/orders/track', (req, res) => {
-  const orderId = String(req.query.orderId || '').trim().toUpperCase();
-  const phone = String(req.query.phone || '').replace(/\D/g, '');
-  if (!orderId || phone.length < 4) {
-    res.status(400).json({ error: 'Order ID and phone number are required' });
+  const rawQuery = String(req.query.q || '').trim();
+  const orderIdParam = String(req.query.orderId || '').trim().toUpperCase();
+  const phoneParam = String(req.query.phone || '').replace(/\D/g, '');
+  const query = (rawQuery || orderIdParam || phoneParam).trim();
+
+  if (!query || query.length < 3) {
+    res.status(400).json({ error: 'Please enter a valid phone number, Order ID, or Tracking ID' });
     return;
   }
-  const order = ordersStore.get(orderId);
-  if (!order) {
-    res.status(404).json({ error: 'Order not found' });
+
+  const normalizedUpper = query.toUpperCase();
+  const queryDigits = query.replace(/\D/g, '');
+  const isPureNumeric = /^\d+$/.test(query.replace(/[\s+\-()]/g, ''));
+
+  if (isPureNumeric && queryDigits.length < 6) {
+    res.status(400).json({ error: 'Please enter at least 6 digits of your phone number or a full Tracking ID' });
     return;
   }
-  const storedDigits = order.phone.replace(/\D/g, '');
-  if (!storedDigits.endsWith(phone.slice(-6)) && storedDigits !== phone) {
-    res.status(403).json({ error: 'Phone number does not match this order' });
+
+  const allOrders = Array.from(ordersStore.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+
+  const matched = allOrders.filter((ord) => {
+    if (ord.id.toUpperCase() === normalizedUpper) return true;
+    if (ord.steadfastTrackingCode && ord.steadfastTrackingCode.trim().toUpperCase() === normalizedUpper) {
+      return true;
+    }
+    if (ord.steadfastConsignmentId && ord.steadfastConsignmentId.trim().toUpperCase() === normalizedUpper) {
+      return true;
+    }
+    if (queryDigits.length >= 6) {
+      const storedDigits = ord.phone.replace(/\D/g, '');
+      const qLast = queryDigits.slice(-10);
+      const sLast = storedDigits.slice(-10);
+      if (
+        storedDigits === queryDigits ||
+        sLast === qLast ||
+        storedDigits.endsWith(queryDigits)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  if (matched.length === 0) {
+    res.status(404).json({ error: 'Order not found. Please check your phone number or tracking ID.' });
     return;
   }
-  res.json({ order });
+
+  res.json({ order: matched[0], orders: matched });
 });
 
 // --- Public Newsletter & Review ---
@@ -993,6 +1033,42 @@ app.post('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
   res.json({ order });
 });
 
+app.post('/api/admin/orders/:id/courier', requireAdmin, (req, res) => {
+  const orderId = req.params.id;
+  const order = ordersStore.get(orderId);
+  if (!order) {
+    res.status(404).json({ error: 'Order not found' });
+    return;
+  }
+  const body = req.body as {
+    trackingCode?: string;
+    consignmentId?: string;
+    courierStatus?: string;
+    status?: OrderStatus;
+  };
+
+  if (typeof body.trackingCode === 'string') {
+    order.steadfastTrackingCode = body.trackingCode.trim().slice(0, 64);
+  }
+  if (typeof body.consignmentId === 'string') {
+    order.steadfastConsignmentId = body.consignmentId.trim().slice(0, 64);
+  }
+  if (typeof body.courierStatus === 'string') {
+    order.steadfastStatus = body.courierStatus.trim().slice(0, 64);
+  }
+  if (
+    body.status &&
+    ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].includes(body.status)
+  ) {
+    order.status = body.status;
+  }
+
+  order.updatedAt = new Date().toISOString();
+  ordersStore.set(orderId, order);
+  saveRuntimeState();
+  res.json({ order });
+});
+
 // --- Steadfast Courier API Integration ---
 app.post('/api/admin/steadfast/book', requireAdmin, async (req, res) => {
   const { orderId, apiKeyOverride, secretKeyOverride } = req.body as {
@@ -1065,12 +1141,13 @@ app.post('/api/admin/steadfast/book', requireAdmin, async (req, res) => {
       return;
     }
 
-    order.steadfastConsignmentId = String(sfData.consignment.consignment_id || '');
-    order.steadfastTrackingCode = String(sfData.consignment.tracking_code || '');
-    order.steadfastStatus = String(sfData.consignment.status || 'in_review');
+    order.steadfastConsignmentId = String(sfData.consignment.consignment_id || '').slice(0, 64);
+    order.steadfastTrackingCode = String(sfData.consignment.tracking_code || '').slice(0, 64);
+    order.steadfastStatus = String(sfData.consignment.status || 'in_review').slice(0, 64);
     order.status = 'shipped';
     order.updatedAt = new Date().toISOString();
     ordersStore.set(order.id, order);
+    saveRuntimeState();
 
     res.json({ order });
   } catch (err) {
@@ -1127,12 +1204,13 @@ app.post('/api/admin/steadfast/status', requireAdmin, async (req, res) => {
       res.status(400).json({ error: sfData.message || 'Status lookup failed' });
       return;
     }
-    order.steadfastStatus = String(sfData.delivery_status || order.steadfastStatus);
+    order.steadfastStatus = String(sfData.delivery_status || order.steadfastStatus).slice(0, 64);
     if (order.steadfastStatus === 'delivered') {
       order.status = 'delivered';
     }
     order.updatedAt = new Date().toISOString();
     ordersStore.set(order.id, order);
+    saveRuntimeState();
     res.json({ order });
   } catch (err) {
     res.status(502).json({

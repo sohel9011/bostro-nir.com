@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Printer, CheckCircle2, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Printer, CheckCircle2 } from 'lucide-react';
 import type {
   CartItem,
   Language,
@@ -8,6 +8,7 @@ import type {
   SiteSettings,
 } from '../types/store';
 import { BANGLADESH_DISTRICTS } from '../data/bangladesh';
+import { DEFAULT_SITE_SETTINGS } from '../data/defaults';
 import { t } from '../data/i18n';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -133,6 +134,7 @@ export function CheckoutModal({
             quantity: i.quantity,
             size: i.size,
             color: i.color,
+            image: i.image,
           })),
         }),
       });
@@ -166,25 +168,27 @@ export function CheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl max-h-[94vh] flex flex-col overflow-hidden">
+    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <button
+        type="button"
+        onClick={() => {
+          setCompletedOrder(null);
+          onClose();
+        }}
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#111827] mb-6 no-print cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+      </button>
+
+      <div className="bg-white w-full border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between no-print">
-          <h2 className="text-lg font-bold text-[#111827]">
+          <h1 className="text-lg font-bold text-[#111827]">
             {completedOrder ? t(lang, 'invoiceTitle') : t(lang, 'checkout')}
-          </h2>
-          <button
-            type="button"
-            onClick={() => {
-              setCompletedOrder(null);
-              onClose();
-            }}
-            className="p-1.5 text-slate-500 hover:text-[#111827] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          </h1>
         </div>
 
-        <div className="overflow-y-auto p-6">
+        <div className="p-6">
           {completedOrder ? (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 rounded-xl p-4 no-print">
@@ -226,16 +230,24 @@ export function CheckoutModal({
 
               {/* Printable Invoice Body */}
               <div className="border border-slate-200 rounded-xl p-6 space-y-5">
-                <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-                  <div>
-                    <h3 className="font-brand-display text-2xl font-bold text-[#111827]">
-                      {settings.brandNameBn} ({settings.brandNameEn})
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1">
-                      WhatsApp: {settings.whatsappNumber}
-                    </p>
+                <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={settings.logoDataUrl || DEFAULT_SITE_SETTINGS.logoDataUrl}
+                      alt={settings.brandNameEn}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0"
+                    />
+                    <div>
+                      <h3 className="font-brand-display text-2xl font-bold text-[#111827]">
+                        {settings.brandNameBn} ({settings.brandNameEn})
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        WhatsApp: {settings.whatsappNumber}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <p className="text-xs text-slate-500">INVOICE</p>
                     <p className="text-base font-bold font-mono-nums text-[#111827]">
                       #{completedOrder.id}
@@ -285,7 +297,17 @@ export function CheckoutModal({
                     {completedOrder.items.map((it, idx) => (
                       <tr key={idx} className="border-b border-slate-100 last:border-b-0">
                         <td className="py-2.5 font-medium text-[#111827]">
-                          {lang === 'bn' ? it.titleBn : it.titleEn}
+                          <div className="flex items-center gap-2.5">
+                            {it.image && (
+                              <img
+                                src={it.image}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="w-9 h-9 rounded-md object-cover border border-slate-200 shrink-0"
+                              />
+                            )}
+                            <span>{lang === 'bn' ? it.titleBn : it.titleEn}</span>
+                          </div>
                         </td>
                         <td className="py-2.5 text-xs text-slate-500">
                           {it.color} · {it.size}
@@ -590,16 +612,26 @@ export function CheckoutModal({
                     {lang === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}
                   </h3>
 
-                  <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+                  <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
                     {items.map((item) => (
-                      <div key={item.key} className="flex justify-between gap-2 text-xs">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#111827] truncate">
-                            {lang === 'bn' ? item.titleBn : item.titleEn}
-                          </p>
-                          <p className="text-slate-500">
-                            {item.color} · {item.size} × {item.quantity}
-                          </p>
+                      <div key={item.key} className="flex items-center justify-between gap-2.5 text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-10 h-10 rounded-md object-cover border border-slate-200 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#111827] truncate">
+                              {lang === 'bn' ? item.titleBn : item.titleEn}
+                            </p>
+                            <p className="text-slate-500">
+                              {item.color} · {item.size} × {item.quantity}
+                            </p>
+                          </div>
                         </div>
                         <span className="font-mono-nums font-semibold text-[#111827] shrink-0">
                           ৳{(item.price * item.quantity).toLocaleString()}
@@ -680,6 +712,6 @@ export function CheckoutModal({
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

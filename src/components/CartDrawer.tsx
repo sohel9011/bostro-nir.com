@@ -1,4 +1,4 @@
-import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import type { CartItem, Language, SiteSettings } from '../types/store';
 import { t } from '../data/i18n';
 
@@ -30,29 +30,29 @@ export function CartDrawer({
   const remainingForFree = Math.max(0, threshold - subtotal);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end no-print">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <aside className="relative w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+    <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 no-print">
+      <button
+        type="button"
+        onClick={onClose}
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#111827] mb-6 cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+      </button>
+
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#111827]" />
-            <h2 className="text-base font-bold text-[#111827]">
+            <h1 className="text-lg font-bold text-[#111827]">
               {t(lang, 'cart')} ({items.reduce((s, i) => s + i.quantity, 0)})
-            </h2>
+            </h1>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close bag"
-            className="p-1.5 text-slate-500 hover:text-[#111827] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Free Delivery Progress */}
         {threshold > 0 && (
-          <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
+          <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
             {remainingForFree > 0 ? (
               <span>
                 {lang === 'bn'
@@ -70,13 +70,20 @@ export function CartDrawer({
         )}
 
         {/* Items */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="p-6 space-y-4">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center py-12">
-              <ShoppingBag className="w-10 h-10 text-slate-300 mb-3" />
-              <p className="text-sm font-medium text-slate-600">
+            <div className="flex flex-col items-center justify-center text-center py-14">
+              <ShoppingBag className="w-12 h-12 text-slate-300 mb-3" />
+              <p className="text-sm font-medium text-slate-600 mb-4">
                 {lang === 'bn' ? 'আপনার শপিং ব্যাগ খালি' : 'Your shopping bag is empty'}
               </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
+              >
+                {lang === 'bn' ? 'শপিং শুরু করুন' : 'Browse Products'}
+              </button>
             </div>
           ) : (
             items.map((item) => (
@@ -148,24 +155,33 @@ export function CartDrawer({
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="p-5 border-t border-slate-200 bg-white space-y-3">
+          <div className="p-6 border-t border-slate-200 bg-slate-50 space-y-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-slate-600">{t(lang, 'subtotal')}</span>
-              <span className="text-lg font-bold text-[#111827] font-mono-nums">
+              <span className="text-xl font-bold text-[#111827] font-mono-nums">
                 ৳{subtotal.toLocaleString()}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={onProceedCheckout}
-              className="w-full py-3 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer"
-              style={{ backgroundColor: settings.accentColor || '#B91C1C' }}
-            >
-              {t(lang, 'checkout')}
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="sm:flex-1 py-3 text-sm font-semibold text-[#111827] bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                {lang === 'bn' ? 'আরও পণ্য দেখুন' : 'Continue Shopping'}
+              </button>
+              <button
+                type="button"
+                onClick={onProceedCheckout}
+                className="sm:flex-1 py-3 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer"
+                style={{ backgroundColor: settings.accentColor || '#B91C1C' }}
+              >
+                {t(lang, 'checkout')}
+              </button>
+            </div>
           </div>
         )}
-      </aside>
-    </div>
+      </div>
+    </section>
   );
 }

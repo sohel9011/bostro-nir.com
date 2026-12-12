@@ -2,15 +2,17 @@ import { useRef, useState } from 'react';
 import {
   Check,
   Copy,
-  Facebook,
-  MessageCircle,
-  Play,
-  Music2,
   Send,
   Smartphone,
 } from 'lucide-react';
 import type { Language, SiteSettings } from '../types/store';
 import { t } from '../data/i18n';
+import {
+  FacebookOfficialIcon,
+  TikTokOfficialIcon,
+  WhatsAppOfficialIcon,
+  YouTubeOfficialIcon,
+} from './SocialBrandIcons';
 
 interface StoreFooterProps {
   lang: Language;
@@ -121,7 +123,7 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#25D366] text-white hover:bg-[#1EBE5D] text-xs font-semibold transition-colors shadow-sm"
             >
-              <MessageCircle className="w-4 h-4 shrink-0" />
+              <WhatsAppOfficialIcon className="w-4 h-4 shrink-0" />
               <span>WhatsApp</span>
             </a>
 
@@ -131,7 +133,7 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#1877F2] text-white hover:bg-[#166FE5] text-xs font-semibold transition-colors shadow-sm"
             >
-              <Facebook className="w-4 h-4 shrink-0" />
+              <FacebookOfficialIcon className="w-4 h-4 shrink-0" />
               <span>Facebook</span>
             </a>
 
@@ -141,7 +143,7 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#FF0000] text-white hover:bg-[#CC0000] text-xs font-semibold transition-colors shadow-sm"
             >
-              <Play className="w-4 h-4 shrink-0 fill-current" />
+              <YouTubeOfficialIcon className="w-4 h-4 shrink-0" />
               <span>YouTube</span>
             </a>
 
@@ -149,9 +151,9 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               href={settings.tiktokUrl || '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#010101] text-white border border-[#FE2C55]/80 hover:bg-neutral-900 text-xs font-semibold transition-colors shadow-sm"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#010101] text-white border border-slate-700 hover:bg-neutral-900 text-xs font-semibold transition-colors shadow-sm"
             >
-              <Music2 className="w-4 h-4 shrink-0 text-[#25F4EE]" />
+              <TikTokOfficialIcon className="w-4 h-4 shrink-0" />
               <span>TikTok</span>
             </a>
           </div>
