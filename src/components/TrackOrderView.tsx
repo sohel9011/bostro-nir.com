@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Package, Search, Truck } from 'lucide-react';
+import { collection, getDocs, limit, query as fsQuery, where } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 import type { Language, Order } from '../types/store';
 
 interface TrackOrderViewProps {
@@ -22,26 +24,97 @@ export function TrackOrderView({
   const [error, setError] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
 
+  const matchOrderByQuery = (ord: Order, clean: string): boolean => {
+    const upper = clean.toUpperCase();
+    const qDigits = clean.replace(/\D/g, '');
+    if (ord.id.toUpperCase() === upper) return true;
+    if (ord.steadfastTrackingCode?.trim().toUpperCase() === upper) return true;
+    if (ord.steadfastConsignmentId?.trim().toUpperCase() === upper) return true;
+    if (qDigits.length >= 6) {
+      const sDigits = ord.phone.replace(/\D/g, '');
+      if (
+        sDigits === qDigits ||
+        sDigits.slice(-10) === qDigits.slice(-10) ||
+        sDigits.endsWith(qDigits)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const fetchOrders = async (searchValue: string) => {
     const clean = searchValue.trim();
     if (!clean) return;
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(`/api/orders/track?q=${encodeURIComponent(clean)}`);
-      const data = (await res.json()) as { order?: Order; orders?: Order[]; error?: string };
-      const list = data.orders && data.orders.length > 0 ? data.orders : data.order ? [data.order] : [];
-      if (!res.ok || list.length === 0) {
-        setOrders([]);
-        setError(
-          data.error ||
-            (lang === 'bn'
-              ? 'কোনো অর্ডার পাওয়া যায়নি। নম্বর বা ট্র্যাকিং আইডি যাচাই করুন।'
-              : 'Order not found. Please check your phone number or tracking ID.')
-        );
+      let apiHandled = false;
+      try {
+        const res = await fetch(`/api/orders/track?q=${encodeURIComponent(clean)}`);
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (isJson) {
+          apiHandled = true;
+          const data = (await res.json()) as { order?: Order; orders?: Order[]; error?: string };
+          const list = data.orders && data.orders.length > 0 ? data.orders : data.order ? [data.order] : [];
+          if (res.ok && list.length > 0) {
+            setOrders(list);
+            return;
+          }
+          if (!res.ok && res.status === 400) {
+            setOrders([]);
+            setError(data.error || '');
+            return;
+          }
+        }
+      } catch {
+        // Static host fallback below
+      }
+
+      // Fallback: check local recent orders + authenticated customer Firestore orders
+      const matched: Order[] = [];
+      try {
+        const raw = localStorage.getItem('bostronir_recent_orders');
+        const localOrders = raw ? (JSON.parse(raw) as Order[]) : [];
+        for (const o of localOrders) {
+          if (matchOrderByQuery(o, clean)) matched.push(o);
+        }
+      } catch {
+        // ignore localStorage error
+      }
+
+      const currentUser = auth.currentUser;
+      if (currentUser && currentUser.emailVerified) {
+        try {
+          const snap = await getDocs(
+            fsQuery(collection(db, 'orders'), where('userId', '==', currentUser.uid), limit(25))
+          );
+          for (const d of snap.docs) {
+            const ord = d.data() as Order;
+            if (matchOrderByQuery(ord, clean) && !matched.some((m) => m.id === ord.id)) {
+              matched.push(ord);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (matched.length > 0) {
+        setOrders(matched);
         return;
       }
-      setOrders(list);
+
+      setOrders([]);
+      setError(
+        apiHandled
+          ? lang === 'bn'
+            ? 'কোনো অর্ডার পাওয়া যায়নি। নম্বর বা ট্র্যাকিং আইডি যাচাই করুন।'
+            : 'Order not found. Please check your phone number or tracking ID.'
+          : lang === 'bn'
+            ? 'এই নম্বর বা ট্র্যাকিং আইডিতে কোনো অর্ডার পাওয়া যায়নি।'
+            : 'No order found for this phone number or tracking ID.'
+      );
     } catch {
       setError(
         lang === 'bn'

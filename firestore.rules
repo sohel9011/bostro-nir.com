@@ -317,11 +317,14 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
       allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
-      allow create: if isValidId(orderId) && isVerifiedUser()
+      allow create: if isValidId(orderId)
         && isValidOrder(incoming())
-        && incoming().userId == request.auth.uid
         && incoming().status == 'pending'
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && (
+          (isVerifiedUser() && incoming().userId == request.auth.uid) ||
+          (!isVerifiedUser() && incoming().userId == 'guest')
+        );
       allow update: if isValidId(orderId) && isAdmin()
         && isValidOrder(incoming())
         && incoming().userId == existing().userId

@@ -52,6 +52,7 @@ import {
   deleteCategoryFromCloud,
   deleteCouponFromCloud,
   deleteProductFromCloud,
+  isGoogleAdminConnected,
   pushAdminRamSync,
   saveBannerToCloud,
   saveCategoryToCloud,
@@ -61,7 +62,7 @@ import {
 } from '../../lib/cloudSync';
 import { auth, db, signInWithGoogleSmart, signOutFirebase } from '../../lib/firebase';
 import { EmailAuthProvider, linkWithCredential, updatePassword } from 'firebase/auth';
-import { deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 type AdminTab =
   | 'overview'
@@ -208,13 +209,45 @@ export function AdminDashboard({
         newsletter: NewsletterSubscriber[];
         steadfastConfigured: boolean;
       };
+      let mergedOrders = data.orders;
+      if (isGoogleAdminConnected()) {
+        try {
+          const fsSnap = await getDocs(query(collection(db, 'orders'), limit(150)));
+          const orderMap = new Map<string, Order>(mergedOrders.map((o) => [o.id, o]));
+          for (const d of fsSnap.docs) {
+            const raw = d.data() as Record<string, unknown>;
+            const toIso = (val: unknown): string => {
+              if (typeof val === 'string' && val) return val;
+              if (val && typeof (val as { toDate?: () => Date }).toDate === 'function') {
+                return (val as { toDate: () => Date }).toDate().toISOString();
+              }
+              return new Date().toISOString();
+            };
+            const fsOrder: Order = {
+              ...(raw as unknown as Order),
+              id: String(raw.id || d.id),
+              createdAt: toIso(raw.createdAt),
+              updatedAt: toIso(raw.updatedAt),
+            };
+            if (!orderMap.has(fsOrder.id)) {
+              orderMap.set(fsOrder.id, fsOrder);
+            }
+          }
+          mergedOrders = Array.from(orderMap.values()).sort((a, b) =>
+            b.createdAt.localeCompare(a.createdAt)
+          );
+        } catch {
+          // Ignore non-fatal Firestore merge errors
+        }
+      }
+
       setSettings(data.settings);
       setCategories(data.categories);
       setBanners(data.banners);
       setProducts(data.products);
       setCoupons(data.coupons);
       setReviews(data.reviews);
-      setOrders(data.orders);
+      setOrders(mergedOrders);
       setCustomers(data.customers);
       setNewsletter(data.newsletter);
       setSteadfastConfigured(data.steadfastConfigured);

@@ -21,12 +21,29 @@ import type {
   SiteSettings,
 } from '../types/store';
 
+import { DEFAULT_BANNERS, DEFAULT_CATEGORIES, DEFAULT_SITE_SETTINGS } from '../data/defaults';
+
 export async function fetchServerCatalog(): Promise<PublicCatalogPayload> {
-  const res = await fetch('/api/catalog', { cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error('Failed to load storefront catalog');
+  try {
+    const res = await fetch('/api/catalog', { cache: 'no-store' });
+    const isJson = res.headers.get('content-type')?.includes('application/json');
+    if (res.ok && isJson) {
+      return (await res.json()) as PublicCatalogPayload;
+    }
+  } catch {
+    // Fallback below for static hosts
   }
-  return (await res.json()) as PublicCatalogPayload;
+  return {
+    version: 1,
+    cloudVersion: 0,
+    hydratedFromCloud: false,
+    updatedAt: new Date().toISOString(),
+    settings: DEFAULT_SITE_SETTINGS,
+    categories: DEFAULT_CATEGORIES,
+    banners: DEFAULT_BANNERS,
+    products: [],
+    reviews: [],
+  };
 }
 
 export async function checkAndHydrateFromFirestore(
@@ -41,12 +58,16 @@ export async function checkAndHydrateFromFirestore(
     const metaSnap = await getDoc(doc(db, 'meta', 'catalog_sync'));
     const cloudExists = metaSnap.exists();
     if (!cloudExists) {
-      await fetch('/api/catalog/hydrate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markOnly: true, cloudVersion: 1 }),
-      });
-      return await fetchServerCatalog();
+      try {
+        await fetch('/api/catalog/hydrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ markOnly: true, cloudVersion: 1 }),
+        });
+        return await fetchServerCatalog();
+      } catch {
+        return currentCatalog;
+      }
     }
 
     const cloudVersion = Number(metaSnap.data()?.version || 1);
@@ -75,13 +96,30 @@ export async function checkAndHydrateFromFirestore(
         reviews: revSnap.docs.map((d) => d.data() as Review),
       };
 
-      await fetch('/api/catalog/hydrate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      try {
+        const res = await fetch('/api/catalog/hydrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+          return await fetchServerCatalog();
+        }
+      } catch {
+        // Static host fallback returns hydrated payload directly
+      }
 
-      return await fetchServerCatalog();
+      return {
+        version: Math.max(currentCatalog.version + 1, cloudVersion),
+        cloudVersion,
+        hydratedFromCloud: true,
+        updatedAt: new Date().toISOString(),
+        settings: payload.settings,
+        categories: payload.categories,
+        banners: payload.banners,
+        products: payload.products,
+        reviews: payload.reviews,
+      };
     }
   } catch (err) {
     if (err instanceof Error && err.message.includes('Missing or insufficient permissions')) {

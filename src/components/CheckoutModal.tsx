@@ -76,33 +76,63 @@ export function CheckoutModal({
 
   const handleApplyCoupon = async () => {
     setCouponError('');
-    if (!couponCode.trim()) return;
+    const clean = couponCode.trim().toUpperCase();
+    if (!clean) return;
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponCode.trim(), subtotal }),
+        body: JSON.stringify({ code: clean, subtotal }),
       });
-      const data = (await res.json()) as {
-        valid?: boolean;
-        code?: string;
-        discount?: number;
-        error?: string;
-      };
-      if (!res.ok || !data.valid) {
-        setAppliedCoupon(null);
-        setCouponError(data.error || 'Invalid coupon');
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (isJson) {
+        const data = (await res.json()) as {
+          valid?: boolean;
+          code?: string;
+          discount?: number;
+          error?: string;
+        };
+        if (!res.ok || !data.valid) {
+          setAppliedCoupon(null);
+          setCouponError(data.error || 'Invalid coupon');
+          return;
+        }
+        setAppliedCoupon({ code: data.code || clean, discount: data.discount || 0 });
         return;
       }
-      setAppliedCoupon({ code: data.code || couponCode.trim().toUpperCase(), discount: data.discount || 0 });
+      setCouponError(lang === 'bn' ? 'কুপন যাচাই করা যায়নি।' : 'Coupon could not be verified');
     } catch {
       setCouponError('Failed to verify coupon');
+    }
+  };
+
+  const saveOrderLocally = (order: Order) => {
+    try {
+      const raw = localStorage.getItem('bostronir_recent_orders');
+      const prev = raw ? (JSON.parse(raw) as Order[]) : [];
+      const next = [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 25);
+      localStorage.setItem('bostronir_recent_orders', JSON.stringify(next));
+    } catch {
+      // ignore storage errors
     }
   };
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
+    const cleanName = customerName.trim();
+    const cleanPhone = phone.trim();
+    const cleanAddress = address.trim();
+    if (cleanName.length < 2 || cleanPhone.length < 6 || cleanAddress.length < 3) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে নাম, মোবাইল নম্বর এবং পূর্ণ ঠিকানা সঠিকভাবে দিন।'
+          : 'Please complete all required delivery fields.'
+      );
+      return;
+    }
+
     if (paymentMethod !== 'cod' && trxId.trim().length < 4) {
       setErrorMsg(
         lang === 'bn'
@@ -115,53 +145,134 @@ export function CheckoutModal({
     setSubmitting(true);
     try {
       const currentUser = auth.currentUser;
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: currentUser?.uid || 'guest',
-          customerName,
-          phone,
-          email: email || currentUser?.email || '',
-          district,
-          address,
-          note,
-          paymentMethod,
-          trxId: paymentMethod === 'cod' ? '' : trxId,
-          couponCode: appliedCoupon?.code || '',
-          items: items.map((i) => ({
-            productId: i.productId,
-            quantity: i.quantity,
-            size: i.size,
-            color: i.color,
-            image: i.image,
-          })),
-        }),
-      });
-      const data = (await res.json()) as { order?: Order; error?: string };
-      if (!res.ok || !data.order) {
-        setErrorMsg(data.error || 'Could not place order');
+      const safeUid = currentUser && currentUser.emailVerified ? currentUser.uid : 'guest';
+      let placedOrder: Order | null = null;
+      let serverRespondedJson = false;
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: safeUid,
+            customerName: cleanName,
+            phone: cleanPhone,
+            email: (email || currentUser?.email || '').trim(),
+            district,
+            address: cleanAddress,
+            note: note.trim(),
+            paymentMethod,
+            trxId: paymentMethod === 'cod' ? '' : trxId.trim(),
+            couponCode: appliedCoupon?.code || '',
+            items: items.map((i) => ({
+              productId: i.productId,
+              quantity: i.quantity,
+              size: i.size,
+              color: i.color,
+              image: i.image,
+            })),
+          }),
+        });
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (isJson) {
+          serverRespondedJson = true;
+          const data = (await res.json()) as { order?: Order; error?: string };
+          if (!res.ok || !data.order) {
+            setErrorMsg(data.error || 'Could not place order');
+            return;
+          }
+          placedOrder = data.order;
+        }
+      } catch {
+        // Static host or network fallback -> continue to direct Firestore order creation
+      }
+
+      if (placedOrder) {
+        // Mirror confirmed server order to Firestore (non-blocking)
+        try {
+          await setDoc(doc(db, 'orders', placedOrder.id), {
+            ...placedOrder,
+            userId: safeUid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // Non-fatal: server order is already persisted
+        }
+        saveOrderLocally(placedOrder);
+        setCompletedOrder(placedOrder);
+        onOrderSuccess(placedOrder);
         return;
       }
 
-      // If customer is signed in with verified Firebase account, also mirror order to Firestore
-      if (currentUser && currentUser.emailVerified) {
+      if (!serverRespondedJson) {
+        // Direct Firestore checkout for static hosts (e.g., GitHub Pages without /api backend)
+        const orderId = `BN-${Math.floor(10000 + Math.random() * 89999)}`;
+        const nowIso = new Date().toISOString();
+        const directOrder: Order = {
+          id: orderId,
+          userId: safeUid,
+          customerName: cleanName.slice(0, 100),
+          phone: cleanPhone.slice(0, 30),
+          email: (email || currentUser?.email || '').trim().slice(0, 120),
+          district: district.slice(0, 60),
+          address: cleanAddress.slice(0, 300),
+          note: note.trim().slice(0, 300),
+          items: items.slice(0, 50).map((i) => ({
+            productId: i.productId,
+            titleBn: i.titleBn,
+            titleEn: i.titleEn,
+            image: i.image || '',
+            price: i.price,
+            quantity: i.quantity,
+            size: i.size,
+            color: i.color,
+          })),
+          subtotal,
+          deliveryFee,
+          discount,
+          couponCode: (appliedCoupon?.code || '').slice(0, 32),
+          total,
+          paymentMethod,
+          trxId: (paymentMethod === 'cod' ? '' : trxId.trim()).slice(0, 80),
+          status: 'pending',
+          steadfastConsignmentId: '',
+          steadfastTrackingCode: '',
+          steadfastStatus: '',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
         try {
-          await setDoc(doc(db, 'orders', data.order.id), {
-            ...data.order,
-            userId: currentUser.uid,
+          await setDoc(doc(db, 'orders', directOrder.id), {
+            ...directOrder,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         } catch (fsErr) {
-          handleFirestoreError(fsErr, OperationType.CREATE, `orders/${data.order.id}`);
+          try {
+            handleFirestoreError(fsErr, OperationType.CREATE, `orders/${directOrder.id}`);
+          } catch {
+            throw new Error(
+              lang === 'bn'
+                ? 'স্ট্যাটিক হোস্টে অর্ডার সংরক্ষণ করা যায়নি (Firestore Rules আপডেট প্রয়োজন)। অনুগ্রহ করে লাইভ সাইট ব্যবহার করুন অথবা WhatsApp-এ অর্ডার করুন।'
+                : 'Could not save guest order on static host (Firestore rules update needed). Please use the live site or order via WhatsApp.'
+            );
+          }
         }
-      }
 
-      setCompletedOrder(data.order);
-      onOrderSuccess(data.order);
+        saveOrderLocally(directOrder);
+        setCompletedOrder(directOrder);
+        onOrderSuccess(directOrder);
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Checkout failed');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : lang === 'bn'
+            ? 'অর্ডার সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'
+            : 'Checkout failed. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
