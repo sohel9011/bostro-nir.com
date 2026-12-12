@@ -74,6 +74,18 @@ const newsletterStore = new Map<string, NewsletterSubscriber>();
 const RUNTIME_STATE_FILE = path.resolve(process.cwd(), '.bostronir-runtime.json');
 let claimedAdminHash: string | null = null;
 
+function normalizeCategories(list: Category[]): Category[] {
+  const defMap = new Map(DEFAULT_CATEGORIES.map((d) => [d.id, d]));
+  return list.map((c) => {
+    const def = defMap.get(c.id);
+    const rawImg = String(c.image || '').trim();
+    if (def && (!rawImg || rawImg.startsWith('/src/assets/'))) {
+      return { ...c, image: def.image };
+    }
+    return c;
+  });
+}
+
 function loadRuntimeState() {
   try {
     if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
@@ -85,7 +97,7 @@ function loadRuntimeState() {
       catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...raw.settings };
     }
     if (Array.isArray(raw.categories) && raw.categories.length > 0) {
-      catalogCache.categories = raw.categories;
+      catalogCache.categories = normalizeCategories(raw.categories);
     }
     if (Array.isArray(raw.banners) && raw.banners.length > 0) {
       catalogCache.banners = raw.banners;
@@ -431,7 +443,7 @@ app.post('/api/catalog/hydrate', (req, res) => {
     catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...body.settings };
   }
   if (Array.isArray(body.categories) && body.categories.length > 0) {
-    catalogCache.categories = body.categories.slice(0, 50);
+    catalogCache.categories = normalizeCategories(body.categories.slice(0, 50));
   }
   if (Array.isArray(body.banners) && body.banners.length > 0) {
     catalogCache.banners = body.banners.slice(0, 20);
@@ -864,7 +876,7 @@ app.post('/api/admin/cache-sync', requireAdmin, (req, res) => {
     catalogCache.settings = { ...catalogCache.settings, ...body.settings };
   }
   if (Array.isArray(body.categories)) {
-    catalogCache.categories = body.categories;
+    catalogCache.categories = normalizeCategories(body.categories);
   }
   if (Array.isArray(body.banners)) {
     catalogCache.banners = body.banners;
