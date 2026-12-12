@@ -1,0 +1,248 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import type {
+  Banner,
+  Category,
+  Coupon,
+  Product,
+  PublicCatalogPayload,
+  Review,
+  SiteSettings,
+} from '../types/store';
+
+export async function fetchServerCatalog(): Promise<PublicCatalogPayload> {
+  const res = await fetch('/api/catalog', { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error('Failed to load storefront catalog');
+  }
+  return (await res.json()) as PublicCatalogPayload;
+}
+
+export async function checkAndHydrateFromFirestore(
+  currentCatalog: PublicCatalogPayload
+): Promise<PublicCatalogPayload> {
+  // Single-document timestamp/version check to keep public Firestore reads minimal
+  try {
+    const metaSnap = await getDoc(doc(db, 'meta', 'catalog_sync'));
+    const cloudExists = metaSnap.exists();
+    if (!cloudExists) {
+      return currentCatalog;
+    }
+
+    const cloudVersion = Number(metaSnap.data()?.version || 1);
+    const serverCloudVersion = currentCatalog.cloudVersion || 0;
+
+    if (!currentCatalog.hydratedFromCloud || cloudVersion > serverCloudVersion) {
+      const [settingsSnap, catSnap, bannerSnap, prodSnap, revSnap] = await Promise.all([
+        getDoc(doc(db, 'site_settings', 'main')),
+        getDocs(query(collection(db, 'categories'), where('active', '==', true), limit(50))),
+        getDocs(query(collection(db, 'banners'), where('active', '==', true), limit(20))),
+        getDocs(query(collection(db, 'products'), where('active', '==', true), limit(150))),
+        getDocs(query(collection(db, 'reviews'), where('approved', '==', true), limit(100))),
+      ]);
+
+      const payload = {
+        cloudVersion,
+        settings: settingsSnap.exists() ? (settingsSnap.data() as SiteSettings) : currentCatalog.settings,
+        categories: catSnap.empty
+          ? currentCatalog.categories
+          : (catSnap.docs.map((d) => d.data() as Category).sort((a, b) => a.sortOrder - b.sortOrder)),
+        banners: bannerSnap.empty
+          ? currentCatalog.banners
+          : (bannerSnap.docs.map((d) => d.data() as Banner).sort((a, b) => a.sortOrder - b.sortOrder)),
+        products: prodSnap.docs.map((d) => d.data() as Product),
+        reviews: revSnap.docs.map((d) => d.data() as Review),
+      };
+
+      await fetch('/api/catalog/hydrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      return await fetchServerCatalog();
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('Missing or insufficient permissions')) {
+      handleFirestoreError(err, OperationType.GET, 'meta/catalog_sync');
+    }
+  }
+  return currentCatalog;
+}
+
+export async function pushAdminRamSync(
+  adminToken: string,
+  payload: {
+    settings?: SiteSettings;
+    categories?: Category[];
+    banners?: Banner[];
+    products?: Product[];
+    coupons?: Coupon[];
+    reviews?: Review[];
+  }
+): Promise<void> {
+  const res = await fetch('/api/admin/cache-sync', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to sync cache');
+  }
+}
+
+export function isGoogleAdminConnected(): boolean {
+  const u = auth.currentUser;
+  return Boolean(
+    u &&
+      u.emailVerified &&
+      u.email?.toLowerCase() === 'sohel901190@gmail.com'
+  );
+}
+
+export async function bumpCloudSyncTimestamp(nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await setDoc(doc(db, 'meta', 'catalog_sync'), {
+      version: Math.max(1, nextVersion),
+      updatedBy: auth.currentUser?.email || 'admin',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'meta/catalog_sync');
+  }
+}
+
+async function upsertTimestampedDoc(
+  collectionName: string,
+  docId: string,
+  data: Record<string, unknown>
+): Promise<void> {
+  const ref = doc(db, collectionName, docId);
+  const existing = await getDoc(ref);
+  const payload = { ...data };
+  delete payload.createdAt;
+  delete payload.updatedAt;
+
+  if (existing.exists()) {
+    await setDoc(ref, {
+      ...payload,
+      createdAt: existing.data().createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await setDoc(ref, {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+}
+
+export async function saveProductToCloud(product: Product, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await upsertTimestampedDoc('products', product.id, product as unknown as Record<string, unknown>);
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `products/${product.id}`);
+  }
+}
+
+export async function deleteProductFromCloud(productId: string, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await deleteDoc(doc(db, 'products', productId));
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `products/${productId}`);
+  }
+}
+
+export async function saveCategoryToCloud(category: Category, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await upsertTimestampedDoc('categories', category.id, category as unknown as Record<string, unknown>);
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `categories/${category.id}`);
+  }
+}
+
+export async function deleteCategoryFromCloud(categoryId: string, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await deleteDoc(doc(db, 'categories', categoryId));
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `categories/${categoryId}`);
+  }
+}
+
+export async function saveBannerToCloud(banner: Banner, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await upsertTimestampedDoc('banners', banner.id, banner as unknown as Record<string, unknown>);
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `banners/${banner.id}`);
+  }
+}
+
+export async function deleteBannerFromCloud(bannerId: string, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await deleteDoc(doc(db, 'banners', bannerId));
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `banners/${bannerId}`);
+  }
+}
+
+export async function saveSettingsToCloud(settings: SiteSettings, nextVersion: number): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    const clean = { ...settings };
+    delete clean.updatedAt;
+    await setDoc(doc(db, 'site_settings', 'main'), {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    });
+    await bumpCloudSyncTimestamp(nextVersion);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'site_settings/main');
+  }
+}
+
+export async function saveCouponToCloud(coupon: Coupon): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await upsertTimestampedDoc('coupons', coupon.id, coupon as unknown as Record<string, unknown>);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `coupons/${coupon.id}`);
+  }
+}
+
+export async function deleteCouponFromCloud(couponId: string): Promise<void> {
+  if (!isGoogleAdminConnected()) return;
+  try {
+    await deleteDoc(doc(db, 'coupons', couponId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `coupons/${couponId}`);
+  }
+}

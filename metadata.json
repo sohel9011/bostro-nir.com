@@ -1,0 +1,6 @@
+{
+  "name": "বস্ত্রনীড় | Bostronir",
+  "description": "বস্ত্রনীড় — আধুনিক বাংলাদেশি প্রিমিয়াম ফ্যাশন ও অ্যাপারেল ই-কমার্স স্টোর। ট্রাউজার, জার্সি, সুইফ শার্ট, টু-ইন-ওয়ান ও কোয়ার্টার শর্টস।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

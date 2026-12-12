@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global storefront configuration, branding, delivery fees, payment accounts, and social links.",
+      "type": "object",
+      "properties": {
+        "brandNameBn": { "type": "string", "maxLength": 80 },
+        "brandNameEn": { "type": "string", "maxLength": 80 },
+        "taglineBn": { "type": "string", "maxLength": 140 },
+        "taglineEn": { "type": "string", "maxLength": 140 },
+        "announcementBn": { "type": "string", "maxLength": 240 },
+        "announcementEn": { "type": "string", "maxLength": 240 },
+        "defaultLang": { "type": "string", "enum": ["bn", "en"] },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "logoDataUrl": { "type": "string", "maxLength": 150000 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "bkashNumber": { "type": "string", "maxLength": 30 },
+        "bkashType": { "type": "string", "maxLength": 30 },
+        "nagadNumber": { "type": "string", "maxLength": 30 },
+        "nagadType": { "type": "string", "maxLength": 30 },
+        "rocketNumber": { "type": "string", "maxLength": 30 },
+        "rocketType": { "type": "string", "maxLength": 30 },
+        "bankEnabled": { "type": "boolean" },
+        "bankName": { "type": "string", "maxLength": 100 },
+        "bankAccountName": { "type": "string", "maxLength": 100 },
+        "bankAccountNumber": { "type": "string", "maxLength": 60 },
+        "bankBranch": { "type": "string", "maxLength": 100 },
+        "bankRouting": { "type": "string", "maxLength": 40 },
+        "deliveryDhaka": { "type": "number" },
+        "deliveryOutside": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "steadfastRelayUrl": { "type": "string", "maxLength": 300 },
+        "steadfastEnabled": { "type": "boolean" },
+        "highTrafficMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandNameBn", "brandNameEn", "defaultLang", "primaryColor", "accentColor", "deliveryDhaka", "deliveryOutside", "freeDeliveryThreshold"]
+    },
+    "CatalogSyncMeta": {
+      "title": "CatalogSyncMeta",
+      "description": "Single-document sync version timestamp for low-read cross-device cache invalidation.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["version", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Apparel product category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "nameBn": { "type": "string", "maxLength": 80 },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9\\-]+$", "maxLength": 80 },
+        "image": { "type": "string", "maxLength": 200000 },
+        "descriptionBn": { "type": "string", "maxLength": 300 },
+        "descriptionEn": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameBn", "nameEn", "slug", "sortOrder", "active"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "E-commerce product with variants, compact images, pricing, and section flags.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "titleBn": { "type": "string", "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "slug": { "type": "string", "maxLength": 160 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryNameBn": { "type": "string", "maxLength": 80 },
+        "categoryNameEn": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "comparePrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "sizes": { "type": "array", "maxLength": 15 },
+        "colors": { "type": "array", "maxLength": 15 },
+        "images": { "type": "array", "maxLength": 8 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "descriptionBn": { "type": "string", "maxLength": 4000 },
+        "descriptionEn": { "type": "string", "maxLength": 4000 },
+        "sections": { "type": "array", "maxLength": 10 },
+        "badgeText": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleBn", "titleEn", "categoryId", "price", "stock", "active"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Hero campaign banner slide.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "titleBn": { "type": "string", "maxLength": 140 },
+        "titleEn": { "type": "string", "maxLength": 140 },
+        "subtitleBn": { "type": "string", "maxLength": 240 },
+        "subtitleEn": { "type": "string", "maxLength": 240 },
+        "ctaTextBn": { "type": "string", "maxLength": 50 },
+        "ctaTextEn": { "type": "string", "maxLength": 50 },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "image": { "type": "string", "maxLength": 250000 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleBn", "titleEn", "sortOrder", "active"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "code": { "type": "string", "pattern": "^[A-Z0-9_\\-]+$", "maxLength": 32 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minOrder": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "discountType", "discountValue", "active"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer product review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "userId", "customerName", "rating", "comment", "approved"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with line items, payment info, and Steadfast tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "district": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 300 },
+        "note": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array", "maxLength": 50 },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "discount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 32 },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bkash", "nagad", "rocket", "bank"] },
+        "trxId": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"] },
+        "steadfastConsignmentId": { "type": "string", "maxLength": 64 },
+        "steadfastTrackingCode": { "type": "string", "maxLength": 64 },
+        "steadfastStatus": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "phone", "district", "address", "items", "subtotal", "deliveryFee", "total", "paymentMethod", "status"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile, saved delivery details, and wishlist.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "district": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 300 },
+        "wishlist": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter subscription email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/site_settings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Storefront public configuration."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogSyncMeta" },
+      "description": "Single-document sync version timestamp."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalog products."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Hero banners."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Discount coupons."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer product reviews."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders (PII isolated to owner and admin)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profiles (PII isolated to owner and admin)."
+    },
+    "/newsletter/{subId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscribers (admin read only)."
+    }
+  }
+}
