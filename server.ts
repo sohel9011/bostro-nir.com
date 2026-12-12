@@ -23,7 +23,10 @@ import type {
 
 dotenv.config();
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT =
+  process.env.NODE_ENV === 'production' && !process.env.NGINX_PORT
+    ? Number(process.env.PORT || 3000)
+    : 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'sohel901190@gmail.com').trim().toLowerCase();
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
