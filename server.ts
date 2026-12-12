@@ -70,8 +70,77 @@ const ordersStore = new Map<string, Order>();
 const customersStore = new Map<string, CustomerProfile>();
 const newsletterStore = new Map<string, NewsletterSubscriber>();
 
-// Admin passcode claim hash (scrypt) when ADMIN_PASSCODE env var is unset
+// Runtime state file (persists scrypt admin hash, catalog, orders across restarts)
+const RUNTIME_STATE_FILE = path.resolve(process.cwd(), '.bostronir-runtime.json');
 let claimedAdminHash: string | null = null;
+
+function loadRuntimeState() {
+  try {
+    if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(RUNTIME_STATE_FILE, 'utf8'));
+    if (typeof raw.claimedAdminHash === 'string' && raw.claimedAdminHash.includes(':')) {
+      claimedAdminHash = raw.claimedAdminHash;
+    }
+    if (raw.settings && typeof raw.settings === 'object') {
+      catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...raw.settings };
+    }
+    if (Array.isArray(raw.categories) && raw.categories.length > 0) {
+      catalogCache.categories = raw.categories;
+    }
+    if (Array.isArray(raw.banners) && raw.banners.length > 0) {
+      catalogCache.banners = raw.banners;
+    }
+    if (Array.isArray(raw.products)) {
+      catalogCache.products = raw.products;
+    }
+    if (Array.isArray(raw.coupons)) {
+      catalogCache.coupons = raw.coupons;
+    }
+    if (Array.isArray(raw.reviews)) {
+      catalogCache.reviews = raw.reviews;
+    }
+    if (Array.isArray(raw.orders)) {
+      for (const o of raw.orders) {
+        if (o && o.id) ordersStore.set(o.id, o);
+      }
+    }
+    if (Array.isArray(raw.customers)) {
+      for (const c of raw.customers) {
+        const key = String(c.phone || '').replace(/\D/g, '') || c.uid;
+        if (key) customersStore.set(key, c);
+      }
+    }
+    if (Array.isArray(raw.newsletter)) {
+      for (const n of raw.newsletter) {
+        if (n && n.id) newsletterStore.set(n.id, n);
+      }
+    }
+  } catch {
+    // Ignore corrupt runtime file on boot
+  }
+}
+
+function saveRuntimeState() {
+  try {
+    const payload = {
+      claimedAdminHash,
+      settings: catalogCache.settings,
+      categories: catalogCache.categories,
+      banners: catalogCache.banners,
+      products: catalogCache.products,
+      coupons: catalogCache.coupons,
+      reviews: catalogCache.reviews,
+      orders: Array.from(ordersStore.values()),
+      customers: Array.from(customersStore.values()),
+      newsletter: Array.from(newsletterStore.values()),
+    };
+    fs.writeFileSync(RUNTIME_STATE_FILE, JSON.stringify(payload), 'utf8');
+  } catch {
+    // Non-fatal if filesystem is read-only
+  }
+}
+
+loadRuntimeState();
 
 function hashPasscode(passcode: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -178,8 +247,13 @@ async function verifyFirebaseIdToken(idToken: string): Promise<{
   if (header.alg !== 'RS256' || !header.kid) {
     throw new Error('Invalid token algorithm or key id');
   }
-  const certs = await getGoogleCerts();
-  const cert = certs[header.kid];
+  let certs = await getGoogleCerts();
+  let cert = certs[header.kid];
+  if (!cert) {
+    cachedGoogleCerts = null;
+    certs = await getGoogleCerts();
+    cert = certs[header.kid];
+  }
   if (!cert) {
     throw new Error('Unknown signing certificate');
   }
@@ -371,6 +445,7 @@ app.post('/api/catalog/hydrate', (req, res) => {
   catalogCache.hydratedFromCloud = true;
   catalogCache.version += 1;
   catalogCache.updatedAt = new Date().toISOString();
+  saveRuntimeState();
   broadcastCatalogUpdate();
   res.json({ ok: true, version: catalogCache.version });
 });
@@ -576,6 +651,7 @@ app.post('/api/orders', (req, res) => {
 
   catalogCache.version += 1;
   catalogCache.updatedAt = nowIso;
+  saveRuntimeState();
   broadcastCatalogUpdate();
 
   res.status(201).json({ order });
@@ -615,6 +691,7 @@ app.post('/api/newsletter', (req, res) => {
     email,
     createdAt: new Date().toISOString(),
   });
+  saveRuntimeState();
   res.status(201).json({ ok: true });
 });
 
@@ -646,6 +723,7 @@ app.post('/api/reviews', (req, res) => {
     updatedAt: new Date().toISOString(),
   };
   catalogCache.reviews.unshift(review);
+  saveRuntimeState();
   res.status(201).json({ review });
 });
 
@@ -672,6 +750,7 @@ app.post('/api/admin/setup-password', (req, res) => {
     return;
   }
   claimedAdminHash = hashPasscode(cleanPass);
+  saveRuntimeState();
   const token = signAdminToken({
     email: ADMIN_EMAIL,
     method: 'password',
@@ -750,6 +829,7 @@ app.post('/api/admin/change-password', requireAdmin, (req, res) => {
     return;
   }
   claimedAdminHash = hashPasscode(newPassword);
+  saveRuntimeState();
   res.json({ ok: true });
 });
 
@@ -806,6 +886,7 @@ app.post('/api/admin/cache-sync', requireAdmin, (req, res) => {
   catalogCache.hydratedFromCloud = true;
   catalogCache.version += 1;
   catalogCache.updatedAt = new Date().toISOString();
+  saveRuntimeState();
   broadcastCatalogUpdate();
   res.json({
     ok: true,
@@ -829,6 +910,7 @@ app.post('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
   order.status = status;
   order.updatedAt = new Date().toISOString();
   ordersStore.set(orderId, order);
+  saveRuntimeState();
   res.json({ order });
 });
 
@@ -1056,6 +1138,7 @@ app.post('/api/admin/backup/import', requireAdmin, (req, res) => {
   catalogCache.hydratedFromCloud = true;
   catalogCache.version += 1;
   catalogCache.updatedAt = new Date().toISOString();
+  saveRuntimeState();
   broadcastCatalogUpdate();
   res.json({ ok: true, version: catalogCache.version });
 });

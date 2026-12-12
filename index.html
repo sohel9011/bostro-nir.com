@@ -330,7 +330,8 @@
       .hero-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.15));
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.3), transparent 40%);
+        pointer-events: none;
       }
 
       .hero-content {
@@ -338,22 +339,17 @@
         inset: 0;
         display: flex;
         align-items: flex-end;
-      }
-
-      @media (min-width: 640px) {
-        .hero-content {
-          align-items: center;
-        }
+        pointer-events: none;
       }
 
       .hero-text-box {
-        padding: 0 24px 28px;
-        max-width: 660px;
+        padding: 0 20px 18px;
+        pointer-events: auto;
       }
 
       @media (min-width: 640px) {
         .hero-text-box {
-          padding: 0 48px;
+          padding: 0 32px 24px;
         }
       }
 
@@ -506,6 +502,10 @@
       }
 
       .cat-card {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
         text-align: left;
         background: #fff;
         border: 1px solid var(--border);
@@ -522,18 +522,24 @@
       }
 
       .cat-img-box {
+        width: 100%;
         aspect-ratio: 4 / 3;
+        min-height: 100px;
         background: #f4f4f5;
         overflow: hidden;
+        display: block;
+        flex-shrink: 0;
       }
 
       .cat-img-box img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        display: block;
       }
 
       .cat-meta {
+        width: 100%;
         padding: 10px 12px;
       }
 
@@ -1422,6 +1428,10 @@
         adminEmail: '',
         adminPassConfigured: null,
         adminSetupMode: false,
+        adminAuthBusy: false,
+        adminInputEmail: '',
+        adminInputPass: '',
+        fbInitError: '',
         adminTab: 'overview',
         adminSidebarOpen: false,
         adminOrders: [],
@@ -1453,6 +1463,13 @@
         return h === 'track' || h === 'account' || h === 'admin' ? h : '';
       }
 
+      function syncAdminFormDraft() {
+        const em = document.getElementById('admin-email-input');
+        const pw = document.getElementById('admin-pass-input');
+        if (em) state.adminInputEmail = em.value;
+        if (pw) state.adminInputPass = pw.value;
+      }
+
       async function ensureAdminAuthStatus() {
         if (state.adminToken) return;
         try {
@@ -1461,6 +1478,7 @@
           const d = await r.json();
           state.adminPassConfigured = Boolean(d.passwordConfigured);
           state.adminSetupMode = !state.adminPassConfigured;
+          syncAdminFormDraft();
           render();
         } catch {
           // Ignore offline check
@@ -1518,14 +1536,18 @@
 
       async function initFirebase() {
         try {
-          const res = await fetch('/firebase-applet-config.json');
-          if (!res.ok) return;
+          const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+          if (!res.ok) {
+            state.fbInitError = `Config HTTP ${res.status}`;
+            return;
+          }
           const cfg = await res.json();
           fbApp = getApps().length ? getApp() : initializeApp(cfg);
           fbAuth = getAuth(fbApp);
           fbDb = getFirestore(fbApp, cfg.firestoreDatabaseId);
           googleProvider = new GoogleAuthProvider();
           googleProvider.setCustomParameters({ prompt: 'select_account' });
+          state.fbInitError = '';
 
           // Startup connection validation
           getDocFromServer(doc(fbDb, 'test', 'connection')).catch((err) => {
@@ -1541,43 +1563,75 @@
                 await exchangeGoogleAdminToken(res.user);
               }
             })
-            .catch(() => {});
+            .catch((err) => {
+              console.warn('Redirect result:', err);
+            });
 
           onAuthStateChanged(fbAuth, (user) => {
             state.firebaseUser = user;
             if (user && state.route === 'account') loadAccountData();
+            syncAdminFormDraft();
             render();
           });
-        } catch {
-          // Offline / standalone fallback
+        } catch (err) {
+          state.fbInitError = err instanceof Error ? err.message : 'Firebase initialization failed';
+          console.error('initFirebase failed:', err);
         }
       }
 
       async function exchangeGoogleAdminToken(user) {
-        const idToken = await user.getIdToken();
-        const r = await fetch('/api/admin/google-session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        });
-        const d = await r.json();
-        if (r.ok && d.token) {
-          state.adminToken = d.token;
-          state.adminEmail = d.email || user.email || '';
-          await loadAdminDashboard();
-          render();
-        } else {
-          state.errorMsg = d.error || 'Unauthorized Google account';
+        try {
+          const idToken = await user.getIdToken(true);
+          const r = await fetch('/api/admin/google-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
+          });
+          const d = await r.json();
+          if (r.ok && d.token) {
+            state.adminToken = d.token;
+            state.adminEmail = d.email || user.email || '';
+            state.errorMsg = '';
+            await loadAdminDashboard();
+            render();
+          } else {
+            state.errorMsg = d.error || 'Unauthorized Google account';
+            render();
+          }
+        } catch (err) {
+          state.errorMsg = err instanceof Error ? err.message : 'Google session verification failed';
           render();
         }
       }
 
+      function formatAuthError(err) {
+        const code = err?.code || '';
+        const msg = err instanceof Error ? err.message : String(err || 'Google Sign-In failed');
+        if (code === 'auth/unauthorized-domain') {
+          return `ডোমেইনটি (${window.location.hostname}) Firebase Authorized Domains-এ যুক্ত নেই। ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন অথবা Firebase Console-এ ডোমেইনটি যুক্ত করুন।`;
+        }
+        if (code === 'auth/popup-blocked') {
+          return 'ব্রাউজার পপ-আপ ব্লক করেছে। পপ-আপ Allow করুন অথবা ইমেইল-পাসওয়ার্ড দিয়ে লগইন করুন।';
+        }
+        if (code === 'auth/popup-closed-by-user') {
+          return 'Google সাইন-ইন পপ-আপ বন্ধ করা হয়েছে।';
+        }
+        return msg;
+      }
+
       async function signInGoogle(mode = 'popup') {
         if (!fbAuth || !googleProvider) {
-          state.errorMsg = 'Firebase Auth unavailable';
-          render();
-          return;
+          await initFirebase();
         }
+        if (!fbAuth || !googleProvider) {
+          state.errorMsg = state.fbInitError ? `Firebase Auth error: ${state.fbInitError}` : 'Firebase Auth unavailable';
+          render();
+          return null;
+        }
+        state.errorMsg = '';
+        state.adminAuthBusy = true;
+        syncAdminFormDraft();
+        render();
         try {
           if (mode === 'redirect' && window.self === window.top) {
             await signInWithRedirect(fbAuth, googleProvider);
@@ -1586,9 +1640,20 @@
           const res = await signInWithPopup(fbAuth, googleProvider);
           return res.user;
         } catch (err) {
-          state.errorMsg = err instanceof Error ? err.message : 'Google Sign-In failed';
-          render();
+          if (err?.code === 'auth/popup-blocked' && window.self === window.top) {
+            try {
+              await signInWithRedirect(fbAuth, googleProvider);
+              return null;
+            } catch (rErr) {
+              state.errorMsg = formatAuthError(rErr);
+            }
+          } else {
+            state.errorMsg = formatAuthError(err);
+          }
           return null;
+        } finally {
+          state.adminAuthBusy = false;
+          render();
         }
       }
 
@@ -1798,7 +1863,7 @@
       const svgCompare = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
       const svgWa = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>`;
       const svgFb = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`;
-      const svgYt = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#fff"/></svg>`;
+      const svgYt = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" fill="#ffffff"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#FF0000"/></svg>`;
       const svgTk = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
       const svgCopy = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 
@@ -1982,11 +2047,8 @@
                             <div class="hero-scrim"></div>
                             <div class="hero-content">
                               <div class="hero-text-box">
-                                <p class="hero-tagline">${esc(l === 'bn' ? s.taglineBn : s.taglineEn)}</p>
-                                <h1 class="hero-title">${esc(l === 'bn' ? b.titleBn : b.titleEn)}</h1>
-                                <p class="hero-subtitle">${esc(l === 'bn' ? b.subtitleBn : b.subtitleEn)}</p>
-                                <button type="button" class="btn-primary-accent" style="background:${esc(s.accentColor)};" data-action="scroll-catalog">
-                                  <span>${esc(l === 'bn' ? b.ctaTextBn : b.ctaTextEn)}</span>
+                                <button type="button" class="btn-primary-accent" style="background:${esc(s.accentColor)};box-shadow:0 8px 20px rgba(0,0,0,0.28);" data-action="scroll-catalog">
+                                  <span>${l === 'bn' ? 'কালেকশন দেখুন' : 'Explore Collection'}</span>
                                 </button>
                               </div>
                             </div>
@@ -2032,7 +2094,7 @@
                   (c) => `
                   <button type="button" class="cat-card ${state.selectedCategoryId === c.id ? 'selected' : ''}" data-action="filter-cat" data-id="${esc(c.id)}">
                     <div class="cat-img-box">
-                      ${c.image ? `<img src="${esc(safeUrl(c.image))}" alt="${esc(l === 'bn' ? c.nameBn : c.nameEn)}" referrerpolicy="no-referrer" />` : ''}
+                      ${c.image ? `<img src="${esc(safeUrl(c.image))}" alt="${esc(l === 'bn' ? c.nameBn : c.nameEn)}" ${String(c.image).startsWith('http') ? 'referrerpolicy="no-referrer"' : ''} />` : ''}
                     </div>
                     <div class="cat-meta">
                       <p class="cat-name">${esc(l === 'bn' ? c.nameBn : c.nameEn)}</p>
@@ -2731,6 +2793,10 @@
       function renderAdminView() {
         const l = state.lang;
         if (!state.adminToken) {
+          const signedGoogleAdmin =
+            state.firebaseUser &&
+            state.firebaseUser.emailVerified &&
+            state.firebaseUser.email?.toLowerCase() === 'sohel901190@gmail.com';
           return `
             <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fafafa;">
               <div class="card" style="max-width:420px;width:100%;padding:28px;">
@@ -2742,19 +2808,26 @@
                 <form id="admin-login-form" autocomplete="off" style="display:flex;flex-direction:column;gap:12px;">
                   <div>
                     <label class="field-label">${l === 'bn' ? 'অ্যাডমিন ইমেইল' : 'Admin Email'}</label>
-                    <input type="email" name="email" required autocomplete="off" placeholder="admin@domain.com" class="input" />
+                    <input id="admin-email-input" type="email" name="email" required autocomplete="off" value="${esc(state.adminInputEmail)}" placeholder="admin@domain.com" class="input" oninput="this.dataset.dirty=1" />
                   </div>
                   <div>
                     <label class="field-label">${state.adminSetupMode ? (l === 'bn' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set Passcode') : (l === 'bn' ? 'পাসওয়ার্ড' : 'Password')}</label>
-                    <input type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="input" />
+                    <input id="admin-pass-input" type="password" name="password" required autocomplete="new-password" value="${esc(state.adminInputPass)}" placeholder="••••••••" class="input" />
                   </div>
                   ${state.errorMsg ? `<div class="alert-err">${esc(state.errorMsg)}</div>` : ''}
-                  <button type="submit" class="btn-dark" style="width:100%;">${state.adminSetupMode ? (l === 'bn' ? 'সেট করে প্রবেশ করুন' : 'Claim & Sign In') : (l === 'bn' ? 'লগইন করুন' : 'Sign In')}</button>
+                  <button type="submit" class="btn-dark" style="width:100%;" ${state.adminAuthBusy ? 'disabled' : ''}>
+                    ${state.adminAuthBusy ? (l === 'bn' ? 'অপেক্ষা করুন...' : 'Please wait...') : state.adminSetupMode ? (l === 'bn' ? 'পাসওয়ার্ড সেট ও লগইন' : 'Claim & Sign In') : (l === 'bn' ? 'লগইন করুন' : 'Sign In')}
+                  </button>
                 </form>
                 <div style="text-align:center;font-size:11px;color:#94a3b8;margin:16px 0;">OR AUTHORIZED GOOGLE</div>
+                ${
+                  signedGoogleAdmin
+                    ? `<button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;margin-bottom:8px;" data-action="admin-google-continue" ${state.adminAuthBusy ? 'disabled' : ''}>Continue as ${esc(state.firebaseUser.email)}</button>`
+                    : ''
+                }
                 <div class="grid-2" style="gap:8px;">
-                  <button type="button" class="btn-outline" data-action="admin-google-popup">Google (Desktop)</button>
-                  <button type="button" class="btn-outline" data-action="admin-google-redirect">Google (Mobile)</button>
+                  <button type="button" class="btn-outline" data-action="admin-google-popup" ${state.adminAuthBusy ? 'disabled' : ''}>Google (Desktop)</button>
+                  <button type="button" class="btn-outline" data-action="admin-google-redirect" ${state.adminAuthBusy ? 'disabled' : ''}>Google (Mobile)</button>
                 </div>
               </div>
             </div>
@@ -3504,7 +3577,21 @@
             state.firebaseUser = null;
             render();
             break;
+          case 'admin-google-continue': {
+            if (fbAuth?.currentUser) {
+              state.adminAuthBusy = true;
+              render();
+              await exchangeGoogleAdminToken(fbAuth.currentUser);
+              state.adminAuthBusy = false;
+              render();
+            }
+            break;
+          }
           case 'admin-google-popup': {
+            if (fbAuth?.currentUser?.emailVerified && fbAuth.currentUser.email?.toLowerCase() === 'sohel901190@gmail.com') {
+              await exchangeGoogleAdminToken(fbAuth.currentUser);
+              break;
+            }
             const u = await signInGoogle('popup');
             if (u) await exchangeGoogleAdminToken(u);
             break;
@@ -3832,18 +3919,40 @@
           notify(state.lang === 'bn' ? 'প্রোফাইল সেভ হয়েছে!' : 'Profile saved!');
         } else if (form.id === 'admin-login-form') {
           state.errorMsg = '';
-          const endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
-          const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }) });
-          const d = await r.json();
-          if (!r.ok || !d.token) {
-            state.errorMsg = d.error || 'Authentication failed';
-            render();
-            return;
-          }
-          state.adminToken = d.token;
-          state.adminEmail = d.email || String(fd.get('email'));
-          await loadAdminDashboard();
+          const emailVal = String(fd.get('email') || '').trim();
+          const passVal = String(fd.get('password') || '');
+          state.adminInputEmail = emailVal;
+          state.adminInputPass = passVal;
+          state.adminAuthBusy = true;
           render();
+          try {
+            let endpoint = state.adminSetupMode ? '/api/admin/setup-password' : '/api/admin/login';
+            let r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+            let d = await r.json().catch(() => ({}));
+            // Auto-recover between 409 (already configured) and 412 (first-run unclaimed)
+            if (r.status === 409) {
+              state.adminSetupMode = false;
+              state.adminPassConfigured = true;
+              r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+              d = await r.json().catch(() => ({}));
+            } else if (r.status === 412) {
+              state.adminSetupMode = true;
+              state.adminPassConfigured = false;
+              r = await fetch('/api/admin/setup-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailVal, password: passVal }) });
+              d = await r.json().catch(() => ({}));
+            }
+            if (!r.ok || !d.token) {
+              state.errorMsg = d.error || 'Authentication failed';
+              return;
+            }
+            state.adminToken = d.token;
+            state.adminEmail = d.email || emailVal;
+            state.adminInputPass = '';
+            await loadAdminDashboard();
+          } finally {
+            state.adminAuthBusy = false;
+            render();
+          }
         } else if (form.id === 'admin-product-form') {
           const titleBn = String(fd.get('titleBn') || '').trim();
           const titleEn = String(fd.get('titleEn') || '').trim();
@@ -3974,7 +4083,7 @@
       if (state.route === 'admin' && !state.adminToken) {
         ensureAdminAuthStatus();
       }
-      fetchCatalogFromServer().then(() => initFirebase().then(() => checkAndHydrateCloud()));
+      Promise.all([fetchCatalogFromServer(), initFirebase()]).then(() => checkAndHydrateCloud());
 
       // Live SSE Stream
       const es = new EventSource('/api/stream');
