@@ -3,6 +3,7 @@ import { ChevronDown, Share2 } from 'lucide-react';
 import type { SiteSettings } from '../types/store';
 import {
   FacebookOfficialIcon,
+  InstagramOfficialIcon,
   TikTokOfficialIcon,
   WhatsAppOfficialIcon,
   YouTubeOfficialIcon,
@@ -46,6 +47,18 @@ export function FloatingActions({ settings }: FloatingActionsProps) {
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FF0000] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
             >
               <YouTubeOfficialIcon className="w-5 h-5" />
+            </a>
+          )}
+          {settings.instagramUrl && (
+            <a
+              href={settings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              title="Instagram"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fdf497_5%,#fd5949_45%,#d6249f_60%,#285AEB_90%)] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+            >
+              <InstagramOfficialIcon className="w-5 h-5" />
             </a>
           )}
           {settings.facebookUrl && (

@@ -9,6 +9,7 @@ import type { Language, SiteSettings } from '../types/store';
 import { t } from '../data/i18n';
 import {
   FacebookOfficialIcon,
+  InstagramOfficialIcon,
   TikTokOfficialIcon,
   WhatsAppOfficialIcon,
   YouTubeOfficialIcon,
@@ -121,7 +122,7 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#25D366] text-white hover:bg-[#1EBE5D] text-xs font-semibold transition-colors shadow-sm"
+              className="col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#25D366] text-white hover:bg-[#1EBE5D] text-xs font-semibold transition-colors shadow-sm"
             >
               <WhatsAppOfficialIcon className="w-4 h-4 shrink-0" />
               <span>WhatsApp</span>
@@ -131,17 +132,27 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               href={settings.facebookUrl || '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#1877F2] text-white hover:bg-[#166FE5] text-xs font-semibold transition-colors shadow-sm"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#1877F2] text-white hover:bg-[#166FE5] text-xs font-semibold transition-colors shadow-sm"
             >
               <FacebookOfficialIcon className="w-4 h-4 shrink-0" />
               <span>Facebook</span>
             </a>
 
             <a
+              href={settings.instagramUrl || '#'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fdf497_5%,#fd5949_45%,#d6249f_60%,#285AEB_90%)] text-white hover:brightness-105 text-xs font-semibold transition-all shadow-sm"
+            >
+              <InstagramOfficialIcon className="w-4 h-4 shrink-0" />
+              <span>Instagram</span>
+            </a>
+
+            <a
               href={settings.youtubeUrl || '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#FF0000] text-white hover:bg-[#CC0000] text-xs font-semibold transition-colors shadow-sm"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#FF0000] text-white hover:bg-[#CC0000] text-xs font-semibold transition-colors shadow-sm"
             >
               <YouTubeOfficialIcon className="w-4 h-4 shrink-0" />
               <span>YouTube</span>
@@ -151,7 +162,7 @@ export function StoreFooter({ lang, settings, onNavigate }: StoreFooterProps) {
               href={settings.tiktokUrl || '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#010101] text-white border border-slate-700 hover:bg-neutral-900 text-xs font-semibold transition-colors shadow-sm"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#010101] text-white border border-slate-700 hover:bg-neutral-900 text-xs font-semibold transition-colors shadow-sm"
             >
               <TikTokOfficialIcon className="w-4 h-4 shrink-0" />
               <span>TikTok</span>

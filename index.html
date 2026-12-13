@@ -1315,22 +1315,47 @@
         align-items: center;
         gap: 8px;
         padding: 10px 12px;
-        border-radius: 8px;
-        font-size: 12px;
+        border-radius: 10px;
+        font-size: 12.5px;
         font-weight: 600;
         color: #fff;
         border: none;
         cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      }
+
+      .brand-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.06);
+      }
+
+      .brand-btn svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
       }
 
       .btn-whatsapp {
         background: #25d366;
+        box-shadow: 0 4px 14px rgba(37, 211, 102, 0.32);
+      }
+      .btn-whatsapp-full {
+        grid-column: 1 / -1;
+        justify-content: center;
       }
       .btn-facebook {
         background: #1877f2;
+        box-shadow: 0 4px 14px rgba(24, 119, 242, 0.32);
+      }
+      .btn-instagram {
+        background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+        box-shadow: 0 4px 14px rgba(214, 36, 159, 0.32);
       }
       .btn-youtube {
         background: #ff0000;
+        box-shadow: 0 4px 14px rgba(255, 0, 0, 0.26);
       }
       .btn-tiktok {
         background: #010101;
@@ -1375,16 +1400,38 @@
       }
 
       .float-circle {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border-radius: 9999px;
         display: flex;
         align-items: center;
         justify-content: center;
         color: #fff;
         border: none;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
         cursor: pointer;
+        transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .float-circle:hover {
+        transform: scale(1.07);
+        filter: brightness(1.06);
+      }
+
+      .float-circle svg {
+        width: 21px;
+        height: 21px;
+        flex-shrink: 0;
+      }
+
+      .float-circle-main {
+        width: 44px;
+        height: 44px;
+      }
+
+      .float-circle-main svg {
+        width: 24px;
+        height: 24px;
       }
 
       @media (min-width: 640px) {
@@ -1393,8 +1440,16 @@
           right: 16px;
         }
         .float-circle {
-          width: 42px;
-          height: 42px;
+          width: 44px;
+          height: 44px;
+        }
+        .float-circle-main {
+          width: 48px;
+          height: 48px;
+        }
+        .float-circle-main svg {
+          width: 26px;
+          height: 26px;
         }
       }
 
@@ -3304,10 +3359,12 @@
       const svgHeart = (filled) =>
         `<svg width="16" height="16" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
       const svgCompare = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
-      const svgWa = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>`;
-      const svgFb = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`;
-      const svgYt = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" fill="#ffffff"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#FF0000"/></svg>`;
-      const svgTk = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
+      const svgWa = `<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 3C8.86 3 3.04 8.82 3.04 16c0 2.45.69 4.85 1.98 6.92L3.3 29l6.24-1.64A12.95 12.95 0 0 0 16.04 29C23.22 29 29.04 23.18 29.04 16S23.22 3 16.04 3zm0 23.75c-2.06 0-4.08-.56-5.85-1.61l-.42-.25-3.7.97.99-3.61-.27-.44A10.7 10.7 0 0 1 5.3 16c0-5.92 4.82-10.74 10.74-10.74 5.93 0 10.75 4.82 10.75 10.74 0 5.93-4.82 10.75-10.75 10.75zm5.89-8.05c-.32-.16-1.91-.94-2.21-1.05-.29-.11-.51-.16-.72.16-.22.32-.83 1.05-1.02 1.26-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.6-1.6-.96-.86-1.61-1.92-1.8-2.24-.19-.32-.02-.5.14-.66.15-.15.32-.38.48-.56.16-.19.22-.32.33-.54.1-.22.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.39-.26-.63-.53-.54-.72-.55h-.62c-.21 0-.56.08-.86.4-.29.32-1.13 1.1-1.13 2.68s1.16 3.12 1.32 3.33c.16.22 2.27 3.47 5.5 4.86.77.33 1.37.53 1.84.68.77.24 1.47.21 2.02.13.62-.09 1.91-.78 2.18-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38z"/></svg>`;
+      const svgFb = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73z"/></svg>`;
+      const svgIg = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`;
+      const svgYt = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" fill="#ffffff"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#FF0000"/></svg>`;
+      const svgTk = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
+      const svgShare = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
       const svgCopy = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 
       // --- Render Helpers ---
@@ -3655,8 +3712,9 @@
               <div>
                 <h3 style="font-size:14px;font-weight:600;color:#fff;margin:0 0 14px;">${l === 'bn' ? 'যোগাযোগ ও সোশ্যাল মিডিয়া' : 'Connect With Us'}</h3>
                 <div class="social-grid">
-                  <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-whatsapp">${svgWa}<span>WhatsApp</span></a>
+                  <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-whatsapp btn-whatsapp-full">${svgWa}<span>WhatsApp</span></a>
                   <a href="${esc(safeUrl(s.facebookUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-facebook">${svgFb}<span>Facebook</span></a>
+                  <a href="${esc(safeUrl(s.instagramUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-instagram">${svgIg}<span>Instagram</span></a>
                   <a href="${esc(safeUrl(s.youtubeUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-youtube">${svgYt}<span>YouTube</span></a>
                   <a href="${esc(safeUrl(s.tiktokUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-tiktok"><span style="color:#25F4EE;display:inline-flex;">${svgTk}</span><span>TikTok</span></a>
                 </div>
@@ -3708,15 +3766,16 @@
             ${
               state.floatExpanded
                 ? `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
-                    ${s.tiktokUrl ? `<a href="${esc(safeUrl(s.tiktokUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-tiktok" style="color:#25F4EE;" aria-label="TikTok">${svgTk}</a>` : ''}
-                    ${s.youtubeUrl ? `<a href="${esc(safeUrl(s.youtubeUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-youtube" aria-label="YouTube">${svgYt}</a>` : ''}
-                    ${s.facebookUrl ? `<a href="${esc(safeUrl(s.facebookUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-facebook" aria-label="Facebook">${svgFb}</a>` : ''}
+                    ${s.tiktokUrl ? `<a href="${esc(safeUrl(s.tiktokUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-tiktok" style="color:#25F4EE;" aria-label="TikTok" title="TikTok">${svgTk}</a>` : ''}
+                    ${s.youtubeUrl ? `<a href="${esc(safeUrl(s.youtubeUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-youtube" aria-label="YouTube" title="YouTube">${svgYt}</a>` : ''}
+                    ${s.instagramUrl ? `<a href="${esc(safeUrl(s.instagramUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-instagram" aria-label="Instagram" title="Instagram">${svgIg}</a>` : ''}
+                    ${s.facebookUrl ? `<a href="${esc(safeUrl(s.facebookUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-facebook" aria-label="Facebook" title="Facebook">${svgFb}</a>` : ''}
                   </div>`
                 : ''
             }
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" class="float-circle" style="background:#fff;color:#111827;border:1px solid #e2e8f0;" data-action="toggle-float" aria-label="Social Channels">${state.floatExpanded ? svgClose : svgCompare}</button>
-              <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-whatsapp" aria-label="WhatsApp">${svgWa}</a>
+              <button type="button" class="float-circle" style="background:#fff;color:#111827;border:1px solid #e2e8f0;width:36px;height:36px;" data-action="toggle-float" aria-label="Social Channels">${state.floatExpanded ? svgClose : svgShare}</button>
+              <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle float-circle-main btn-whatsapp" aria-label="WhatsApp" title="WhatsApp">${svgWa}</a>
             </div>
           </div>
         `;
