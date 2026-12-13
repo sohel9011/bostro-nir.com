@@ -20,6 +20,7 @@ function useVisibleCols(): number {
   const computeCols = () => {
     if (typeof window === 'undefined') return 3;
     const w = window.innerWidth;
+    if (w < 768) return 2;
     if (w < 1280) return 3;
     return 4;
   };

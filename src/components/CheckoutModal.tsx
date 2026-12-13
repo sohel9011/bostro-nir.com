@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, Copy, Printer, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, Printer, CheckCircle2 } from 'lucide-react';
 import type {
   CartItem,
   Language,
@@ -10,6 +10,7 @@ import type {
 import { BANGLADESH_DISTRICTS } from '../data/bangladesh';
 import { DEFAULT_SITE_SETTINGS } from '../data/defaults';
 import { t } from '../data/i18n';
+import { downloadOrderInvoiceHtml } from '../lib/invoiceDownload';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
@@ -35,7 +36,8 @@ export function CheckoutModal({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [district, setDistrict] = useState('Dhaka');
+  const [district, setDistrict] = useState('');
+  const [thana, setThana] = useState('');
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
 
@@ -55,12 +57,14 @@ export function CheckoutModal({
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const districtObj = BANGLADESH_DISTRICTS.find((d) => d.en === district);
-  const isDhaka = districtObj ? districtObj.isDhaka : district === 'Dhaka';
-  const baseDelivery = isDhaka ? settings.deliveryDhaka : settings.deliveryOutside;
+  const isDhaka = districtObj ? districtObj.isDhaka : false;
+  const baseDelivery = !district ? 0 : isDhaka ? settings.deliveryDhaka : settings.deliveryOutside;
   const deliveryFee =
-    settings.freeDeliveryThreshold > 0 && subtotal >= settings.freeDeliveryThreshold
+    !district
       ? 0
-      : baseDelivery;
+      : settings.freeDeliveryThreshold > 0 && subtotal >= settings.freeDeliveryThreshold
+        ? 0
+        : baseDelivery;
   const discount = appliedCoupon ? appliedCoupon.discount : 0;
   const total = Math.max(0, subtotal - discount + deliveryFee);
 
@@ -123,7 +127,16 @@ export function CheckoutModal({
 
     const cleanName = customerName.trim();
     const cleanPhone = phone.trim();
+    const cleanThana = thana.trim();
     const cleanAddress = address.trim();
+    if (!district || cleanThana.length < 2) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে জেলা নির্বাচন করুন এবং আপনার থানার নাম লিখুন।'
+          : 'Please select a district and enter your Thana / Upazila.'
+      );
+      return;
+    }
     if (cleanName.length < 2 || cleanPhone.length < 6 || cleanAddress.length < 3) {
       setErrorMsg(
         lang === 'bn'
@@ -159,6 +172,7 @@ export function CheckoutModal({
             phone: cleanPhone,
             email: (email || currentUser?.email || '').trim(),
             district,
+            thana: cleanThana,
             address: cleanAddress,
             note: note.trim(),
             paymentMethod,
@@ -216,6 +230,7 @@ export function CheckoutModal({
           phone: cleanPhone.slice(0, 30),
           email: (email || currentUser?.email || '').trim().slice(0, 120),
           district: district.slice(0, 60),
+          thana: cleanThana.slice(0, 80),
           address: cleanAddress.slice(0, 300),
           note: note.trim().slice(0, 300),
           items: items.slice(0, 50).map((i) => ({
@@ -314,7 +329,15 @@ export function CheckoutModal({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadOrderInvoiceHtml(completedOrder, settings, lang)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B91C1C] rounded-lg cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>{lang === 'bn' ? 'ইনভয়েস ডাউনলোড' : 'Download Invoice'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
@@ -377,7 +400,7 @@ export function CheckoutModal({
                     <p className="font-semibold text-[#111827]">{completedOrder.customerName}</p>
                     <p className="text-slate-600 font-mono-nums">{completedOrder.phone}</p>
                     <p className="text-slate-600">
-                      {completedOrder.address}, {completedOrder.district}
+                      {[completedOrder.address, completedOrder.thana, completedOrder.district].filter(Boolean).join(', ')}
                     </p>
                   </div>
                   <div className="sm:text-right">
@@ -500,10 +523,14 @@ export function CheckoutModal({
                       {t(lang, 'district')} *
                     </label>
                     <select
+                      required
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#111827]"
                     >
+                      <option value="">
+                        {lang === 'bn' ? '-- জেলা নির্বাচন করুন --' : '-- Select District --'}
+                      </option>
                       {BANGLADESH_DISTRICTS.map((d) => (
                         <option key={d.en} value={d.en}>
                           {lang === 'bn' ? `${d.bn} (${d.en})` : d.en}
@@ -523,6 +550,32 @@ export function CheckoutModal({
                     />
                   </div>
                 </div>
+
+                {district ? (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      {lang === 'bn' ? 'থানা / উপজেলা' : 'Thana / Upazila'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={thana}
+                      onChange={(e) => setThana(e.target.value)}
+                      placeholder={
+                        lang === 'bn'
+                          ? 'আপনার থানার নাম লিখুন (যেমন: মিরপুর, উত্তরা)'
+                          : 'Enter your Thana / Upazila name'
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#111827]"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-lg px-3 py-2">
+                    {lang === 'bn'
+                      ? 'জেলা নির্বাচন করলে আপনার থানার নাম লেখার ঘর আসবে।'
+                      : 'Select a district above to enter your Thana / Upazila.'}
+                  </p>
+                )}
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -785,10 +838,17 @@ export function CheckoutModal({
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-600">
-                        {t(lang, 'deliveryFee')} ({isDhaka ? (lang === 'bn' ? 'ঢাকা' : 'Dhaka') : (lang === 'bn' ? 'ঢাকার বাইরে' : 'Outside')})
+                        {t(lang, 'deliveryFee')}
+                        {district ? ` (${isDhaka ? (lang === 'bn' ? 'ঢাকা' : 'Dhaka') : (lang === 'bn' ? 'ঢাকার বাইরে' : 'Outside')})` : ''}
                       </span>
                       <span className="font-mono-nums">
-                        {deliveryFee === 0 ? t(lang, 'free') : `৳${deliveryFee.toLocaleString()}`}
+                        {!district
+                          ? lang === 'bn'
+                            ? 'জেলা সিলেক্ট করুন'
+                            : 'Select District'
+                          : deliveryFee === 0
+                            ? t(lang, 'free')
+                            : `৳${deliveryFee.toLocaleString()}`}
                       </span>
                     </div>
                     {discount > 0 && (

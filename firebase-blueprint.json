@@ -168,6 +168,7 @@
         "phone": { "type": "string", "maxLength": 30 },
         "email": { "type": "string", "maxLength": 120 },
         "district": { "type": "string", "maxLength": 60 },
+        "thana": { "type": "string", "maxLength": 80 },
         "address": { "type": "string", "maxLength": 300 },
         "note": { "type": "string", "maxLength": 300 },
         "items": { "type": "array", "maxLength": 50 },

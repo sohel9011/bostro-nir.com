@@ -47,6 +47,7 @@ import type {
 import { AdminProductForm } from './AdminProductForm';
 import { DEFAULT_SITE_SETTINGS } from '../../data/defaults';
 import { compressImageToDataUrl } from '../../lib/imageUtils';
+import { downloadOrderInvoiceHtml } from '../../lib/invoiceDownload';
 import {
   deleteBannerFromCloud,
   deleteCategoryFromCloud,
@@ -1174,7 +1175,7 @@ export function AdminDashboard({
                             {ord.customerName} · <span className="font-mono-nums">{ord.phone}</span>
                           </p>
                           <p className="text-xs text-slate-500">
-                            {ord.address}, {ord.district} · {ord.paymentMethod.toUpperCase()}
+                            {[ord.address, ord.thana, ord.district].filter(Boolean).join(', ')} · {ord.paymentMethod.toUpperCase()}
                             {ord.trxId ? ` (${ord.trxId})` : ''} ·{' '}
                             {ord.items.reduce((s, i) => s + i.quantity, 0)} pcs
                           </p>
@@ -1199,7 +1200,7 @@ export function AdminDashboard({
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#B91C1C] hover:bg-red-700 rounded-lg cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>{lang === 'bn' ? 'অর্ডার ওপেন করুন' : 'Open Order'}</span>
+                          <span>{lang === 'bn' ? 'ওপেন' : 'Open'}</span>
                         </button>
 
                         <select
@@ -1218,6 +1219,15 @@ export function AdminDashboard({
                             )
                           )}
                         </select>
+
+                        <button
+                          type="button"
+                          disabled={statusUpdatingId === ord.id}
+                          onClick={() => openOrderDetail(ord)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#111827] hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>{lang === 'bn' ? 'স্ট্যাটাস আপডেট' : 'Update Status'}</span>
+                        </button>
 
                         {!ord.steadfastConsignmentId ? (
                           <button
@@ -2117,6 +2127,14 @@ export function AdminDashboard({
               )}
               <button
                 type="button"
+                onClick={() => downloadOrderInvoiceHtml(selectedOrder, settings, lang)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-red-700 rounded-lg cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>{lang === 'bn' ? 'ইনভয়েস ডাউনলোড' : 'Download Invoice'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setInvoiceOrder(selectedOrder)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-slate-800 rounded-lg cursor-pointer"
               >
@@ -2405,9 +2423,12 @@ export function AdminDashboard({
                     )}
                     <div>
                       <p className="text-xs text-slate-500">
-                        {lang === 'bn' ? 'জেলা ও ঠিকানা' : 'District & Address'}
+                        {lang === 'bn' ? 'জেলা, থানা ও ঠিকানা' : 'District, Thana & Address'}
                       </p>
-                      <p className="text-slate-800 font-medium">{selectedOrder.district}</p>
+                      <p className="text-slate-800 font-medium">
+                        {selectedOrder.district}
+                        {selectedOrder.thana ? ` · ${selectedOrder.thana}` : ''}
+                      </p>
                       <p className="text-slate-600 text-xs mt-0.5">{selectedOrder.address}</p>
                     </div>
                     {selectedOrder.note && (
@@ -2462,7 +2483,15 @@ export function AdminDashboard({
           <div className="bg-white w-full max-w-2xl rounded-2xl p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between no-print">
               <h3 className="text-base font-bold text-[#111827]">Invoice #{invoiceOrder.id}</h3>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadOrderInvoiceHtml(invoiceOrder, settings, lang)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-red-700 rounded-lg cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'ইনভয়েস ডাউনলোড' : 'Download Invoice'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2512,7 +2541,7 @@ export function AdminDashboard({
                   <p className="text-sm font-bold text-[#111827]">{invoiceOrder.customerName}</p>
                   <p className="text-slate-600 font-mono-nums">{invoiceOrder.phone}</p>
                   <p className="text-slate-600">
-                    {invoiceOrder.address}, {invoiceOrder.district}
+                    {[invoiceOrder.address, invoiceOrder.thana, invoiceOrder.district].filter(Boolean).join(', ')}
                   </p>
                 </div>
                 <div className="sm:text-right">

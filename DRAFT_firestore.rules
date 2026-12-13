@@ -193,7 +193,7 @@ service cloud.firestore {
           'items', 'subtotal', 'deliveryFee', 'total', 'paymentMethod', 'status', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'userId', 'customerName', 'phone', 'email', 'district', 'address', 'note',
+          'id', 'userId', 'customerName', 'phone', 'email', 'district', 'thana', 'address', 'note',
           'items', 'subtotal', 'deliveryFee', 'discount', 'couponCode', 'total',
           'paymentMethod', 'trxId', 'status',
           'steadfastConsignmentId', 'steadfastTrackingCode', 'steadfastStatus',
@@ -205,6 +205,7 @@ service cloud.firestore {
         && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30
         && (!('email' in data) || (data.email is string && data.email.size() <= 120))
         && data.district is string && data.district.size() >= 2 && data.district.size() <= 60
+        && (!('thana' in data) || (data.thana is string && data.thana.size() <= 80))
         && data.address is string && data.address.size() >= 3 && data.address.size() <= 300
         && (!('note' in data) || (data.note is string && data.note.size() <= 300))
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
-import { DEFAULT_BANNERS, DEFAULT_CATEGORIES, DEFAULT_SITE_SETTINGS } from './src/data/defaults.ts';
+import { DEFAULT_BANNERS, DEFAULT_CATEGORIES, DEFAULT_SITE_SETTINGS, isLegacyCategoryImage } from './src/data/defaults.ts';
 import { BANGLADESH_DISTRICTS } from './src/data/bangladesh.ts';
 import type {
   Banner,
@@ -82,7 +82,7 @@ function normalizeCategories(list: Category[]): Category[] {
   return list.map((c) => {
     const def = defMap.get(c.id);
     const rawImg = String(c.image || '').trim();
-    if (def && (!rawImg || rawImg.startsWith('/src/assets/'))) {
+    if (def && isLegacyCategoryImage(rawImg)) {
       return { ...c, image: def.image };
     }
     return c;
@@ -135,8 +135,11 @@ function loadRuntimeState() {
     if (raw.settings && typeof raw.settings === 'object') {
       catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...raw.settings };
     }
+    let migratedCategories = false;
     if (Array.isArray(raw.categories) && raw.categories.length > 0) {
-      catalogCache.categories = normalizeCategories(raw.categories);
+      const normalized = normalizeCategories(raw.categories);
+      migratedCategories = normalized.some((c, idx) => c.image !== raw.categories[idx]?.image);
+      catalogCache.categories = normalized;
     }
     if (Array.isArray(raw.banners) && raw.banners.length > 0) {
       catalogCache.banners = raw.banners;
@@ -167,6 +170,24 @@ function loadRuntimeState() {
     if (Array.isArray(raw.newsletter)) {
       for (const n of raw.newsletter) {
         if (n && n.id) newsletterStore.set(n.id, n);
+      }
+    }
+    if (migratedCategories) {
+      catalogCache.version += 1;
+      catalogCache.updatedAt = new Date().toISOString();
+      try {
+        fs.writeFileSync(
+          RUNTIME_STATE_FILE,
+          JSON.stringify({
+            ...raw,
+            version: catalogCache.version,
+            updatedAt: catalogCache.updatedAt,
+            categories: catalogCache.categories,
+          }),
+          'utf8'
+        );
+      } catch {
+        // Non-fatal if filesystem is read-only
       }
     }
   } catch {
@@ -588,6 +609,7 @@ app.post('/api/orders', (req, res) => {
   const phone = String(body.phone || '').trim();
   const email = String(body.email || '').trim();
   const district = String(body.district || '').trim();
+  const thana = String((body as { thana?: string }).thana || '').trim().slice(0, 80);
   const address = String(body.address || '').trim();
   const note = String(body.note || '').trim();
   const paymentMethod: PaymentMethod = ['cod', 'bkash', 'nagad', 'rocket', 'bank'].includes(
@@ -696,6 +718,7 @@ app.post('/api/orders', (req, res) => {
     phone,
     email,
     district,
+    thana,
     address,
     note,
     items: verifiedItems,
@@ -1120,7 +1143,7 @@ app.post('/api/admin/steadfast/book', requireAdmin, async (req, res) => {
         invoice: order.id,
         recipient_name: order.customerName,
         recipient_phone: order.phone,
-        recipient_address: `${order.address}, ${order.district}`,
+        recipient_address: [order.address, order.thana, order.district].filter(Boolean).join(', '),
         cod_amount: codAmount,
         note: order.note || 'Bostronir Apparel Order',
       }),
@@ -1244,13 +1267,14 @@ app.get('/api/admin/reports/csv', requireAdmin, (req, res) => {
   }
 
   const rows = [
-    ['Order ID', 'Date', 'Customer', 'Phone', 'District', 'Payment', 'TrxID', 'Subtotal', 'Delivery', 'Discount', 'Total', 'Status', 'Steadfast CID'],
+    ['Order ID', 'Date', 'Customer', 'Phone', 'District', 'Thana', 'Payment', 'TrxID', 'Subtotal', 'Delivery', 'Discount', 'Total', 'Status', 'Steadfast CID'],
     ...Array.from(ordersStore.values()).map((o) => [
       o.id,
       o.createdAt,
       o.customerName,
       o.phone,
       o.district,
+      o.thana || '',
       o.paymentMethod,
       o.trxId,
       o.subtotal,
@@ -1284,7 +1308,7 @@ app.get('/api/admin/backup/export', requireAdmin, (_req, res) => {
 app.post('/api/admin/backup/import', requireAdmin, (req, res) => {
   const data = req.body as Partial<CatalogRamCache> & { orders?: Order[] };
   if (data.settings) catalogCache.settings = { ...DEFAULT_SITE_SETTINGS, ...data.settings };
-  if (Array.isArray(data.categories)) catalogCache.categories = data.categories;
+  if (Array.isArray(data.categories)) catalogCache.categories = normalizeCategories(data.categories);
   if (Array.isArray(data.banners)) catalogCache.banners = data.banners;
   if (Array.isArray(data.products)) catalogCache.products = data.products;
   if (Array.isArray(data.coupons)) catalogCache.coupons = data.coupons;
@@ -1310,6 +1334,13 @@ app.get('/firebase-applet-config.json', (_req, res) => {
   }
 });
 
+app.use(
+  '/assets/categories',
+  express.static(path.resolve(process.cwd(), 'public/assets/categories'), {
+    maxAge: '365d',
+    immutable: true,
+  })
+);
 app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets')));
 
 // --- Serve Vite Dev Middleware or Built Static Dist ---

@@ -300,7 +300,7 @@ export function TrackOrderView({
                       <CheckCircle2 className="w-4 h-4 text-emerald-700" />
                       <span>{order.customerName}</span>
                       <span className="text-slate-400">·</span>
-                      <span className="font-mono-nums">{order.district}</span>
+                      <span className="font-mono-nums">{[order.thana, order.district].filter(Boolean).join(', ')}</span>
                     </div>
                     <p className="text-xs text-slate-600">{order.address}</p>
                     <div className="pt-2 border-t border-slate-200 flex justify-between font-bold text-[#111827]">

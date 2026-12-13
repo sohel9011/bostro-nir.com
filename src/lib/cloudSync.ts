@@ -21,14 +21,27 @@ import type {
   SiteSettings,
 } from '../types/store';
 
-import { DEFAULT_BANNERS, DEFAULT_CATEGORIES, DEFAULT_SITE_SETTINGS } from '../data/defaults';
+import { DEFAULT_BANNERS, DEFAULT_CATEGORIES, DEFAULT_SITE_SETTINGS, isLegacyCategoryImage } from '../data/defaults';
+
+function normalizeCategories(list: Category[]): Category[] {
+  const defMap = new Map(DEFAULT_CATEGORIES.map((d) => [d.id, d]));
+  return (Array.isArray(list) ? list : []).map((c) => {
+    const def = defMap.get(c.id);
+    const rawImg = String(c.image || '').trim();
+    if (def && isLegacyCategoryImage(rawImg)) {
+      return { ...c, image: def.image };
+    }
+    return c;
+  });
+}
 
 export async function fetchServerCatalog(): Promise<PublicCatalogPayload> {
   try {
     const res = await fetch('/api/catalog', { cache: 'no-store' });
     const isJson = res.headers.get('content-type')?.includes('application/json');
     if (res.ok && isJson) {
-      return (await res.json()) as PublicCatalogPayload;
+      const data = (await res.json()) as PublicCatalogPayload;
+      return { ...data, categories: normalizeCategories(data.categories) };
     }
   } catch {
     // Fallback below for static hosts
@@ -87,8 +100,8 @@ export async function checkAndHydrateFromFirestore(
         cloudVersion,
         settings: settingsSnap.exists() ? (settingsSnap.data() as SiteSettings) : currentCatalog.settings,
         categories: catSnap.empty
-          ? currentCatalog.categories
-          : (catSnap.docs.map((d) => d.data() as Category).sort((a, b) => a.sortOrder - b.sortOrder)),
+          ? normalizeCategories(currentCatalog.categories)
+          : normalizeCategories(catSnap.docs.map((d) => d.data() as Category).sort((a, b) => a.sortOrder - b.sortOrder)),
         banners: bannerSnap.empty
           ? currentCatalog.banners
           : (bannerSnap.docs.map((d) => d.data() as Banner).sort((a, b) => a.sortOrder - b.sortOrder)),

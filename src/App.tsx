@@ -535,7 +535,7 @@ export default function App() {
             {/* Main Catalog & Section Showcases */}
             <section id="catalog-section" className="max-w-7xl mx-auto px-2.5 sm:px-6 pb-12 space-y-12">
               {loadingCatalog ? (
-                <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div
                       key={i}
@@ -634,7 +634,7 @@ export default function App() {
                         onQuickAdd={handleQuickAdd}
                       />
                     ) : (
-                      <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
+                      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5">
                         {filteredProducts.map((product) => (
                           <ProductCard
                             key={product.id}
@@ -678,7 +678,7 @@ export default function App() {
                               autoIntervalMs={5000}
                             />
                           ) : (
-                            <div className="grid grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-5">
+                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5">
                               {sectionItems.map((product) => (
                                 <ProductCard
                                   key={`${sectionKey}-${product.id}`}

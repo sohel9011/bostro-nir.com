@@ -157,13 +157,18 @@ export function HeroAndCategories({
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="aspect-[4/3] w-full bg-[#F4F4F5] overflow-hidden">
+                <div className="aspect-square w-full bg-[#F8FAFC] border-b border-slate-100 p-1.5 overflow-hidden flex items-center justify-center">
                   {cat.image ? (
                     <img
                       src={cat.image}
                       alt={lang === 'bn' ? cat.nameBn : cat.nameEn}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      width={560}
+                      height={560}
+                      loading="eager"
+                      decoding="sync"
+                      fetchPriority="high"
+                      referrerPolicy={cat.image.startsWith('http') ? 'no-referrer' : undefined}
+                      className="w-full h-full object-contain object-center"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400 text-xs font-semibold">

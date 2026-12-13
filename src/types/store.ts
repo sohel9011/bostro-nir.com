@@ -153,6 +153,7 @@ export interface Order {
   phone: string;
   email: string;
   district: string;
+  thana?: string;
   address: string;
   note: string;
   items: OrderItem[];

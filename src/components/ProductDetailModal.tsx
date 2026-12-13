@@ -455,11 +455,15 @@ export function ProductDetailModal({
                             <>
                               <Check className="w-3.5 h-3.5 shrink-0" />
                               <span>
-                                {lang === 'bn' ? `${countForPhoto}টি` : `${countForPhoto}`}
+                                {lang === 'bn'
+                                  ? countForPhoto > 1
+                                    ? `নেওয়া হয়েছে (${countForPhoto})`
+                                    : 'নেওয়া হয়েছে'
+                                  : `Selected (${countForPhoto})`}
                               </span>
                             </>
                           ) : (
-                            <span>{lang === 'bn' ? '+ নিন' : '+ Pick'}</span>
+                            <span>{lang === 'bn' ? 'এটা নিন' : 'Take This'}</span>
                           )}
                         </button>
                       </div>
@@ -484,8 +488,8 @@ export function ProductDetailModal({
 
                 <p className="text-xs text-slate-500">
                   {lang === 'bn'
-                    ? 'ছবির নিচে "+ নিন" ক্লিক করে একাধিক কালার একসাথে নিতে পারবেন'
-                    : 'Click "+ Pick" below photos to select multiple colors together'}
+                    ? 'ছবির নিচে "এটা নিন" ক্লিক করে একাধিক কালার ও আলাদা আলাদা সাইজ একসাথে নিতে পারবেন'
+                    : 'Click "Take This" below photos to select multiple colors with separate sizes'}
                 </p>
 
                 {product.images.length > 0 && (
