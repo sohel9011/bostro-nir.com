@@ -140,7 +140,7 @@ export function HeroAndCategories({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">
           {categories.map((cat) => {
             const isSelected = selectedCategoryId === cat.id;
             return (
@@ -157,7 +157,7 @@ export function HeroAndCategories({
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="aspect-square w-full bg-[#F8FAFC] border-b border-slate-100 p-1.5 overflow-hidden flex items-center justify-center">
+                <div className="aspect-square w-full bg-[#F8FAFC] border-b border-slate-100 p-1 sm:p-1.5 overflow-hidden flex items-center justify-center">
                   {cat.image ? (
                     <img
                       src={cat.image}
@@ -176,11 +176,11 @@ export function HeroAndCategories({
                     </div>
                   )}
                 </div>
-                <div className="p-3">
-                  <p className="text-sm font-semibold text-[#111827] truncate">
+                <div className="p-2 sm:p-3">
+                  <p className="text-xs sm:text-sm font-semibold text-[#111827] truncate">
                     {lang === 'bn' ? cat.nameBn : cat.nameEn}
                   </p>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                  <p className="text-[10.5px] sm:text-xs text-slate-500 truncate mt-0.5">
                     {lang === 'bn' ? cat.nameEn : cat.nameBn}
                   </p>
                 </div>

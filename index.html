@@ -602,8 +602,8 @@
 
       .cat-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
       }
 
       @media (min-width: 640px) {
@@ -622,14 +622,14 @@
           margin: 4px 0 0;
         }
         .cat-grid {
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 14px;
         }
       }
 
       @media (min-width: 1024px) {
         .cat-grid {
-          grid-template-columns: repeat(6, 1fr);
+          grid-template-columns: repeat(6, minmax(0, 1fr));
         }
       }
 
@@ -642,7 +642,7 @@
         text-align: left;
         background: #fff;
         border: 1px solid var(--border);
-        border-radius: 12px;
+        border-radius: 10px;
         overflow: hidden;
         padding: 0;
         cursor: pointer;
@@ -663,10 +663,10 @@
         position: relative;
         width: 100%;
         aspect-ratio: 1 / 1;
-        min-height: 110px;
+        min-height: 0;
         background: #f8fafc;
         border-bottom: 1px solid #f1f5f9;
-        padding: 6px;
+        padding: 4px;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -684,11 +684,11 @@
 
       .cat-meta {
         width: 100%;
-        padding: 10px 12px;
+        padding: 7px 6px;
       }
 
       .cat-name {
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 600;
         color: var(--primary);
         margin: 0;
@@ -698,12 +698,32 @@
       }
 
       .cat-sub {
-        font-size: 12px;
+        font-size: 10.5px;
         color: var(--muted);
-        margin: 2px 0 0;
+        margin: 1px 0 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+
+      @media (min-width: 640px) {
+        .cat-card {
+          border-radius: 12px;
+        }
+        .cat-img-box {
+          min-height: 110px;
+          padding: 6px;
+        }
+        .cat-meta {
+          padding: 10px 12px;
+        }
+        .cat-name {
+          font-size: 14px;
+        }
+        .cat-sub {
+          font-size: 12px;
+          margin: 2px 0 0;
+        }
       }
 
       .prod-grid {
