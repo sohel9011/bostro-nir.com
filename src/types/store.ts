@@ -178,8 +178,12 @@ export interface CustomerProfile {
   email: string;
   phone: string;
   district: string;
+  thana?: string;
   address: string;
   wishlist: string[];
+  ordersCount?: number;
+  totalSpent?: number;
+  lastOrderAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }

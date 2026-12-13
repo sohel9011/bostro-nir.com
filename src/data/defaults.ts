@@ -1,4 +1,5 @@
 import type { Banner, Category, SiteSettings } from '../types/store';
+import { CATEGORY_IMAGE_DATA } from './categoryImages';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   brandNameBn: 'বস্ত্রনীড়',
@@ -61,7 +62,15 @@ const LEGACY_BASE64_SIGNATURES: Array<{ len: number; tail: string }> = [
 
 export function isLegacyCategoryImage(rawImg: string): boolean {
   const s = String(rawImg || '').trim();
-  if (!s || s.startsWith('/src/assets/') || LEGACY_CATEGORY_IMAGES.has(s)) return true;
+  if (
+    !s ||
+    s.startsWith('/src/assets/') ||
+    s.startsWith('/assets/categories/') ||
+    s.startsWith('./assets/categories/') ||
+    LEGACY_CATEGORY_IMAGES.has(s)
+  ) {
+    return true;
+  }
   if (s.startsWith('data:image/jpeg;base64,')) {
     return LEGACY_BASE64_SIGNATURES.some((sig) => s.length === sig.len && s.endsWith(sig.tail));
   }
@@ -74,7 +83,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'ট্রাউজার',
     nameEn: 'Trousers',
     slug: 'trouser',
-    image: '/assets/categories/trouser.webp',
+    image: CATEGORY_IMAGE_DATA.trouser,
     descriptionBn: 'প্রিমিয়াম স্ট্রেচ চিনো ও আধুনিক ফিট ট্রাউজার',
     descriptionEn: 'Tailored stretch chino & everyday joggers',
     sortOrder: 1,
@@ -85,7 +94,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'ত্রি-কোয়ার্টার',
     nameEn: 'Three-Quarter',
     slug: 'three-quarter',
-    image: '/assets/categories/three-quarter.webp',
+    image: CATEGORY_IMAGE_DATA.threeQuarter,
     descriptionBn: 'কমফোর্ট ফিট ত্রি-কোয়ার্টার কার্গো ও অ্যাথলেটিক প্যান্ট',
     descriptionEn: 'Breathable 3/4 cargo & utility pants',
     sortOrder: 2,
@@ -96,7 +105,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'টু-কোয়ার্টার',
     nameEn: 'Two-Quarter',
     slug: 'two-quarter',
-    image: '/assets/categories/two-quarter.webp',
+    image: CATEGORY_IMAGE_DATA.twoQuarter,
     descriptionBn: 'হালকা ও টেকসই সামার টু-কোয়ার্টার শর্টস',
     descriptionEn: 'Lightweight summer 2/4 athletic shorts',
     sortOrder: 3,
@@ -107,7 +116,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'টু-ইন-ওয়ান',
     nameEn: 'Two-in-One',
     slug: 'two-in-one',
-    image: '/assets/categories/two-in-one.webp',
+    image: CATEGORY_IMAGE_DATA.twoInOne,
     descriptionBn: 'ম্যাচিং টি-শার্ট ও শর্টস টু-ইন-ওয়ান সেট',
     descriptionEn: 'Matching 2-in-1 activewear co-ord sets',
     sortOrder: 4,
@@ -118,7 +127,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'জার্সি',
     nameEn: 'Jersey',
     slug: 'jersey',
-    image: '/assets/categories/jersey.webp',
+    image: CATEGORY_IMAGE_DATA.jersey,
     descriptionBn: 'ব্রিদেবল মেশ ও প্রিমিয়াম স্পোর্টস জার্সি',
     descriptionEn: 'Breathable performance knit sports jerseys',
     sortOrder: 5,
@@ -129,7 +138,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     nameBn: 'সুইফ শার্ট',
     nameEn: 'Swiff Shirt',
     slug: 'swiff-shirt',
-    image: '/assets/categories/swiff-shirt.webp',
+    image: CATEGORY_IMAGE_DATA.swiffShirt,
     descriptionBn: 'হেভিওয়েট কটন ফ্লিস সুইফ শার্ট কালেকশন',
     descriptionEn: 'Heavyweight cotton fleece swiff shirts',
     sortOrder: 6,

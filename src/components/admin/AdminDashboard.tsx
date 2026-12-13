@@ -242,6 +242,51 @@ export function AdminDashboard({
         }
       }
 
+      const mergeCustomersWithOrders = (
+        custList: CustomerProfile[],
+        ordList: Order[]
+      ): CustomerProfile[] => {
+        const map = new Map<string, CustomerProfile>();
+        for (const c of custList || []) {
+          const key = String(c.phone || '').replace(/\D/g, '') || c.uid || c.email;
+          if (!key) continue;
+          map.set(key, {
+            ...c,
+            ordersCount: c.ordersCount || 0,
+            totalSpent: c.totalSpent || 0,
+          });
+        }
+        const sortedOrds = [...(ordList || [])].sort((a, b) =>
+          String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+        );
+        for (const o of sortedOrds) {
+          const key = String(o.phone || '').replace(/\D/g, '') || o.userId || o.id;
+          if (!key) continue;
+          const prev = map.get(key);
+          const orderTotal = o.status === 'cancelled' ? 0 : Number(o.total || 0);
+          map.set(key, {
+            uid: prev?.uid && prev.uid !== 'guest' ? prev.uid : o.userId || 'guest',
+            name: o.customerName || prev?.name || '',
+            email: o.email || prev?.email || '',
+            phone: o.phone || prev?.phone || '',
+            district: o.district || prev?.district || '',
+            thana: o.thana || prev?.thana || '',
+            address: o.address || prev?.address || '',
+            wishlist: prev?.wishlist || [],
+            ordersCount: (prev?.ordersCount || 0) + 1,
+            totalSpent: (prev?.totalSpent || 0) + orderTotal,
+            lastOrderAt: o.createdAt || prev?.lastOrderAt || o.updatedAt,
+            createdAt: prev?.createdAt || o.createdAt,
+            updatedAt: o.updatedAt || o.createdAt || prev?.updatedAt,
+          });
+        }
+        return Array.from(map.values()).sort((a, b) =>
+          String(b.lastOrderAt || b.updatedAt || b.createdAt || '').localeCompare(
+            String(a.lastOrderAt || a.updatedAt || a.createdAt || '')
+          )
+        );
+      };
+
       setSettings(data.settings);
       setCategories(data.categories);
       setBanners(data.banners);
@@ -249,7 +294,7 @@ export function AdminDashboard({
       setCoupons(data.coupons);
       setReviews(data.reviews);
       setOrders(mergedOrders);
-      setCustomers(data.customers);
+      setCustomers(mergeCustomersWithOrders(data.customers, mergedOrders));
       setNewsletter(data.newsletter);
       setSteadfastConfigured(data.steadfastConfigured);
     } catch (err) {
@@ -1282,17 +1327,28 @@ export function AdminDashboard({
                       <tr>
                         <th className="py-3 px-4">Name</th>
                         <th className="py-3 px-4">Phone</th>
-                        <th className="py-3 px-4">District</th>
+                        <th className="py-3 px-4">District / Thana</th>
                         <th className="py-3 px-4">Address</th>
+                        <th className="py-3 px-4">Orders</th>
+                        <th className="py-3 px-4">Total Spent</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {customers.map((c, idx) => (
                         <tr key={idx}>
-                          <td className="py-3 px-4 font-semibold">{c.name}</td>
+                          <td className="py-3 px-4 font-semibold">
+                            <div>{c.name}</div>
+                            {c.email && <div className="text-xs font-normal text-slate-500">{c.email}</div>}
+                          </td>
                           <td className="py-3 px-4 font-mono-nums">{c.phone}</td>
-                          <td className="py-3 px-4">{c.district}</td>
+                          <td className="py-3 px-4">
+                            {[c.district, c.thana].filter(Boolean).join(', ')}
+                          </td>
                           <td className="py-3 px-4 text-xs text-slate-600">{c.address}</td>
+                          <td className="py-3 px-4 font-mono-nums">{c.ordersCount || 0}</td>
+                          <td className="py-3 px-4 font-mono-nums font-semibold">
+                            ৳{Number(c.totalSpent || 0).toLocaleString()}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

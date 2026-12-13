@@ -79,14 +79,57 @@ let claimedAdminHash: string | null = null;
 
 function normalizeCategories(list: Category[]): Category[] {
   const defMap = new Map(DEFAULT_CATEGORIES.map((d) => [d.id, d]));
+  const slugMap = new Map(DEFAULT_CATEGORIES.map((d) => [d.slug, d]));
   return list.map((c) => {
-    const def = defMap.get(c.id);
+    const def = defMap.get(c.id) || slugMap.get(c.slug);
     const rawImg = String(c.image || '').trim();
     if (def && isLegacyCategoryImage(rawImg)) {
       return { ...c, image: def.image };
     }
     return c;
   });
+}
+
+function mergeCustomersWithOrders(customers: CustomerProfile[], orders: Order[]): CustomerProfile[] {
+  const map = new Map<string, CustomerProfile>();
+  for (const c of customers) {
+    const key = String(c.phone || '').replace(/\D/g, '') || c.uid || c.email;
+    if (!key) continue;
+    map.set(key, {
+      ...c,
+      ordersCount: c.ordersCount || 0,
+      totalSpent: c.totalSpent || 0,
+    });
+  }
+  const sortedOrders = [...orders].sort((a, b) =>
+    String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+  );
+  for (const o of sortedOrders) {
+    const key = String(o.phone || '').replace(/\D/g, '') || o.userId || o.id;
+    if (!key) continue;
+    const prev = map.get(key);
+    const orderTotal = o.status === 'cancelled' ? 0 : Number(o.total || 0);
+    map.set(key, {
+      uid: prev?.uid && prev.uid !== 'guest' ? prev.uid : o.userId || 'guest',
+      name: o.customerName || prev?.name || '',
+      email: o.email || prev?.email || '',
+      phone: o.phone || prev?.phone || '',
+      district: o.district || prev?.district || '',
+      thana: o.thana || prev?.thana || '',
+      address: o.address || prev?.address || '',
+      wishlist: prev?.wishlist || [],
+      ordersCount: (prev?.ordersCount || 0) + 1,
+      totalSpent: (prev?.totalSpent || 0) + orderTotal,
+      lastOrderAt: o.createdAt || prev?.lastOrderAt || o.updatedAt,
+      createdAt: prev?.createdAt || o.createdAt,
+      updatedAt: o.updatedAt || o.createdAt || prev?.updatedAt,
+    });
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    String(b.lastOrderAt || b.updatedAt || b.createdAt || '').localeCompare(
+      String(a.lastOrderAt || a.updatedAt || a.createdAt || '')
+    )
+  );
 }
 
 function ensureProductSkus(list: Product[]): Product[] {
@@ -166,6 +209,15 @@ function loadRuntimeState() {
         const key = String(c.phone || '').replace(/\D/g, '') || c.uid;
         if (key) customersStore.set(key, c);
       }
+    }
+    const mergedCustomers = mergeCustomersWithOrders(
+      Array.from(customersStore.values()),
+      Array.from(ordersStore.values())
+    );
+    customersStore.clear();
+    for (const c of mergedCustomers) {
+      const key = String(c.phone || '').replace(/\D/g, '') || c.uid;
+      if (key) customersStore.set(key, c);
     }
     if (Array.isArray(raw.newsletter)) {
       for (const n of raw.newsletter) {
@@ -746,6 +798,7 @@ app.post('/api/orders', (req, res) => {
     email,
     phone,
     district,
+    thana,
     address,
     wishlist: customersStore.get(custKey)?.wishlist || [],
     createdAt: customersStore.get(custKey)?.createdAt || nowIso,
@@ -984,7 +1037,10 @@ app.get('/api/admin/dashboard', requireAdmin, (_req, res) => {
     orders: Array.from(ordersStore.values()).sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt)
     ),
-    customers: Array.from(customersStore.values()),
+    customers: mergeCustomersWithOrders(
+      Array.from(customersStore.values()),
+      Array.from(ordersStore.values())
+    ),
     newsletter: Array.from(newsletterStore.values()),
     steadfastConfigured: Boolean(
       process.env.STEADFAST_API_KEY && process.env.STEADFAST_SECRET_KEY
