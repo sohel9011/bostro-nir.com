@@ -755,6 +755,7 @@
         overflow: hidden;
         cursor: pointer;
         border-bottom: 1px solid #f1f5f9;
+        touch-action: pan-y;
       }
 
       .prod-img-wrap img {
@@ -764,6 +765,110 @@
         padding: 6px;
       }
 
+      .prod-slide-track {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+
+      .prod-slide-item {
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .prod-slide-count {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgba(17, 24, 39, 0.78);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.3;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .prod-slide-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid var(--border);
+        color: var(--primary);
+        font-size: 16px;
+        line-height: 1;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 3;
+      }
+
+      @media (min-width: 640px) {
+        .prod-slide-arrow {
+          display: flex;
+        }
+        .prod-card:hover .prod-slide-arrow {
+          opacity: 1;
+        }
+      }
+
+      .prod-slide-dots {
+        position: absolute;
+        bottom: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        z-index: 3;
+      }
+
+      .prod-slide-dot {
+        height: 5px;
+        border-radius: 9999px;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: width 0.25s ease, background-color 0.25s ease;
+      }
+
+      @media (max-width: 639px) {
+        .prod-slide-count {
+          top: 6px;
+          left: 6px;
+          font-size: 9px;
+          padding: 1px 5px;
+        }
+        .prod-slide-dots {
+          bottom: 5px;
+          gap: 3px;
+          padding: 2px 5px;
+        }
+        .prod-slide-dot {
+          height: 4px;
+        }
+      }
+
       .prod-float-actions {
         position: absolute;
         top: 10px;
@@ -771,6 +876,7 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+        z-index: 3;
       }
 
       .round-mini-btn {
@@ -1993,6 +2099,73 @@
         },
       ];
 
+      const ADMIN_LOCK_KEY = 'bostronir_admin_lock';
+      const ADMIN_SESSION_KEY = 'bostronir_admin_session_v1';
+      const ADMIN_TAB_KEY = 'bostronir_admin_tab_v1';
+
+      function isAdminLocked() {
+        try {
+          return localStorage.getItem(ADMIN_LOCK_KEY) === '1';
+        } catch {
+          return false;
+        }
+      }
+
+      function setAdminLocked(locked) {
+        try {
+          if (locked) localStorage.setItem(ADMIN_LOCK_KEY, '1');
+          else localStorage.removeItem(ADMIN_LOCK_KEY);
+        } catch {}
+      }
+
+      function loadStoredAdminSession() {
+        try {
+          const raw = sessionStorage.getItem(ADMIN_SESSION_KEY) || localStorage.getItem(ADMIN_SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.token === 'string' && parsed.token) {
+            return { token: parsed.token, email: String(parsed.email || '') };
+          }
+        } catch {}
+        return null;
+      }
+
+      function saveStoredAdminSession(token, email) {
+        try {
+          if (!token) {
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            localStorage.removeItem(ADMIN_SESSION_KEY);
+          } else {
+            const val = JSON.stringify({ token, email: email || '' });
+            sessionStorage.setItem(ADMIN_SESSION_KEY, val);
+            localStorage.setItem(ADMIN_SESSION_KEY, val);
+          }
+        } catch {}
+      }
+
+      function loadStoredAdminTab() {
+        try {
+          const t = sessionStorage.getItem(ADMIN_TAB_KEY) || localStorage.getItem(ADMIN_TAB_KEY);
+          if (t && ADMIN_TABS.some((tab) => tab.id === t)) return t;
+        } catch {}
+        return 'overview';
+      }
+
+      function saveStoredAdminTab(tab) {
+        try {
+          sessionStorage.setItem(ADMIN_TAB_KEY, tab);
+          localStorage.setItem(ADMIN_TAB_KEY, tab);
+        } catch {}
+      }
+
+      function getCleanBasePath() {
+        const p = window.location.pathname || '/';
+        const stripped = p.replace(/\/(admin|track|account)\/?$/i, '/');
+        return stripped || '/';
+      }
+
+      const restoredAdminSession = loadStoredAdminSession();
+
       // --- Application State ---
       const state = {
         route: getRouteFromHash(),
@@ -2037,8 +2210,8 @@
         firebaseUser: null,
         userProfile: null,
         userOrders: [],
-        adminToken: null,
-        adminEmail: '',
+        adminToken: restoredAdminSession?.token || null,
+        adminEmail: restoredAdminSession?.email || '',
         adminPassConfigured: null,
         adminSetupMode: false,
         adminAuthBusy: false,
@@ -2049,7 +2222,7 @@
         adminAuthErrorType: '',
         staticBackend: false,
         fbInitError: '',
-        adminTab: 'overview',
+        adminTab: loadStoredAdminTab(),
         adminSidebarOpen: false,
         adminOrders: [],
         adminCustomers: [],
@@ -2067,6 +2240,7 @@
         checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' },
         adminViewOrder: null,
         adminInvoiceOrder: null,
+        cardSlides: {},
         toast: '',
         errorMsg: '',
       };
@@ -2094,17 +2268,30 @@
 
       function getRouteFromHash() {
         const h = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-        if (h === 'track' || h === 'account' || h === 'admin') return h;
+        if (h === 'admin') {
+          setAdminLocked(true);
+          return 'admin';
+        }
         const p = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-        return p === 'track' || p === 'account' || p === 'admin' ? p : '';
+        const tail = p.split('/').pop() || '';
+        if (tail === 'admin') {
+          setAdminLocked(true);
+          return 'admin';
+        }
+        if (isAdminLocked()) {
+          return 'admin';
+        }
+        if (h === 'track' || h === 'account') return h;
+        return tail === 'track' || tail === 'account' ? tail : '';
       }
 
       function setProductHash(productId) {
         const nextHash = productId ? `#product/${encodeURIComponent(productId)}` : '';
         if (window.location.hash === nextHash) return;
-        if (!nextHash && window.location.pathname !== '/' && window.location.pathname !== '') {
+        const basePath = getCleanBasePath();
+        if (window.location.pathname !== basePath || !nextHash) {
           try {
-            window.history.replaceState(null, '', '/');
+            window.history.replaceState(null, '', `${basePath}${window.location.search}${nextHash}`);
             return;
           } catch {}
         }
@@ -2220,18 +2407,35 @@
       }
 
       function navigate(nextRoute) {
-        if (window.location.pathname !== '/' && window.location.pathname !== '') {
+        if (nextRoute === 'admin') {
+          setAdminLocked(true);
+        }
+        const nextHash = nextRoute ? `#${nextRoute}` : '';
+        const basePath = getCleanBasePath();
+        if (window.location.pathname !== basePath) {
           try {
-            window.history.replaceState(null, '', nextRoute ? `/#${nextRoute}` : '/');
+            window.history.replaceState(null, '', `${basePath}${window.location.search}${nextHash}`);
           } catch {
-            window.location.hash = nextRoute ? `#${nextRoute}` : '';
+            window.location.hash = nextHash;
           }
-        } else {
-          window.location.hash = nextRoute ? `#${nextRoute}` : '';
+        } else if (!nextHash) {
+          if (window.location.hash) {
+            try {
+              window.history.replaceState(null, '', `${basePath}${window.location.search}`);
+            } catch {
+              window.location.hash = '';
+            }
+          }
+        } else if (window.location.hash !== nextHash) {
+          window.location.hash = nextHash;
         }
         state.route = nextRoute;
-        if (nextRoute === 'admin' && !state.adminToken) {
-          ensureAdminAuthStatus();
+        if (nextRoute === 'admin') {
+          if (state.adminToken) {
+            loadAdminDashboard();
+          } else {
+            ensureAdminAuthStatus();
+          }
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         render(true);
@@ -2325,6 +2529,7 @@
               } catch {}
               if (res?.user) {
                 if (wasAdminRedirect || state.route === 'admin') {
+                  setAdminLocked(true);
                   state.route = 'admin';
                   await exchangeGoogleAdminToken(res.user);
                 }
@@ -2338,6 +2543,16 @@
           onAuthStateChanged(fbAuth, async (user) => {
             state.firebaseUser = user;
             if (user && state.route === 'account') loadAccountData();
+            if (state.route === 'admin' && !state.adminLoggedOut && user && isAuthorizedAdminEmail(user)) {
+              if (!state.adminToken) {
+                await exchangeGoogleAdminToken(user);
+                return;
+              }
+              if (state.staticBackend || state.adminToken === 'firebase-auth-admin') {
+                await loadAdminDashboard();
+                return;
+              }
+            }
             syncAdminFormDraft();
             render();
           });
@@ -2358,6 +2573,7 @@
         state.firebaseUser = null;
         state.adminToken = null;
         state.adminEmail = '';
+        saveStoredAdminSession(null);
         state.errorMsg = msg || (state.lang === 'bn'
           ? 'শুধু অনুমোদিত অ্যাডমিন (sohel901190@gmail.com) প্রবেশ করতে পারবেন।'
           : 'Access denied. Only authorized admin (sohel901190@gmail.com) is allowed.');
@@ -2373,6 +2589,7 @@
           if (state.staticBackend) {
             state.adminToken = 'firebase-auth-admin';
             state.adminEmail = user.email;
+            saveStoredAdminSession(state.adminToken, state.adminEmail);
             state.errorMsg = '';
             await loadAdminDashboard();
             render(true);
@@ -2388,6 +2605,7 @@
             state.staticBackend = true;
             state.adminToken = 'firebase-auth-admin';
             state.adminEmail = user.email;
+            saveStoredAdminSession(state.adminToken, state.adminEmail);
             state.errorMsg = '';
             await loadAdminDashboard();
             render(true);
@@ -2397,6 +2615,7 @@
           if (r.ok && d.token) {
             state.adminToken = d.token;
             state.adminEmail = d.email || user.email || '';
+            saveStoredAdminSession(state.adminToken, state.adminEmail);
             state.errorMsg = '';
             await loadAdminDashboard();
             render(true);
@@ -2792,6 +3011,7 @@
           const d = await r.json().catch(() => ({}));
           if (r.status === 401 || r.status === 403) {
             state.adminToken = null;
+            saveStoredAdminSession(null);
           }
           throw new Error(d.error || 'Server sync failed');
         }
@@ -2871,6 +3091,10 @@
       }
 
       async function loadFirestoreAdminDashboard() {
+        if (!fbDb) await initFirebase().catch(() => {});
+        if (fbAuth && typeof fbAuth.authStateReady === 'function') {
+          await fbAuth.authStateReady().catch(() => {});
+        }
         if (!fbDb || !isGoogleAdmin()) return;
         try {
           const [metaSnap, setSnap, catSnap, banSnap, prodSnap, coupSnap, revSnap, ordSnap, custSnap, newsSnap] = await Promise.all([
@@ -2925,7 +3149,17 @@
             return;
           }
           if (r.status === 401 || r.status === 403) {
+            if (!fbAuth) await initFirebase().catch(() => {});
+            if (fbAuth && typeof fbAuth.authStateReady === 'function') {
+              await fbAuth.authStateReady().catch(() => {});
+            }
+            if (!state.adminLoggedOut && fbAuth?.currentUser && isAuthorizedAdminEmail(fbAuth.currentUser)) {
+              state.adminToken = null;
+              await exchangeGoogleAdminToken(fbAuth.currentUser);
+              return;
+            }
             state.adminToken = null;
+            saveStoredAdminSession(null);
             state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.';
             render(true);
             return;
@@ -3068,7 +3302,10 @@
         const discPct = hasDisc ? Math.round(((cmpNum - priceNum) / cmpNum) * 100) : 0;
         const isWish = state.wishlist.includes(p.id);
         const isComp = state.compareIds.includes(p.id);
-        const imgUrl = safeUrl(p.images?.[0] || '');
+        const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
+        const imgCount = imgs.length;
+        const curSlide = imgCount > 1 ? ((state.cardSlides[p.id] || 0) % imgCount) : 0;
+        const trackImgs = imgCount > 1 ? [...imgs, imgs[0]] : imgs;
         const sizes = parseVariantList(p.sizes);
         const colors = parseVariantList(p.colors);
 
@@ -3077,9 +3314,29 @@
             <div>
               <div class="prod-img-wrap" data-action="open-pdp" data-id="${esc(p.id)}">
                 ${
-                  imgUrl
-                    ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
-                    : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
+                  imgCount > 1
+                    ? `<div class="prod-slide-track" data-prod-track="${esc(p.id)}" style="transform:translateX(-${curSlide * 100}%);">
+                         ${trackImgs
+                           .map(
+                             (u, idx) =>
+                               `<div class="prod-slide-item"><img src="${esc(u)}" alt="${esc(title)} ${(idx % imgCount) + 1}" referrerpolicy="no-referrer" ${idx > 0 ? 'loading="lazy"' : ''} /></div>`
+                           )
+                           .join('')}
+                       </div>
+                       <span class="prod-slide-count font-mono-nums" data-prod-count="${esc(p.id)}">${curSlide + 1}/${imgCount}</span>
+                       <button type="button" class="prod-slide-arrow" style="left:8px;" data-action="card-slide-prev" data-id="${esc(p.id)}" aria-label="Previous photo">&#8249;</button>
+                       <button type="button" class="prod-slide-arrow" style="right:8px;" data-action="card-slide-next" data-id="${esc(p.id)}" aria-label="Next photo">&#8250;</button>
+                       <div class="prod-slide-dots" data-prod-dots="${esc(p.id)}">
+                         ${imgs
+                           .map(
+                             (_, idx) =>
+                               `<button type="button" class="prod-slide-dot" data-action="card-slide-dot" data-id="${esc(p.id)}" data-idx="${idx}" aria-label="Photo ${idx + 1}" style="width:${idx === curSlide ? '14px' : '5px'};background:${idx === curSlide ? 'var(--accent)' : 'rgba(100,116,139,0.55)'};"></button>`
+                           )
+                           .join('')}
+                       </div>`
+                    : imgCount === 1
+                      ? `<img src="${esc(imgs[0])}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
+                      : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
                 }
                 <div class="prod-float-actions">
                   <button type="button" class="round-mini-btn ${isWish ? 'active-red' : ''}" data-action="toggle-wish" data-id="${esc(p.id)}" aria-label="Wishlist">${svgHeart(isWish)}</button>
@@ -4080,7 +4337,10 @@
           return `
             <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fafafa;">
               <div class="card" style="max-width:420px;width:100%;padding:28px;">
-                <button type="button" class="btn-outline" style="margin-bottom:16px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                  <button type="button" class="btn-outline" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
+                  <button type="button" class="modal-close-x" data-action="go-home" aria-label="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}" title="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}">${svgClose}</button>
+                </div>
                 <h1 style="font-size:20px;margin:0 0 4px;">${l === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Portal Sign In'}</h1>
                 <p style="font-size:12px;color:var(--muted);margin:0 0 16px;">
                   ${state.adminSetupMode ? (l === 'bn' ? 'প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট ও লগইন করুন' : 'First-run admin passcode setup & login') : (l === 'bn' ? 'অনুমোদিত অ্যাডমিন তথ্য দিয়ে প্রবেশ করুন' : 'Enter authorized administrator credentials')}
@@ -4999,6 +5259,7 @@
             render();
             break;
           case 'go-home':
+            setAdminLocked(false);
             state.selectedCategoryId = 'all';
             state.activeProduct = null;
             state.cartOpen = false;
@@ -5079,26 +5340,59 @@
             state.compareOpen = false;
             render();
             break;
+          case 'card-slide-prev': {
+            const pid = btn.dataset.id;
+            if (pid) {
+              manualSlideCooldown[pid] = Date.now() + 4500;
+              advanceProdCardSlide(pid, -1);
+            }
+            break;
+          }
+          case 'card-slide-next': {
+            const pid = btn.dataset.id;
+            if (pid) {
+              manualSlideCooldown[pid] = Date.now() + 4500;
+              advanceProdCardSlide(pid, 1);
+            }
+            break;
+          }
+          case 'card-slide-dot': {
+            const pid = btn.dataset.id;
+            const idx = Number(btn.dataset.idx || 0);
+            if (pid) {
+              manualSlideCooldown[pid] = Date.now() + 4500;
+              setProdCardSlideIndex(pid, idx);
+            }
+            break;
+          }
           case 'quick-add': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
-            const color = parseVariantList(p.colors, ['Standard'])[0];
+            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
+            const slideIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
+            const colors = parseVariantList(p.colors, []);
+            const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
             const size = parseVariantList(p.sizes, ['Free Size'])[0];
-            addItemsToCart([{ key: `${p.id}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color, size, quantity: 1, stock: p.stock }], false);
+            const img = imgs[slideIdx] || imgs[0] || '';
+            addItemsToCart([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], false);
             break;
           }
           case 'open-pdp': {
+            if (Date.now() < suppressCardOpenUntil) break;
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
+            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
+            const startIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
+            const colors = parseVariantList(p.colors, []);
             state.route = '';
             state.compareOpen = false;
             state.cartOpen = false;
             state.mobileMenuOpen = false;
             state.showSearch = false;
             state.activeProduct = p;
-            state.pdpImgIdx = 0;
+            state.pdpImgIdx = startIdx;
             state.pdpShowVideo = false;
-            state.pdpColor = parseVariantList(p.colors, ['Standard'])[0];
+            state.pdpColor = colors.length > 0 || startIdx > 0 ? getColorForImage(p, startIdx) : 'Standard';
             state.pdpSize = parseVariantList(p.sizes, ['Free Size'])[0];
             state.pdpQty = 1;
             state.pdpVariants = [];
@@ -5391,6 +5685,7 @@
             break;
           case 'admin-tab':
             state.adminTab = btn.dataset.tab || 'overview';
+            saveStoredAdminTab(state.adminTab);
             if (state.adminTab === 'add_product') {
               state.adminEditProduct = null;
               state.adminDraftForm = null;
@@ -5415,6 +5710,7 @@
             if (fbAuth) await signOut(fbAuth).catch(() => {});
             state.adminToken = null;
             state.adminEmail = '';
+            saveStoredAdminSession(null);
             render();
             break;
           case 'admin-new-product':
@@ -5423,6 +5719,7 @@
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'add_product';
+            saveStoredAdminTab('add_product');
             render(true);
             break;
           case 'admin-edit-prod': {
@@ -5433,6 +5730,7 @@
             state.adminDraftImages = [...(p.images || [])];
             state.adminDraftSections = [...(p.sections || [])];
             state.adminTab = 'add_product';
+            saveStoredAdminTab('add_product');
             render(true);
             break;
           }
@@ -6166,6 +6464,7 @@
                 }
                 state.adminToken = 'firebase-auth-admin';
                 state.adminEmail = cred.user.email || emailVal;
+                saveStoredAdminSession(state.adminToken, state.adminEmail);
                 state.adminInputPass = '';
                 state.adminShowPass = false;
                 await loadAdminDashboard();
@@ -6197,6 +6496,7 @@
             }
             state.adminToken = d.token;
             state.adminEmail = d.email || emailVal;
+            saveStoredAdminSession(state.adminToken, state.adminEmail);
             state.adminInputPass = '';
             state.adminShowPass = false;
             if (!fbAuth) await initFirebase().catch(() => {});
@@ -6273,6 +6573,7 @@
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'products';
+            saveStoredAdminTab('products');
             await pushRamSync({ products: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
             notify(cloudOk ? 'Product published & synced across devices!' : 'Published on server (Connect Google Cloud Sync for all devices)');
           } catch (err) {
@@ -6499,10 +6800,19 @@
 
       // --- Boot App ---
       window.addEventListener('hashchange', () => {
-        state.route = getRouteFromHash();
+        const nextR = getRouteFromHash();
+        if (isAdminLocked() && (nextR !== 'admin' || window.location.hash.toLowerCase() !== '#admin')) {
+          navigate('admin');
+          return;
+        }
+        state.route = nextR;
         syncActiveProductFromHash();
-        if (state.route === 'admin' && !state.adminToken) {
-          ensureAdminAuthStatus();
+        if (state.route === 'admin') {
+          if (state.adminToken) {
+            loadAdminDashboard();
+          } else {
+            ensureAdminAuthStatus();
+          }
         }
         render();
       });
@@ -6546,8 +6856,20 @@
       });
 
       render();
-      if (state.route === 'admin' && !state.adminToken) {
-        ensureAdminAuthStatus();
+      if (state.route === 'admin') {
+        const basePath = getCleanBasePath();
+        if (window.location.hash.toLowerCase() !== '#admin') {
+          try {
+            window.history.replaceState(null, '', `${basePath}${window.location.search}#admin`);
+          } catch {
+            window.location.hash = '#admin';
+          }
+        }
+        if (state.adminToken) {
+          loadAdminDashboard();
+        } else {
+          ensureAdminAuthStatus();
+        }
       }
       Promise.all([fetchCatalogFromServer(true), initFirebase()]).then(() => {
         checkAndHydrateCloud();
@@ -6577,6 +6899,119 @@
           setHeroSlide(state.heroSlide + 1);
         }
       }, 4500);
+
+      // --- Product Card Multi-Image Banner-Style Auto Slider ---
+      const manualSlideCooldown = Object.create(null);
+      let suppressCardOpenUntil = 0;
+      let cardSwipeTouch = null;
+
+      function updateProdCardUi(prodId, realIdx, imgCount, slideTargetIdx, instantResetOnWrap) {
+        document.querySelectorAll('.prod-slide-count[data-prod-count]').forEach((el) => {
+          if (el.getAttribute('data-prod-count') === prodId) {
+            el.textContent = `${realIdx + 1}/${imgCount}`;
+          }
+        });
+        document.querySelectorAll('.prod-slide-dots[data-prod-dots]').forEach((wrap) => {
+          if (wrap.getAttribute('data-prod-dots') !== prodId) return;
+          wrap.querySelectorAll('.prod-slide-dot').forEach((dot, idx) => {
+            dot.style.width = idx === realIdx ? '14px' : '5px';
+            dot.style.background = idx === realIdx ? 'var(--accent)' : 'rgba(100,116,139,0.55)';
+          });
+        });
+        document.querySelectorAll('.prod-slide-track[data-prod-track]').forEach((track) => {
+          if (track.getAttribute('data-prod-track') !== prodId) return;
+          if (track._wrapTimer) {
+            clearTimeout(track._wrapTimer);
+            track._wrapTimer = null;
+          }
+          track.style.transition = '';
+          track.style.transform = `translateX(-${slideTargetIdx * 100}%)`;
+          if (instantResetOnWrap) {
+            track._wrapTimer = setTimeout(() => {
+              track._wrapTimer = null;
+              track.style.transition = 'none';
+              track.style.transform = 'translateX(0%)';
+              void track.offsetWidth;
+              track.style.transition = '';
+            }, 720);
+          }
+        });
+      }
+
+      function setProdCardSlideIndex(prodId, targetIdx) {
+        const p = state.products.find((x) => x.id === prodId);
+        const imgs = (Array.isArray(p?.images) ? p.images : []).map(safeUrl).filter(Boolean);
+        const n = imgs.length;
+        if (n <= 1) return;
+        const nextReal = ((targetIdx % n) + n) % n;
+        state.cardSlides[prodId] = nextReal;
+        updateProdCardUi(prodId, nextReal, n, nextReal, false);
+      }
+
+      function advanceProdCardSlide(prodId, delta) {
+        const p = state.products.find((x) => x.id === prodId);
+        const imgs = (Array.isArray(p?.images) ? p.images : []).map(safeUrl).filter(Boolean);
+        const n = imgs.length;
+        if (n <= 1) return;
+        const cur = ((state.cardSlides[prodId] || 0) % n + n) % n;
+        if (delta > 0 && cur === n - 1) {
+          state.cardSlides[prodId] = 0;
+          updateProdCardUi(prodId, 0, n, n, true);
+          return;
+        }
+        const nextReal = ((cur + delta) % n + n) % n;
+        state.cardSlides[prodId] = nextReal;
+        updateProdCardUi(prodId, nextReal, n, nextReal, false);
+      }
+
+      document.addEventListener('touchstart', (e) => {
+        const wrap = e.target?.closest?.('.prod-img-wrap[data-id]');
+        if (!wrap || !e.touches || e.touches.length !== 1) return;
+        const pid = wrap.getAttribute('data-id');
+        if (!pid || !wrap.querySelector('.prod-slide-track')) return;
+        cardSwipeTouch = { pid, x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!cardSwipeTouch || !e.changedTouches || e.changedTouches.length === 0) {
+          cardSwipeTouch = null;
+          return;
+        }
+        const dx = e.changedTouches[0].clientX - cardSwipeTouch.x;
+        const dy = e.changedTouches[0].clientY - cardSwipeTouch.y;
+        const pid = cardSwipeTouch.pid;
+        cardSwipeTouch = null;
+        if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+          suppressCardOpenUntil = Date.now() + 380;
+          manualSlideCooldown[pid] = Date.now() + 4500;
+          advanceProdCardSlide(pid, dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      setInterval(() => {
+        if (
+          document.hidden ||
+          state.route !== '' ||
+          state.activeProduct ||
+          state.checkoutOpen ||
+          state.cartOpen ||
+          state.compareOpen
+        ) {
+          return;
+        }
+        const now = Date.now();
+        const tracks = document.querySelectorAll('.prod-slide-track[data-prod-track]');
+        const seen = new Set();
+        tracks.forEach((tr) => {
+          const pid = tr.getAttribute('data-prod-track');
+          if (!pid || seen.has(pid)) return;
+          seen.add(pid);
+          if ((manualSlideCooldown[pid] || 0) > now) return;
+          const card = tr.closest('.prod-card');
+          if (card && card.matches(':hover')) return;
+          advanceProdCardSlide(pid, 1);
+        });
+      }, 2800);
     </script>
   </body>
 </html>

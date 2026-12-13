@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { ArrowLeft, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
 import type { Language } from '../../types/store';
 import { auth, signInWithGoogleSmart } from '../../lib/firebase';
 
@@ -147,14 +147,25 @@ export function AdminLogin({ lang, onSuccess, onBack }: AdminLoginProps) {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-[#FAFAFA]">
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-7 shadow-sm">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#111827] mb-5 cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
-        </button>
+        <div className="flex items-center justify-between mb-5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#111827] cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}
+            title={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}
+            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-[#111827] hover:bg-slate-50 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         <div className="flex items-center gap-3 mb-2">
           <div className="w-10 h-10 rounded-xl bg-[#111827] text-white flex items-center justify-center">

@@ -133,7 +133,23 @@ export function AdminDashboard({
   onLogout,
   onBackToStore,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    try {
+      const saved = sessionStorage.getItem('bostronir_admin_tab_v1') || localStorage.getItem('bostronir_admin_tab_v1');
+      if (saved && TABS.some((t) => t.id === saved)) return saved as AdminTab;
+    } catch {
+      // ignore
+    }
+    return 'overview';
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('bostronir_admin_tab_v1', activeTab);
+      localStorage.setItem('bostronir_admin_tab_v1', activeTab);
+    } catch {
+      // ignore
+    }
+  }, [activeTab]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
@@ -961,6 +977,15 @@ export function AdminDashboard({
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Sync</span>
+            </button>
+            <button
+              type="button"
+              onClick={onBackToStore}
+              aria-label={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}
+              title={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}
+              className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#111827] hover:bg-slate-50 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
         </header>

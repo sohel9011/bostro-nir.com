@@ -28,7 +28,7 @@ const PORT =
     ? Number(process.env.PORT || 3000)
     : 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'sohel901190@gmail.com').trim().toLowerCase();
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+let runtimeSessionSecret = (process.env.SESSION_SECRET || '').trim();
 
 // Load Firebase project ID safely for ID token audience/issuer verification
 let FIREBASE_PROJECT_ID = '';
@@ -163,6 +163,9 @@ function loadRuntimeState() {
   try {
     if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
     const raw = JSON.parse(fs.readFileSync(RUNTIME_STATE_FILE, 'utf8'));
+    if (!runtimeSessionSecret && typeof raw.sessionSecret === 'string' && raw.sessionSecret.length >= 32) {
+      runtimeSessionSecret = raw.sessionSecret;
+    }
     if (typeof raw.claimedAdminHash === 'string' && raw.claimedAdminHash.includes(':')) {
       claimedAdminHash = raw.claimedAdminHash;
     }
@@ -250,6 +253,7 @@ function loadRuntimeState() {
 function saveRuntimeState() {
   try {
     const payload = {
+      sessionSecret: process.env.SESSION_SECRET ? undefined : runtimeSessionSecret,
       claimedAdminHash,
       version: catalogCache.version,
       cloudVersion: catalogCache.cloudVersion,
@@ -272,6 +276,10 @@ function saveRuntimeState() {
 }
 
 loadRuntimeState();
+if (!runtimeSessionSecret) {
+  runtimeSessionSecret = crypto.randomBytes(32).toString('hex');
+  saveRuntimeState();
+}
 
 function hashPasscode(passcode: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -310,7 +318,7 @@ interface AdminTokenPayload {
 
 function signAdminToken(payload: AdminTokenPayload): string {
   const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  const sig = crypto.createHmac('sha256', runtimeSessionSecret).update(body).digest('base64url');
   return `${body}.${sig}`;
 }
 
@@ -318,7 +326,7 @@ function verifyAdminToken(token: string): AdminTokenPayload | null {
   try {
     const [body, sig] = token.split('.');
     if (!body || !sig) return null;
-    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+    const expectedSig = crypto.createHmac('sha256', runtimeSessionSecret).update(body).digest('base64url');
     if (!safeTimingEqualStrings(sig, expectedSig)) return null;
     const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as AdminTokenPayload;
     if (!parsed || typeof parsed.exp !== 'number' || Date.now() > parsed.exp) return null;

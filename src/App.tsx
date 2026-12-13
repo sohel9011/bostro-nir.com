@@ -39,13 +39,68 @@ const SECTION_ORDER: ProductSection[] = [
   'you_may_like',
 ];
 
+const ADMIN_LOCK_KEY = 'bostronir_admin_lock';
+const ADMIN_SESSION_KEY = 'bostronir_admin_session_v1';
+
+function isAdminLocked(): boolean {
+  try {
+    return localStorage.getItem(ADMIN_LOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setAdminLocked(locked: boolean): void {
+  try {
+    if (locked) localStorage.setItem(ADMIN_LOCK_KEY, '1');
+    else localStorage.removeItem(ADMIN_LOCK_KEY);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+function loadStoredAdminSession(): { token: string; email: string } | null {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY) || localStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: string; email?: string };
+    if (parsed && typeof parsed.token === 'string' && parsed.token) {
+      return { token: parsed.token, email: String(parsed.email || '') };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function saveStoredAdminSession(token: string | null, email?: string): void {
+  try {
+    if (!token) {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+    } else {
+      const val = JSON.stringify({ token, email: email || '' });
+      sessionStorage.setItem(ADMIN_SESSION_KEY, val);
+      localStorage.setItem(ADMIN_SESSION_KEY, val);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 function getRouteFromHash(): string {
-  const raw = window.location.hash.replace(/^#/, '').trim();
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
   const lower = raw.toLowerCase();
+  if (lower === 'admin') {
+    setAdminLocked(true);
+    return 'admin';
+  }
+  if (isAdminLocked()) {
+    return 'admin';
+  }
   if (
     lower === 'track' ||
     lower === 'account' ||
-    lower === 'admin' ||
     lower === 'cart' ||
     lower === 'checkout' ||
     lower === 'compare'
@@ -110,20 +165,42 @@ export default function App() {
     }
   });
 
-  // Firebase Auth & Admin Session Token (strictly held in React memory only)
+  // Firebase Auth & Admin Session Token
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [adminEmail, setAdminEmail] = useState<string>('');
+  const [adminToken, setAdminToken] = useState<string | null>(() => loadStoredAdminSession()?.token || null);
+  const [adminEmail, setAdminEmail] = useState<string>(() => loadStoredAdminSession()?.email || '');
 
   const navigate = useCallback((nextRoute: string) => {
-    window.location.hash = nextRoute ? `#${nextRoute}` : '';
+    if (nextRoute === 'admin') {
+      setAdminLocked(true);
+    }
+    const nextHash = nextRoute ? `#${nextRoute}` : '';
+    if (!nextHash && window.location.hash) {
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      } catch {
+        window.location.hash = '';
+      }
+    } else if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
     setRoute(nextRoute);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
+    if (route === 'admin' && window.location.hash.toLowerCase() !== '#admin') {
+      window.location.hash = '#admin';
+    }
+  }, [route]);
+
+  useEffect(() => {
     const onHashChange = () => {
-      setRoute(getRouteFromHash());
+      const nextR = getRouteFromHash();
+      if (isAdminLocked() && window.location.hash.toLowerCase() !== '#admin') {
+        window.location.hash = '#admin';
+      }
+      setRoute(nextR);
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -236,8 +313,10 @@ export default function App() {
           });
           const data = (await res.json()) as { token?: string; email?: string };
           if (res.ok && data.token) {
+            const email = data.email || redirectedUser.email || '';
             setAdminToken(data.token);
-            setAdminEmail(data.email || redirectedUser.email || '');
+            setAdminEmail(email);
+            saveStoredAdminSession(data.token, email);
           }
         } catch {
           // ignore
@@ -380,6 +459,11 @@ export default function App() {
   );
 
   // Admin Route View
+  const exitAdminToStore = () => {
+    setAdminLocked(false);
+    navigate('');
+  };
+
   if (route === 'admin') {
     if (!adminToken) {
       return (
@@ -388,8 +472,9 @@ export default function App() {
           onSuccess={(token, email) => {
             setAdminToken(token);
             setAdminEmail(email);
+            saveStoredAdminSession(token, email);
           }}
-          onBack={() => navigate('')}
+          onBack={exitAdminToStore}
         />
       );
     }
@@ -407,8 +492,9 @@ export default function App() {
         onLogout={() => {
           setAdminToken(null);
           setAdminEmail('');
+          saveStoredAdminSession(null);
         }}
-        onBackToStore={() => navigate('')}
+        onBackToStore={exitAdminToStore}
       />
     );
   }
