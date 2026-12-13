@@ -2062,6 +2062,8 @@
         adminDraftForm: null,
         adminDraftImages: [],
         adminDraftSections: [],
+        adminEditCategory: null,
+        adminCatDraft: null,
         checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' },
         adminViewOrder: null,
         adminInvoiceOrder: null,
@@ -2164,6 +2166,23 @@
             address: getCf('address'),
             note: getCf('note'),
             trxId: cf.querySelector('[name="trxId"]') ? getCf('trxId') : (state.checkoutDraft?.trxId || ''),
+          };
+        }
+
+        const catF = document.getElementById('admin-cat-form');
+        if (catF) {
+          const getCat = (name) => catF.querySelector(`[name="${name}"]`)?.value ?? '';
+          const urlVal = getCat('imageUrl').trim();
+          const prevImg = state.adminCatDraft?.image ?? state.adminEditCategory?.image ?? '';
+          state.adminCatDraft = {
+            nameBn: getCat('nameBn'),
+            nameEn: getCat('nameEn'),
+            slug: getCat('slug'),
+            sortOrder: getCat('sortOrder'),
+            descriptionBn: getCat('descriptionBn'),
+            descriptionEn: getCat('descriptionEn'),
+            active: Boolean(catF.querySelector('[name="active"]')?.checked),
+            image: urlVal || prevImg,
           };
         }
       }
@@ -4458,29 +4477,106 @@
             `;
           }
 
-          case 'categories':
+          case 'categories': {
+            const ec = state.adminEditCategory;
+            const cd = state.adminCatDraft || {};
+            const cNameBn = cd.nameBn ?? ec?.nameBn ?? '';
+            const cNameEn = cd.nameEn ?? ec?.nameEn ?? '';
+            const cSlug = cd.slug ?? ec?.slug ?? '';
+            const cSort = cd.sortOrder ?? (ec ? String(ec.sortOrder ?? 1) : String(state.categories.length + 1));
+            const cDescBn = cd.descriptionBn ?? ec?.descriptionBn ?? '';
+            const cDescEn = cd.descriptionEn ?? ec?.descriptionEn ?? '';
+            const cActive = cd.active !== undefined ? Boolean(cd.active) : (ec ? ec.active !== false : true);
+            const cImg = cd.image !== undefined ? cd.image : (ec?.image || '');
+            const cImgUrlVal = cImg && !cImg.startsWith('data:') ? cImg : '';
+
             return `
               <div class="grid-2">
                 <form id="admin-cat-form" class="card" style="display:flex;flex-direction:column;gap:10px;height:fit-content;">
-                  <strong>Add Category</strong>
-                  <input name="nameBn" required placeholder="Category Name (BN)" class="input" />
-                  <input name="nameEn" placeholder="Category Name (EN)" class="input" />
-                  <input id="cat-img-upload" type="file" accept="image/*" style="font-size:12px;" />
-                  <button type="submit" class="btn-dark">Save Category</button>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <strong>${ec ? `Edit Category: ${esc(ec.nameBn || ec.nameEn)}` : 'Add Category'}</strong>
+                    ${ec ? `<button type="button" class="btn-outline" style="padding:4px 10px;font-size:11.5px;" data-action="admin-cancel-cat">Cancel</button>` : ''}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:12px;padding:10px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
+                    ${
+                      cImg
+                        ? `<img src="${esc(safeUrl(cImg))}" alt="" style="width:68px;height:68px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:8px;flex-shrink:0;" />`
+                        : `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:#e2e8f0;color:#64748b;font-size:11px;border-radius:8px;flex-shrink:0;">No Image</div>`
+                    }
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                      <label class="field-label" style="margin:0;">Category Image (Upload or URL)</label>
+                      <input id="cat-img-upload" type="file" accept="image/*" style="font-size:12px;" />
+                      <input name="imageUrl" value="${esc(cImgUrlVal)}" placeholder="${cImg.startsWith('data:') ? 'Uploaded photo ready (or paste new https:// URL)' : 'https://... image URL (optional)'}" class="input" style="padding:6px 8px;font-size:12px;" />
+                      ${cImg ? `<button type="button" class="btn-outline" style="width:fit-content;padding:3px 8px;font-size:11px;color:#b91c1c;" data-action="admin-clear-cat-img">Remove Photo</button>` : ''}
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap:8px;">
+                    <div>
+                      <label class="field-label">Category Name (BN) *</label>
+                      <input name="nameBn" required value="${esc(cNameBn)}" placeholder="e.g. ট্রাউজার" class="input" />
+                    </div>
+                    <div>
+                      <label class="field-label">Category Name (EN)</label>
+                      <input name="nameEn" value="${esc(cNameEn)}" placeholder="e.g. Trousers" class="input" />
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap:8px;">
+                    <div>
+                      <label class="field-label">URL Slug (optional)</label>
+                      <input name="slug" value="${esc(cSlug)}" placeholder="trouser" class="input font-mono-nums" />
+                    </div>
+                    <div>
+                      <label class="field-label">Sort Order</label>
+                      <input name="sortOrder" type="number" min="0" value="${esc(cSort)}" class="input font-mono-nums" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="field-label">Description (BN, optional)</label>
+                    <input name="descriptionBn" value="${esc(cDescBn)}" placeholder="সংক্ষিপ্ত বিবরণ" class="input" />
+                  </div>
+                  <div>
+                    <label class="field-label">Description (EN, optional)</label>
+                    <input name="descriptionEn" value="${esc(cDescEn)}" placeholder="Short description" class="input" />
+                  </div>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                    <input type="checkbox" name="active" ${cActive ? 'checked' : ''} />
+                    <span>Show on Storefront (Active)</span>
+                  </label>
+                  <button type="submit" class="btn-dark">${ec ? 'Save Changes' : 'Save Category'}</button>
                 </form>
                 <div class="card">
-                  <strong style="display:block;margin-bottom:12px;">Active Categories (${state.categories.length})</strong>
+                  <strong style="display:block;margin-bottom:12px;">Categories (${state.categories.length})</strong>
                   ${state.categories
+                    .slice()
+                    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
                     .map(
-                      (c) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
-                        <div><strong>${esc(c.nameBn)}</strong> <span style="font-size:12px;color:var(--muted);">(${esc(c.nameEn)})</span></div>
-                        <button type="button" class="btn-outline" style="color:#b91c1c;" data-action="admin-del-cat" data-id="${esc(c.id)}">Delete</button>
+                      (c) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                          ${
+                            c.image
+                              ? `<img src="${esc(safeUrl(c.image))}" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:contain;background:#f8fafc;border:1px solid var(--border);flex-shrink:0;" />`
+                              : `<div style="width:46px;height:46px;border-radius:8px;background:#f1f5f9;flex-shrink:0;"></div>`
+                          }
+                          <div style="min-width:0;">
+                            <div style="font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                              <span>${esc(c.nameBn)}</span>
+                              <span style="font-size:11.5px;font-weight:400;color:var(--muted);">(${esc(c.nameEn)})</span>
+                              ${c.active === false ? '<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;">Hidden</span>' : ''}
+                            </div>
+                            <div class="font-mono-nums" style="font-size:11px;color:var(--muted);">Order: ${Number(c.sortOrder || 0)} · /${esc(c.slug || c.id)}</div>
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-shrink:0;">
+                          <button type="button" class="btn-outline" style="padding:5px 10px;font-size:12px;" data-action="admin-edit-cat" data-id="${esc(c.id)}">Edit</button>
+                          <button type="button" class="btn-outline" style="padding:5px 10px;font-size:12px;color:#b91c1c;" data-action="admin-del-cat" data-id="${esc(c.id)}">Delete</button>
+                        </div>
                       </div>`
                     )
                     .join('')}
                 </div>
               </div>
             `;
+          }
 
           case 'orders': {
             const ol = state.lang;
@@ -4825,6 +4921,27 @@
               render(true);
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to process photo(s)';
+              render(true);
+            } finally {
+              e.target.value = '';
+            }
+          };
+        }
+
+        const catPhotoInput = document.getElementById('cat-img-upload');
+        if (catPhotoInput) {
+          catPhotoInput.onchange = async (e) => {
+            try {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              syncAdminFormDraft();
+              notify(state.lang === 'bn' ? 'ছবি প্রস্তুত হচ্ছে...' : 'Processing photo...');
+              const url = await compressImage(f, 600, 0.78, 150000);
+              state.adminCatDraft = { ...(state.adminCatDraft || {}), image: url };
+              state.errorMsg = '';
+              render(true);
+            } catch (err) {
+              state.errorMsg = err instanceof Error ? err.message : 'Failed to process category image';
               render(true);
             } finally {
               e.target.value = '';
@@ -5367,6 +5484,37 @@
             if (skuInp) skuInp.value = generateNextSku(state.products, state.adminEditProduct?.id || '');
             break;
           }
+          case 'admin-edit-cat': {
+            const cat = state.categories.find((c) => c.id === btn.dataset.id);
+            if (!cat) break;
+            state.adminEditCategory = cat;
+            state.adminCatDraft = {
+              nameBn: cat.nameBn || '',
+              nameEn: cat.nameEn || '',
+              slug: cat.slug || cat.id,
+              sortOrder: String(cat.sortOrder ?? 1),
+              descriptionBn: cat.descriptionBn || '',
+              descriptionEn: cat.descriptionEn || '',
+              active: cat.active !== false,
+              image: cat.image || '',
+            };
+            render(true);
+            document.getElementById('admin-cat-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            break;
+          }
+          case 'admin-cancel-cat':
+            state.adminEditCategory = null;
+            state.adminCatDraft = null;
+            render(true);
+            break;
+          case 'admin-clear-cat-img':
+            syncAdminFormDraft();
+            state.adminCatDraft = { ...(state.adminCatDraft || {}), image: '' };
+            if (state.adminEditCategory) {
+              state.adminEditCategory = { ...state.adminEditCategory, image: '' };
+            }
+            render(true);
+            break;
           case 'admin-del-cat': {
             try {
               state.errorMsg = '';
@@ -5374,6 +5522,13 @@
               const next = state.categories.filter((c) => c.id !== id);
               let cloudOk = false;
               if (fbDb && isGoogleAdmin()) {
+                const existingCatsSnap = await getDocs(collection(fbDb, 'categories')).catch(() => null);
+                const existingIds = new Set((existingCatsSnap?.docs || []).map((d) => d.id));
+                for (const c of next) {
+                  if (!existingIds.has(c.id)) {
+                    await upsertCloudDoc('categories', c.id, c);
+                  }
+                }
                 cloudOk = await deleteCloudDoc('categories', id);
                 if (state.staticBackend && !cloudOk) {
                   throw new Error(state.lang === 'bn' ? 'Cloud থেকে ক্যাটাগরি ডিলিট করা যায়নি।' : 'Failed to delete category from Cloud.');
@@ -5382,13 +5537,17 @@
               } else if (state.staticBackend) {
                 throw new Error(state.lang === 'bn' ? 'ডিলিট করতে অনুমোদিত অ্যাডমিন অ্যাকাউন্টে সাইন-ইন থাকুন।' : 'Please sign in as authorized admin to delete.');
               }
+              if (state.adminEditCategory?.id === id) {
+                state.adminEditCategory = null;
+                state.adminCatDraft = null;
+              }
               state.categories = next;
               await pushRamSync({ categories: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
               notify(cloudOk ? 'Category deleted & synced!' : 'Category deleted on server');
             } catch (err) {
               state.errorMsg = err instanceof Error ? err.message : 'Failed to delete category';
             }
-            render();
+            render(true);
             break;
           }
           case 'admin-del-banner': {
@@ -6123,28 +6282,82 @@
         } else if (form.id === 'admin-cat-form') {
           try {
             state.errorMsg = '';
+            const editing = state.adminEditCategory;
             const file = document.getElementById('cat-img-upload')?.files?.[0];
-            const img = file ? await compressImage(file, 600, 0.75, 130000) : '';
+            const imageUrlInput = String(fd.get('imageUrl') || '').trim();
+            let img = state.adminCatDraft?.image ?? editing?.image ?? '';
+            if (file) {
+              img = await compressImage(file, 600, 0.78, 150000);
+            } else if (imageUrlInput) {
+              img = safeUrl(imageUrlInput) || imageUrlInput;
+            }
             const nameBn = String(fd.get('nameBn') || '').trim();
             const nameEn = String(fd.get('nameEn') || '').trim();
-            const id = `cat-${Date.now()}`;
-            const newCat = { id, nameBn: nameBn || nameEn, nameEn: nameEn || nameBn, slug: id, image: img, descriptionBn: '', descriptionEn: '', sortOrder: state.categories.length + 1, active: true };
-            const next = [...state.categories, newCat];
+            if (!nameBn && !nameEn) {
+              throw new Error(state.lang === 'bn' ? 'ক্যাটাগরির নাম লিখুন।' : 'Category name is required.');
+            }
+            const id = editing ? editing.id : `cat-${Date.now()}`;
+            const rawSlug = String(fd.get('slug') || '').trim() || nameEn || id;
+            const cleanSlug =
+              rawSlug
+                .toLowerCase()
+                .replace(/[^a-z0-9-]+/g, '-')
+                .replace(/(^-|-$)/g, '') || id.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+            const sortOrder = Math.max(0, Number(fd.get('sortOrder') || (editing ? editing.sortOrder : state.categories.length + 1) || 0));
+            const active = Boolean(form.querySelector('[name="active"]')?.checked);
+            const descriptionBn = String(fd.get('descriptionBn') || '').trim();
+            const descriptionEn = String(fd.get('descriptionEn') || '').trim();
+
+            const savedCat = {
+              id,
+              nameBn: nameBn || nameEn,
+              nameEn: nameEn || nameBn,
+              slug: cleanSlug,
+              image: img,
+              descriptionBn,
+              descriptionEn,
+              sortOrder,
+              active,
+            };
+
+            const next = (
+              editing
+                ? state.categories.map((c) => (c.id === editing.id ? savedCat : c))
+                : [...state.categories, savedCat]
+            ).slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+
             let cloudOk = false;
             if (fbDb && isGoogleAdmin()) {
-              cloudOk = await upsertCloudDoc('categories', newCat.id, newCat);
+              const existingCatsSnap = await getDocs(collection(fbDb, 'categories')).catch(() => null);
+              const existingIds = new Set((existingCatsSnap?.docs || []).map((d) => d.id));
+              for (const c of next) {
+                if (c.id !== savedCat.id && !existingIds.has(c.id)) {
+                  await upsertCloudDoc('categories', c.id, c);
+                }
+              }
+              cloudOk = await upsertCloudDoc('categories', savedCat.id, savedCat);
               if (state.staticBackend && !cloudOk) {
                 throw new Error(state.lang === 'bn' ? 'Cloud-এ ক্যাটাগরি সেভ করা যায়নি।' : 'Failed to save category to Cloud.');
               }
               if (cloudOk) await bumpCloudMeta();
             }
             state.categories = next;
+            state.adminEditCategory = null;
+            state.adminCatDraft = null;
             await pushRamSync({ categories: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
-            notify(cloudOk ? 'Category saved & synced!' : 'Category saved on server');
+            notify(
+              editing
+                ? cloudOk
+                  ? 'Category updated & synced!'
+                  : 'Category updated on server'
+                : cloudOk
+                  ? 'Category saved & synced!'
+                  : 'Category saved on server'
+            );
           } catch (err) {
             state.errorMsg = err instanceof Error ? err.message : 'Failed to save category';
           }
-          render();
+          render(true);
         } else if (form.id === 'admin-banner-form') {
           try {
             state.errorMsg = '';

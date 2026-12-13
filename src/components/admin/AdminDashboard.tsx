@@ -167,9 +167,16 @@ export function AdminDashboard({
   const [statusUpdatingId, setStatusUpdatingId] = useState('');
 
   // Category Form State
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [catNameBn, setCatNameBn] = useState('');
   const [catNameEn, setCatNameEn] = useState('');
+  const [catSlug, setCatSlug] = useState('');
+  const [catSortOrder, setCatSortOrder] = useState('');
+  const [catDescBn, setCatDescBn] = useState('');
+  const [catDescEn, setCatDescEn] = useState('');
+  const [catActive, setCatActive] = useState(true);
   const [catImage, setCatImage] = useState('');
+  const [catImageUrlInput, setCatImageUrlInput] = useState('');
 
   // Banner Form State
   const [banTitleBn, setBanTitleBn] = useState('');
@@ -347,39 +354,88 @@ export function AdminDashboard({
     showToast(lang === 'bn' ? 'সেটিংস সেভ ও সিঙ্ক হয়েছে!' : 'Settings saved & synced!');
   };
 
-  const handleAddCategory = async (e: React.FormEvent) => {
+  const handleEditCategory = (cat: Category) => {
+    setEditingCategoryId(cat.id);
+    setCatNameBn(cat.nameBn || '');
+    setCatNameEn(cat.nameEn || '');
+    setCatSlug(cat.slug || cat.id);
+    setCatSortOrder(String(cat.sortOrder ?? 1));
+    setCatDescBn(cat.descriptionBn || '');
+    setCatDescEn(cat.descriptionEn || '');
+    setCatActive(cat.active !== false);
+    setCatImage(cat.image || '');
+    setCatImageUrlInput(cat.image && !cat.image.startsWith('data:') ? cat.image : '');
+  };
+
+  const handleCancelEditCategory = () => {
+    setEditingCategoryId(null);
+    setCatNameBn('');
+    setCatNameEn('');
+    setCatSlug('');
+    setCatSortOrder('');
+    setCatDescBn('');
+    setCatDescEn('');
+    setCatActive(true);
+    setCatImage('');
+    setCatImageUrlInput('');
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catNameBn.trim() && !catNameEn.trim()) return;
-    const id = `cat-${Date.now()}`;
+    const isEditing = Boolean(editingCategoryId);
+    const id = editingCategoryId || `cat-${Date.now()}`;
+    const rawSlug = catSlug.trim() || catNameEn.trim() || id;
     const slug =
-      (catNameEn || id)
+      rawSlug
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '') || id;
-    const newCat: Category = {
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/(^-|-$)/g, '') || id.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    const resolvedImage = catImageUrlInput.trim() || catImage;
+    const savedCat: Category = {
       id,
       nameBn: catNameBn.trim() || catNameEn.trim(),
       nameEn: catNameEn.trim() || catNameBn.trim(),
       slug,
-      image: catImage,
-      descriptionBn: '',
-      descriptionEn: '',
-      sortOrder: categories.length + 1,
-      active: true,
+      image: resolvedImage,
+      descriptionBn: catDescBn.trim(),
+      descriptionEn: catDescEn.trim(),
+      sortOrder: Math.max(0, Number(catSortOrder || (isEditing ? 1 : categories.length + 1) || 0)),
+      active: catActive,
     };
-    const next = [...categories, newCat];
+    const next = (
+      isEditing
+        ? categories.map((c) => (c.id === editingCategoryId ? savedCat : c))
+        : [...categories, savedCat]
+    )
+      .slice()
+      .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     setCategories(next);
-    setCatNameBn('');
-    setCatNameEn('');
-    setCatImage('');
+    handleCancelEditCategory();
     await syncAllToServerAndRefresh({ categories: next });
-    await saveCategoryToCloud(newCat, catalogVersion + 1);
-    showToast('Category added');
+    if (isGoogleAdminConnected()) {
+      try {
+        const snap = await getDocs(collection(db, 'categories'));
+        const existingIds = new Set(snap.docs.map((d) => d.id));
+        for (const c of next) {
+          if (c.id !== savedCat.id && !existingIds.has(c.id)) {
+            await saveCategoryToCloud(c, catalogVersion + 1);
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+      await saveCategoryToCloud(savedCat, catalogVersion + 1);
+    }
+    showToast(isEditing ? 'Category updated' : 'Category added');
   };
 
   const handleDeleteCategory = async (id: string) => {
     const next = categories.filter((c) => c.id !== id);
     setCategories(next);
+    if (editingCategoryId === id) {
+      handleCancelEditCategory();
+    }
     await syncAllToServerAndRefresh({ categories: next });
     await deleteCategoryFromCloud(id, catalogVersion + 1);
     showToast('Category deleted');
@@ -1079,69 +1135,203 @@ export function AdminDashboard({
           {activeTab === 'categories' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <form
-                onSubmit={handleAddCategory}
+                onSubmit={handleSaveCategory}
                 className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 space-y-3 h-fit"
               >
-                <h2 className="text-sm font-bold text-[#111827]">Add Category</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#111827]">
+                    {editingCategoryId ? 'Edit Category' : 'Add Category'}
+                  </h2>
+                  {editingCategoryId && (
+                    <button
+                      type="button"
+                      onClick={handleCancelEditCategory}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Cancel</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  {(catImageUrlInput || catImage) ? (
+                    <img
+                      src={catImageUrlInput || catImage}
+                      alt=""
+                      className="w-16 h-16 rounded-lg object-contain bg-white border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg bg-slate-200 text-slate-500 text-[11px] flex items-center justify-center shrink-0">
+                      No Image
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          const compressed = await compressImageToDataUrl(f, 600, 0.78);
+                          setCatImage(compressed);
+                          setCatImageUrlInput('');
+                        }
+                        e.target.value = '';
+                      }}
+                      className="w-full text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={catImageUrlInput}
+                      onChange={(e) => setCatImageUrlInput(e.target.value)}
+                      placeholder={
+                        catImage.startsWith('data:')
+                          ? 'Uploaded photo ready (or paste new https:// URL)'
+                          : 'https://... image URL (optional)'
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                    />
+                    {(catImage || catImageUrlInput) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCatImage('');
+                          setCatImageUrlInput('');
+                        }}
+                        className="text-[11px] font-semibold text-[#B91C1C] hover:underline cursor-pointer"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={catNameBn}
+                    onChange={(e) => setCatNameBn(e.target.value)}
+                    placeholder="Category Name (Bangla)"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="text"
+                    value={catNameEn}
+                    onChange={(e) => setCatNameEn(e.target.value)}
+                    placeholder="Category Name (English)"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={catSlug}
+                    onChange={(e) => setCatSlug(e.target.value)}
+                    placeholder="URL Slug (e.g. trouser)"
+                    className="w-full px-3 py-2 text-sm font-mono-nums border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={catSortOrder}
+                    onChange={(e) => setCatSortOrder(e.target.value)}
+                    placeholder="Sort Order"
+                    className="w-full px-3 py-2 text-sm font-mono-nums border border-slate-200 rounded-lg"
+                  />
+                </div>
+
                 <input
                   type="text"
-                  required
-                  value={catNameBn}
-                  onChange={(e) => setCatNameBn(e.target.value)}
-                  placeholder="Category Name (Bangla)"
+                  value={catDescBn}
+                  onChange={(e) => setCatDescBn(e.target.value)}
+                  placeholder="Description (Bangla, optional)"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
                 />
                 <input
                   type="text"
-                  value={catNameEn}
-                  onChange={(e) => setCatNameEn(e.target.value)}
-                  placeholder="Category Name (English)"
+                  value={catDescEn}
+                  onChange={(e) => setCatDescEn(e.target.value)}
+                  placeholder="Description (English, optional)"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
                 />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setCatImage(await compressImageToDataUrl(f, 600, 0.78));
-                  }}
-                  className="w-full text-xs"
-                />
+
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={catActive}
+                    onChange={(e) => setCatActive(e.target.checked)}
+                  />
+                  <span>Show on Storefront (Active)</span>
+                </label>
+
                 <button
                   type="submit"
                   className="w-full py-2.5 text-xs font-semibold text-white bg-[#111827] rounded-lg cursor-pointer"
                 >
-                  Save Category
+                  {editingCategoryId ? 'Save Changes' : 'Save Category'}
                 </button>
               </form>
 
               <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
                 <h2 className="text-sm font-bold text-[#111827] mb-3">
-                  Active Categories ({categories.length})
+                  Categories ({categories.length})
                 </h2>
-                {categories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="flex items-center justify-between p-3 border border-slate-200 rounded-xl"
-                  >
-                    <div className="flex items-center gap-3">
-                      {cat.image && (
-                        <img src={cat.image} alt="" className="w-10 h-10 rounded-lg object-cover" />
-                      )}
-                      <div>
-                        <p className="text-sm font-semibold text-[#111827]">{cat.nameBn}</p>
-                        <p className="text-xs text-slate-500">{cat.nameEn}</p>
+                {categories
+                  .slice()
+                  .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+                  .map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="flex items-center justify-between gap-3 p-3 border border-slate-200 rounded-xl"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {cat.image ? (
+                          <img
+                            src={cat.image}
+                            alt=""
+                            className="w-12 h-12 rounded-lg object-contain bg-slate-50 border border-slate-100 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-slate-100 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-semibold text-[#111827]">{cat.nameBn}</p>
+                            <span className="text-xs text-slate-500">({cat.nameEn})</span>
+                            {cat.active === false && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-[#B91C1C] font-semibold">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] font-mono-nums text-slate-400">
+                            Order: {cat.sortOrder} · /{cat.slug || cat.id}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditCategory(cat)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(cat.id)}
+                          className="p-1.5 text-slate-400 hover:text-[#B91C1C] cursor-pointer"
+                          aria-label="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCategory(cat.id)}
-                      className="p-1.5 text-slate-400 hover:text-[#B91C1C] cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                  ))}
               </div>
             </div>
           )}
