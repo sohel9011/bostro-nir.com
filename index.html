@@ -2078,11 +2078,54 @@
         }
       }
 
+      function getProductIdFromHash() {
+        const raw = window.location.hash.replace(/^#\/?/, '').trim();
+        if (raw.toLowerCase().startsWith('product/')) {
+          try {
+            return decodeURIComponent(raw.slice('product/'.length));
+          } catch {
+            return raw.slice('product/'.length);
+          }
+        }
+        return '';
+      }
+
       function getRouteFromHash() {
         const h = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
         if (h === 'track' || h === 'account' || h === 'admin') return h;
         const p = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
         return p === 'track' || p === 'account' || p === 'admin' ? p : '';
+      }
+
+      function setProductHash(productId) {
+        const nextHash = productId ? `#product/${encodeURIComponent(productId)}` : '';
+        if (window.location.hash === nextHash) return;
+        if (!nextHash && window.location.pathname !== '/' && window.location.pathname !== '') {
+          try {
+            window.history.replaceState(null, '', '/');
+            return;
+          } catch {}
+        }
+        window.location.hash = nextHash;
+      }
+
+      function syncActiveProductFromHash() {
+        const pid = getProductIdFromHash();
+        if (!pid) {
+          if (state.activeProduct) state.activeProduct = null;
+          return;
+        }
+        if (state.activeProduct?.id === pid) return;
+        const found = state.products.find((x) => x.id === pid);
+        if (found) {
+          state.activeProduct = found;
+          state.pdpImgIdx = 0;
+          state.pdpShowVideo = false;
+          state.pdpColor = parseVariantList(found.colors, ['Standard'])[0];
+          state.pdpSize = parseVariantList(found.sizes, ['Free Size'])[0];
+          state.pdpQty = 1;
+          state.pdpVariants = [];
+        }
       }
 
       function syncAdminFormDraft() {
@@ -2504,6 +2547,7 @@
           if (Array.isArray(d.products)) state.products = sortProductsLatest(d.products);
           if (Array.isArray(d.reviews)) state.reviews = d.reviews;
           applyThemeVars();
+          syncActiveProductFromHash();
           render();
         } catch {
           // Keep current cached storefront data intact
@@ -2564,6 +2608,7 @@
                 state.products = payload.products;
                 state.reviews = payload.reviews;
                 applyThemeVars();
+                syncActiveProductFromHash();
                 saveStaticCatalogCache(cloudVer);
                 render();
               } else {
@@ -3381,35 +3426,38 @@
         `;
       }
 
-      // --- Modals (PDP, Cart, Checkout, Compare) ---
-      function renderModals() {
+      // --- Dedicated Full-Page Product View ---
+      function renderProductPage() {
+        const p = state.activeProduct;
+        if (!p) return '';
         const l = state.lang;
-        const s = state.settings;
-        let html = '';
+        const colors = parseVariantList(p.colors, ['Standard']);
+        const sizes = parseVariantList(p.sizes, ['Free Size']);
+        const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
+        const curSize = sizes.includes(state.pdpSize) ? state.pdpSize : sizes[0];
+        const stockNum = Number(p.stock ?? 0);
+        const priceNum = Number(p.price || 0);
+        const cmpNum = Number(p.comparePrice || 0);
+        const embed = extractYouTubeEmbed(p.youtubeUrl || '');
+        const curImg = safeUrl(p.images?.[state.pdpImgIdx] || p.images?.[0] || '');
+        const prodReviews = state.reviews.filter((r) => r.productId === p.id && r.approved);
+        const totalSelectedQty = state.pdpVariants.reduce((sum, v) => sum + v.quantity, 0);
 
-        // 1. Product Detail Modal
-        if (state.activeProduct) {
-          const p = state.activeProduct;
-          const colors = parseVariantList(p.colors, ['Standard']);
-          const sizes = parseVariantList(p.sizes, ['Free Size']);
-          const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
-          const curSize = sizes.includes(state.pdpSize) ? state.pdpSize : sizes[0];
-          const stockNum = Number(p.stock ?? 0);
-          const priceNum = Number(p.price || 0);
-          const cmpNum = Number(p.comparePrice || 0);
-          const embed = extractYouTubeEmbed(p.youtubeUrl || '');
-          const curImg = safeUrl(p.images?.[state.pdpImgIdx] || p.images?.[0] || '');
-          const prodReviews = state.reviews.filter((r) => r.productId === p.id && r.approved);
-          const totalSelectedQty = state.pdpVariants.reduce((sum, v) => sum + v.quantity, 0);
-
-          html += `
-            <div class="overlay no-print" data-action="close-pdp" data-backdrop-close="1">
-              <div class="modal-card">
-                <div class="modal-head">
-                  <span style="font-size:12px;color:var(--muted);">${esc(l === 'bn' ? p.categoryNameBn : p.categoryNameEn)} ${p.sku ? `· SKU: ${esc(p.sku)}` : ''}</span>
-                  <button type="button" class="modal-close-x" data-action="close-pdp" aria-label="Close">${svgClose}</button>
-                </div>
-                <div class="modal-body">
+        return `
+          <section class="container no-print" style="padding:16px 12px 48px;max-width:1180px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);">
+                <button type="button" class="btn-outline" style="padding:6px 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;" data-action="close-pdp">
+                  <span>&larr;</span>
+                  <span>${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+                </button>
+                <span>/</span>
+                <span>${esc(l === 'bn' ? p.categoryNameBn : p.categoryNameEn)}</span>
+                ${p.sku ? `<span>·</span><span class="font-mono-nums">SKU: ${esc(p.sku)}</span>` : ''}
+              </div>
+              <button type="button" class="modal-close-x" data-action="close-pdp" aria-label="${l === 'bn' ? 'বন্ধ করুন' : 'Close'}" title="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}">${svgClose}</button>
+            </div>
+            <div class="card" style="padding:20px;border-radius:16px;box-shadow:0 4px 18px rgba(15,23,42,0.04);">
                   <div class="grid-2" style="gap:28px;">
                     <div>
                       <div style="aspect-ratio:1/1;background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;display:flex;align-items:center;justify-content:center;">
@@ -3582,11 +3630,16 @@
                       <button type="submit" class="btn-dark">${l === 'bn' ? 'জমা দিন' : 'Submit'}</button>
                     </form>
                   </div>
-                </div>
-              </div>
             </div>
-          `;
-        }
+          </section>
+        `;
+      }
+
+      // --- Modals (Lightbox, Cart, Checkout, Compare) ---
+      function renderModals() {
+        const l = state.lang;
+        const s = state.settings;
+        let html = '';
 
         if (state.lightboxUrl) {
           html += `
@@ -4671,11 +4724,18 @@
         if (state.route === 'admin') {
           content = renderAdminView();
         } else {
+          const pageBody = state.activeProduct
+            ? renderProductPage()
+            : state.route === 'track'
+              ? renderTrackPage()
+              : state.route === 'account'
+                ? renderAccountPage()
+                : renderStorefront();
           content = `
             <div style="min-height:100vh;display:flex;flex-direction:column;">
               ${renderHeader()}
               <main style="flex:1;">
-                ${state.route === 'track' ? renderTrackPage() : state.route === 'account' ? renderAccountPage() : renderStorefront()}
+                ${pageBody}
               </main>
               ${renderFooter()}
               ${renderFloatingActions()}
@@ -4683,6 +4743,11 @@
             </div>
           `;
         }
+
+        const shouldLockScroll = Boolean(
+          state.cartOpen || state.checkoutOpen || state.compareOpen || state.lightboxUrl || state.mobileMenuOpen || state.adminViewOrder || state.adminInvoiceOrder
+        );
+        document.body.style.overflow = shouldLockScroll ? 'hidden' : '';
 
         if (state.toast) {
           content += `<div style="position:fixed;top:16px;right:16px;z-index:80;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(state.toast)}</div>`;
@@ -4792,7 +4857,7 @@
           if (state.checkoutOpen) { state.checkoutOpen = false; state.completedOrder = null; render(); return; }
           if (state.compareOpen) { state.compareOpen = false; render(); return; }
           if (state.cartOpen) { state.cartOpen = false; render(); return; }
-          if (state.activeProduct) { state.activeProduct = null; render(); return; }
+          if (state.activeProduct) { state.activeProduct = null; setProductHash(''); render(); return; }
           if (state.mobileMenuOpen) { state.mobileMenuOpen = false; render(); return; }
           if (state.adminInvoiceOrder) { state.adminInvoiceOrder = null; render(); return; }
           if (state.adminViewOrder) { state.adminViewOrder = null; render(); return; }
@@ -4827,6 +4892,7 @@
             navigate('');
             break;
           case 'nav':
+            state.activeProduct = null;
             state.mobileMenuOpen = false;
             navigate(btn.dataset.route || '');
             break;
@@ -4867,6 +4933,7 @@
             break;
           case 'filter-cat':
             state.selectedCategoryId = btn.dataset.id || 'all';
+            state.activeProduct = null;
             state.mobileMenuOpen = false;
             state.route = '';
             window.location.hash = '';
@@ -4906,6 +4973,11 @@
           case 'open-pdp': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
+            state.route = '';
+            state.compareOpen = false;
+            state.cartOpen = false;
+            state.mobileMenuOpen = false;
+            state.showSearch = false;
             state.activeProduct = p;
             state.pdpImgIdx = 0;
             state.pdpShowVideo = false;
@@ -4913,11 +4985,15 @@
             state.pdpSize = parseVariantList(p.sizes, ['Free Size'])[0];
             state.pdpQty = 1;
             state.pdpVariants = [];
+            setProductHash(p.id);
+            window.scrollTo({ top: 0, behavior: 'auto' });
             render();
             break;
           }
           case 'close-pdp':
             state.activeProduct = null;
+            setProductHash('');
+            window.scrollTo({ top: 0, behavior: 'auto' });
             render();
             break;
           case 'pdp-img': {
@@ -5014,7 +5090,10 @@
             const items = state.pdpVariants.length > 0
               ? state.pdpVariants.map((v) => ({ key: `${p.id}__${v.imgIdx ?? 0}__${v.color}__${v.size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: v.image || curImg, price: p.price, color: v.color, size: v.size, quantity: v.quantity, stock: p.stock }))
               : [{ key: `${p.id}__${state.pdpImgIdx}__${curColor}__${curSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: curImg, price: p.price, color: curColor, size: curSize, quantity: Math.max(1, state.pdpQty || 1), stock: p.stock }];
-            state.activeProduct = null;
+            if (buyNow) {
+              state.activeProduct = null;
+              setProductHash('');
+            }
             addItemsToCart(items, buyNow);
             break;
           }
@@ -6208,6 +6287,7 @@
       // --- Boot App ---
       window.addEventListener('hashchange', () => {
         state.route = getRouteFromHash();
+        syncActiveProductFromHash();
         if (state.route === 'admin' && !state.adminToken) {
           ensureAdminAuthStatus();
         }
