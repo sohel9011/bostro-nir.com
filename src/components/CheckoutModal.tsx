@@ -783,9 +783,9 @@ export function CheckoutModal({
                           {item.image && (
                             <img
                               src={item.image}
-                              alt=""
+                              alt={lang === 'bn' ? item.titleBn : item.titleEn}
                               referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-md object-cover border border-slate-200 shrink-0"
+                              className="w-11 h-11 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                             />
                           )}
                           <div className="min-w-0">
