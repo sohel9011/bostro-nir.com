@@ -1,5 +1,5 @@
 import type { Banner, Category, SiteSettings } from '../types/store';
-import { CATEGORY_IMAGE_DATA } from './categoryImages';
+import { CATEGORY_IMAGE_DATA } from './categoryImages.ts';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   brandNameBn: 'বস্ত্রনীড়',

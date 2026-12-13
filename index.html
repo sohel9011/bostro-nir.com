@@ -950,9 +950,35 @@
       .prod-footer {
         padding: 0 14px 14px;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
+        flex-direction: column;
+        align-items: stretch;
         gap: 8px;
+      }
+
+      .prod-price-row {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .prod-card-btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        width: 100%;
+      }
+
+      .prod-card-btns .bag-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 8px 6px;
+        font-size: 11.5px;
+        touch-action: manipulation;
+      }
+
+      .prod-card-btns .prod-order-btn {
+        background: var(--accent);
       }
 
       .price-now {
@@ -988,8 +1014,6 @@
         }
         .prod-footer {
           padding: 0 10px 10px;
-          flex-direction: column;
-          align-items: stretch;
           gap: 6px;
         }
         .price-now {
@@ -998,11 +1022,15 @@
         .price-old {
           font-size: 11px;
         }
-        .prod-footer .bag-btn {
+        .prod-card-btns {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .prod-card-btns .bag-btn {
           width: 100%;
           justify-content: center;
-          padding: 6px 8px;
-          font-size: 11px;
+          padding: 7px 8px;
+          font-size: 11.5px;
         }
         .prod-float-actions {
           top: 6px;
@@ -1638,6 +1666,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="toast-root" class="no-print" style="position:fixed;top:16px;right:16px;z-index:80;pointer-events:none;"></div>
 
     <script type="module">
       let initializeApp, getApps, getApp;
@@ -2235,7 +2264,7 @@
 
       function getCleanBasePath() {
         const p = window.location.pathname || '/';
-        const stripped = p.replace(/\/(admin|track|account)\/?$/i, '/');
+        const stripped = p.replace(/\/(admin|track|account|checkout)\/?$/i, '/');
         return stripped || '/';
       }
 
@@ -2312,12 +2341,14 @@
         adminDraftSections: [],
         adminEditCategory: null,
         adminCatDraft: null,
-        checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' },
+        checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '', couponCode: '' },
         adminViewOrder: null,
         adminInvoiceOrder: null,
         cardSlides: {},
         toast: '',
         errorMsg: '',
+        storeScrollY: 0,
+        _pendingScroll: null,
       };
 
       function safeJsonParse(key, fallback) {
@@ -2356,13 +2387,16 @@
         if (isAdminLocked()) {
           return 'admin';
         }
-        if (h === 'track' || h === 'account') return h;
-        return tail === 'track' || tail === 'account' ? tail : '';
+        if (h === 'track' || h === 'account' || h === 'checkout') return h;
+        return tail === 'track' || tail === 'account' || tail === 'checkout' ? tail : '';
       }
+
+      let lastHandledHash = window.location.hash;
 
       function setProductHash(productId) {
         const nextHash = productId ? `#product/${encodeURIComponent(productId)}` : '';
         if (window.location.hash === nextHash) return;
+        lastHandledHash = nextHash;
         const basePath = getCleanBasePath();
         if (window.location.pathname !== basePath || !nextHash) {
           try {
@@ -2421,6 +2455,7 @@
         const cf = document.getElementById('checkout-form');
         if (cf) {
           const getCf = (name) => cf.querySelector(`[name="${name}"]`)?.value ?? '';
+          const couponEl = document.getElementById('coupon-code-input');
           state.checkoutDraft = {
             customerName: getCf('customerName'),
             phone: getCf('phone'),
@@ -2428,6 +2463,7 @@
             address: getCf('address'),
             note: getCf('note'),
             trxId: cf.querySelector('[name="trxId"]') ? getCf('trxId') : (state.checkoutDraft?.trxId || ''),
+            couponCode: couponEl ? couponEl.value : (state.checkoutDraft?.couponCode || ''),
           };
         }
 
@@ -2481,12 +2517,13 @@
         }
       }
 
-      function navigate(nextRoute) {
+      function navigate(nextRoute, scrollTarget = { top: 0, behavior: 'auto' }) {
         if (nextRoute === 'admin') {
           setAdminLocked(true);
         }
         const nextHash = nextRoute ? `#${nextRoute}` : '';
         const basePath = getCleanBasePath();
+        lastHandledHash = nextHash;
         if (window.location.pathname !== basePath) {
           try {
             window.history.replaceState(null, '', `${basePath}${window.location.search}${nextHash}`);
@@ -2512,16 +2549,24 @@
             ensureAdminAuthStatus();
           }
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        state._pendingScroll = scrollTarget;
         render(true);
       }
 
+      let toastTimer = null;
       function notify(msg) {
         state.toast = msg;
-        render();
-        setTimeout(() => {
+        const toastRoot = document.getElementById('toast-root');
+        if (toastRoot) {
+          toastRoot.innerHTML = msg
+            ? `<div style="background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(msg)}</div>`
+            : '';
+        }
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
           state.toast = '';
-          render();
+          const tr = document.getElementById('toast-root');
+          if (tr) tr.innerHTML = '';
         }, 2400);
       }
 
@@ -2851,9 +2896,19 @@
           }
           if (!r.ok) return;
           const d = await r.json();
-          state.version = d.version || 1;
-          state.cloudVersion = d.cloudVersion || 0;
-          state.hydratedFromCloud = Boolean(d.hydratedFromCloud);
+          const nextVer = d.version || 1;
+          const nextCloudVer = d.cloudVersion || 0;
+          const nextHydrated = Boolean(d.hydratedFromCloud);
+          const nextProdLen = Array.isArray(d.products) ? d.products.length : 0;
+          const unchanged =
+            state.products.length === nextProdLen &&
+            state.products.length > 0 &&
+            state.version === nextVer &&
+            state.cloudVersion === nextCloudVer &&
+            state.hydratedFromCloud === nextHydrated;
+          state.version = nextVer;
+          state.cloudVersion = nextCloudVer;
+          state.hydratedFromCloud = nextHydrated;
           if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
           if (Array.isArray(d.categories) && d.categories.length) state.categories = normalizeCategories(d.categories);
           if (Array.isArray(d.banners) && d.banners.length) state.banners = d.banners;
@@ -2861,7 +2916,9 @@
           if (Array.isArray(d.reviews)) state.reviews = d.reviews;
           applyThemeVars();
           syncActiveProductFromHash();
-          render();
+          if (!unchanged) {
+            render();
+          }
         } catch {
           // Keep current cached storefront data intact
         }
@@ -3324,13 +3381,20 @@
         }
         saveCart();
         if (openCheckout) {
+          if (!state.activeProduct && state.route === '') {
+            state.storeScrollY = window.scrollY || window.pageYOffset || 0;
+          }
           state.cartOpen = false;
+          state.mobileMenuOpen = false;
+          state.compareOpen = false;
+          state.activeProduct = null;
+          state.checkoutOpen = false;
           state.completedOrder = null;
           state.errorMsg = '';
-          state.checkoutOpen = true;
-        } else {
-          state.cartOpen = true;
+          navigate('checkout');
+          return;
         }
+        state.cartOpen = true;
         render(true);
       }
 
@@ -3447,14 +3511,19 @@
               </div>
             </div>
             <div class="prod-footer">
-              <div>
+              <div class="prod-price-row">
                 <span class="price-now font-mono-nums">৳${priceNum.toLocaleString()}</span>
                 ${hasDisc ? `<span class="price-old font-mono-nums">৳${cmpNum.toLocaleString()}</span>` : ''}
               </div>
-              <button type="button" class="bag-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
-                ${svgBag}
-                <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
-              </button>
+              <div class="prod-card-btns">
+                <button type="button" class="bag-btn prod-bag-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
+                  ${svgBag}
+                  <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
+                </button>
+                <button type="button" class="bag-btn prod-order-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} data-action="quick-order" data-id="${esc(p.id)}">
+                  <span>${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}</span>
+                </button>
+              </div>
             </div>
           </article>
         `;
@@ -3874,7 +3943,7 @@
                                 <strong style="font-size:13px;color:var(--primary);">${l === 'bn' ? `নির্বাচিত কালার ও সাইজ (${state.pdpVariants.length}টি · মোট ${totalSelectedQty} পিস)` : `Selected Items (${state.pdpVariants.length} · ${totalSelectedQty} pcs)`}</strong>
                                 <span class="font-mono-nums" style="font-size:13.5px;font-weight:700;color:#b91c1c;">৳${(totalSelectedQty * priceNum).toLocaleString()}</span>
                               </div>
-                              <div style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;">
+                              <div class="pdp-var-list" style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;">
                                 ${state.pdpVariants
                                   .map(
                                     (vq, idx) => `
@@ -3945,10 +4014,10 @@
                       }
 
                       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-                        <button type="button" class="btn-dark" style="flex:1;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
+                        <button type="button" class="btn-dark" style="flex:1;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
                           ${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}
                         </button>
-                        <button type="button" class="btn-primary-accent" style="flex:1;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
+                        <button type="button" class="btn-primary-accent" style="flex:1;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
                           ${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}
                         </button>
                       </div>
@@ -4018,7 +4087,7 @@
                 <div style="padding:10px 18px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;">
                   ${rem > 0 ? (l === 'bn' ? `ফ্রি ডেলিভারি পেতে আর ৳${rem.toLocaleString()} যোগ করুন` : `Add ৳${rem.toLocaleString()} more for free delivery`) : `<span style="color:#047857;font-weight:600;">${l === 'bn' ? 'ফ্রি ডেলিভারি আনলক হয়েছে!' : 'FREE Delivery Unlocked!'}</span>`}
                 </div>
-                <div style="flex:1;overflow-y:auto;padding:16px;">
+                <div class="cart-drawer-body" style="flex:1;overflow-y:auto;padding:16px;">
                   ${
                     state.cart.length === 0
                       ? `<p style="text-align:center;color:var(--muted);padding:40px 0;">${l === 'bn' ? 'আপনার ব্যাগ খালি' : 'Your bag is empty'}</p>`
@@ -4054,161 +4123,11 @@
                           <span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span>
                           <strong class="font-mono-nums" style="font-size:18px;">৳${subtotal.toLocaleString()}</strong>
                         </div>
-                        <button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;" data-action="open-checkout">${l === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</button>
+                        <button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;touch-action:manipulation;" data-action="open-checkout">${l === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</button>
                       </div>`
                     : ''
                 }
               </aside>
-            </div>
-          `;
-        }
-
-        // 3. Checkout Modal (1-Page Checkout + Printable Invoice)
-        if (state.checkoutOpen) {
-          const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
-          const dObj = DISTRICTS.find((d) => d.en === state.checkoutDistrict);
-          const isDhaka = dObj ? dObj.dhaka : false;
-          const baseFee = !state.checkoutDistrict ? 0 : (isDhaka ? s.deliveryDhaka : s.deliveryOutside);
-          const delFee = !state.checkoutDistrict ? 0 : (s.freeDeliveryThreshold > 0 && subtotal >= s.freeDeliveryThreshold ? 0 : baseFee);
-          const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
-          const total = Math.max(0, subtotal - disc + delFee);
-
-          const cd = state.checkoutDraft || {};
-          html += `
-            <div class="overlay" data-action="close-checkout" data-backdrop-close="1">
-              <div class="modal-card">
-                <div class="modal-head no-print">
-                  <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট করুন' : 'Checkout')}</strong>
-                  <button type="button" class="modal-close-x" data-action="close-checkout" aria-label="Close">${svgClose}</button>
-                </div>
-                <div class="modal-body">
-                  ${
-                    state.completedOrder
-                      ? renderInvoiceBlock(state.completedOrder)
-                      : `<form id="checkout-form" class="grid-2" style="gap:24px;">
-                          <div style="display:flex;flex-direction:column;gap:12px;">
-                            <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h3>
-                            <div>
-                              <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
-                              <input name="customerName" required value="${esc(cd.customerName || '')}" class="input" />
-                            </div>
-                            <div class="grid-2">
-                              <div>
-                                <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
-                                <input name="phone" type="tel" required value="${esc(cd.phone || '')}" placeholder="01XXXXXXXXX" class="input" />
-                              </div>
-                              <div>
-                                <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
-                                <select id="checkout-district-select" name="district" required class="input">
-                                  <option value="">${l === 'bn' ? '-- জেলা নির্বাচন করুন --' : '-- Select District --'}</option>
-                                  ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${d.en === state.checkoutDistrict ? 'selected' : ''}>${esc(l === 'bn' ? `${d.bn} (${d.en})` : d.en)}</option>`).join('')}
-                                </select>
-                              </div>
-                            </div>
-                            ${
-                              state.checkoutDistrict
-                                ? `<div id="checkout-thana-wrap">
-                                    <label class="field-label">${l === 'bn' ? 'থানা / উপজেলা' : 'Thana / Upazila'} *</label>
-                                    <input name="thana" required value="${esc(cd.thana || '')}" placeholder="${l === 'bn' ? 'আপনার থানার নাম লিখুন (যেমন: মিরপুর, উত্তরা)' : 'Enter your Thana / Upazila name'}" class="input" />
-                                  </div>`
-                                : `<div style="font-size:11.5px;color:var(--muted);background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px dashed var(--border);">
-                                    ${l === 'bn' ? 'জেলা নির্বাচন করলে আপনার থানার নাম লেখার ঘর আসবে।' : 'Select a district above to enter your Thana / Upazila.'}
-                                  </div>`
-                            }
-                            <div>
-                              <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
-                              <textarea name="address" required rows="2" class="input">${esc(cd.address || '')}</textarea>
-                            </div>
-                            <div>
-                              <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
-                              <input name="note" value="${esc(cd.note || '')}" class="input" />
-                            </div>
-
-                            <h3 style="font-size:15px;margin:8px 0 0;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
-                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                              ${['cod', 'bkash', 'nagad', 'rocket', ...(s.bankEnabled ? ['bank'] : [])]
-                                .map((pm) => `<button type="button" class="pill-btn ${state.checkoutPayment === pm ? 'active' : ''}" data-action="checkout-pm" data-pm="${pm}">${pm.toUpperCase()}</button>`)
-                                .join('')}
-                            </div>
-
-                            ${
-                              state.checkoutPayment === 'cod'
-                                ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin:0;">${l === 'bn' ? 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' : 'Cash on Delivery — Pay upon receiving your parcel.'}</p>`
-                                : `<div class="card" style="background:#f8fafc;padding:14px;">
-                                    ${
-                                      state.checkoutPayment === 'bkash'
-                                        ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                            <div><div style="font-size:11px;color:var(--muted);">bKash (${esc(s.bkashType)})</div><strong class="font-mono-nums">${esc(s.bkashNumber)}</strong></div>
-                                            <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.bkashNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                                          </div>`
-                                        : state.checkoutPayment === 'nagad'
-                                          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                              <div><div style="font-size:11px;color:var(--muted);">Nagad (${esc(s.nagadType)})</div><strong class="font-mono-nums">${esc(s.nagadNumber)}</strong></div>
-                                              <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.nagadNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                                            </div>`
-                                          : state.checkoutPayment === 'rocket'
-                                            ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                                <div><div style="font-size:11px;color:var(--muted);">Rocket (${esc(s.rocketType)})</div><strong class="font-mono-nums">${esc(s.rocketNumber)}</strong></div>
-                                                <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.rocketNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                                              </div>`
-                                            : `<div style="font-size:12px;margin-bottom:10px;">
-                                                <strong>${esc(s.bankName || 'Bank Account')}</strong>
-                                                <div>${esc(s.bankAccountName)} · <span class="font-mono-nums">${esc(s.bankAccountNumber)}</span></div>
-                                              </div>`
-                                    }
-                                    <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
-                                    <input name="trxId" required value="${esc(cd.trxId || '')}" placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
-                                  </div>`
-                            }
-                          </div>
-
-                          <div>
-                            <div class="card" style="background:#f8fafc;">
-                              <h3 style="font-size:15px;margin:0 0 12px;">${l === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}</h3>
-                              <div style="max-height:240px;overflow-y:auto;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
-                                ${state.cart
-                                  .map((it) => {
-                                    const imgSrc = safeUrl(
-                                      it.image || state.products.find((p) => p.id === it.productId)?.images?.[0] || ''
-                                    );
-                                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;">
-                                      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-                                        ${
-                                          imgSrc
-                                            ? `<img src="${esc(imgSrc)}" alt="${esc(l === 'bn' ? it.titleBn : it.titleEn)}" referrerpolicy="no-referrer" style="width:46px;height:46px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--border);padding:2px;flex-shrink:0;" />`
-                                            : `<div style="width:46px;height:46px;border-radius:8px;background:#fff;border:1px solid var(--border);flex-shrink:0;"></div>`
-                                        }
-                                        <div style="min-width:0;">
-                                          <div style="font-weight:600;color:var(--primary);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</div>
-                                          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(it.color)} · ${esc(it.size)} × ${it.quantity}</div>
-                                        </div>
-                                      </div>
-                                      <strong class="font-mono-nums" style="flex-shrink:0;">৳${(it.price * it.quantity).toLocaleString()}</strong>
-                                    </div>`;
-                                  })
-                                  .join('')}
-                              </div>
-                              <div style="display:flex;gap:6px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
-                                <input id="coupon-code-input" class="input font-mono-nums" placeholder="${l === 'bn' ? 'কুপন কোড' : 'Coupon code'}" style="text-transform:uppercase;font-size:12px;" />
-                                <button type="button" class="btn-dark" data-action="apply-coupon">${l === 'bn' ? 'অ্যাপ্লাই' : 'Apply'}</button>
-                              </div>
-                              ${state.checkoutCouponErr ? `<p style="color:#b91c1c;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCouponErr)}</p>` : ''}
-                              ${state.checkoutCoupon ? `<p style="color:#047857;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCoupon.code)}: -৳${state.checkoutCoupon.discount.toLocaleString()}</p>` : ''}
-
-                              <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
-                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span><span class="font-mono-nums">৳${subtotal.toLocaleString()}</span></div>
-                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery'}</span><span class="font-mono-nums">${!state.checkoutDistrict ? (l === 'bn' ? 'জেলা সিলেক্ট করুন' : 'Select District') : delFee === 0 ? (l === 'bn' ? 'ফ্রি' : 'Free') : `৳${delFee}`}</span></div>
-                                ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#047857;"><span>${l === 'bn' ? 'ডিসকাউন্ট' : 'Discount'}</span><span class="font-mono-nums">-৳${disc.toLocaleString()}</span></div>` : ''}
-                                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;font-weight:700;"><span>${l === 'bn' ? 'সর্বমোট' : 'Total'}</span><span class="font-mono-nums">৳${total.toLocaleString()}</span></div>
-                              </div>
-                              ${state.errorMsg ? `<div class="alert-err" style="margin-top:12px;">${esc(state.errorMsg)}</div>` : ''}
-                              <button type="submit" class="btn-primary-accent" style="width:100%;justify-content:center;margin-top:14px;">${l === 'bn' ? 'অর্ডার কনফার্ম করুন' : 'Confirm Order'}</button>
-                            </div>
-                          </div>
-                        </form>`
-                  }
-                </div>
-              </div>
             </div>
           `;
         }
@@ -4312,6 +4231,172 @@
               <div style="font-size:17px;font-weight:700;margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">${l === 'bn' ? 'সর্বমোট' : 'Total'}: <span class="font-mono-nums">৳${Number(ord.total).toLocaleString()}</span></div>
             </div>
           </div>
+        `;
+      }
+
+      function renderCheckoutPaymentSection(s, l, cd) {
+        return `
+          <h3 style="font-size:15px;margin:8px 0 6px;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+            ${['cod', 'bkash', 'nagad', 'rocket', ...(s.bankEnabled ? ['bank'] : [])]
+              .map((pm) => `<button type="button" class="pill-btn ${state.checkoutPayment === pm ? 'active' : ''}" data-action="checkout-pm" data-pm="${pm}">${pm.toUpperCase()}</button>`)
+              .join('')}
+          </div>
+          ${
+            state.checkoutPayment === 'cod'
+              ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin:0;">${l === 'bn' ? 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' : 'Cash on Delivery — Pay upon receiving your parcel.'}</p>`
+              : `<div class="card" style="background:#f8fafc;padding:14px;">
+                  ${
+                    state.checkoutPayment === 'bkash'
+                      ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                          <div><div style="font-size:11px;color:var(--muted);">bKash (${esc(s.bkashType)})</div><strong class="font-mono-nums">${esc(s.bkashNumber)}</strong></div>
+                          <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.bkashNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                        </div>`
+                      : state.checkoutPayment === 'nagad'
+                        ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                            <div><div style="font-size:11px;color:var(--muted);">Nagad (${esc(s.nagadType)})</div><strong class="font-mono-nums">${esc(s.nagadNumber)}</strong></div>
+                            <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.nagadNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                          </div>`
+                        : state.checkoutPayment === 'rocket'
+                          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                              <div><div style="font-size:11px;color:var(--muted);">Rocket (${esc(s.rocketType)})</div><strong class="font-mono-nums">${esc(s.rocketNumber)}</strong></div>
+                              <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.rocketNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                            </div>`
+                          : `<div style="font-size:12px;margin-bottom:10px;">
+                              <strong>${esc(s.bankName || 'Bank Account')}</strong>
+                              <div>${esc(s.bankAccountName)} · <span class="font-mono-nums">${esc(s.bankAccountNumber)}</span></div>
+                            </div>`
+                  }
+                  <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
+                  <input name="trxId" required value="${esc(cd.trxId || '')}" placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
+                </div>`
+          }
+        `;
+      }
+
+      function renderCheckoutPage() {
+        const l = state.lang;
+        const s = state.settings;
+        const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+        const dObj = DISTRICTS.find((d) => d.en === state.checkoutDistrict);
+        const isDhaka = dObj ? dObj.dhaka : false;
+        const baseFee = !state.checkoutDistrict ? 0 : (isDhaka ? s.deliveryDhaka : s.deliveryOutside);
+        const delFee = !state.checkoutDistrict ? 0 : (s.freeDeliveryThreshold > 0 && subtotal >= s.freeDeliveryThreshold ? 0 : baseFee);
+        const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
+        const total = Math.max(0, subtotal - disc + delFee);
+        const cd = state.checkoutDraft || {};
+
+        return `
+          <section class="container" style="max-width:1060px;padding:18px 12px 48px;">
+            <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+              <button type="button" class="btn-outline" data-action="close-checkout">&larr; ${l === 'bn' ? 'শপে ফিরে যান' : 'Back to Store'}</button>
+              <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট' : 'Checkout')}</strong>
+              ${!state.completedOrder && state.cart.length > 0 ? `<button type="button" class="btn-outline" data-action="open-cart">${svgBag}<span>${l === 'bn' ? 'ব্যাগ দেখুন' : 'View Bag'} (${state.cart.reduce((a, b) => a + b.quantity, 0)})</span></button>` : '<span></span>'}
+            </div>
+            ${
+              state.completedOrder
+                ? `<div class="card">${renderInvoiceBlock(state.completedOrder)}</div>`
+                : state.cart.length === 0
+                  ? `<div class="empty-box">
+                      <h1 style="font-size:20px;margin:0 0 8px;">${l === 'bn' ? 'আপনার ব্যাগ খালি' : 'Your Bag is Empty'}</h1>
+                      <p style="font-size:13.5px;color:var(--muted);margin:0 0 18px;">${l === 'bn' ? 'অর্ডার করতে আগে শপ থেকে পছন্দের পণ্য নির্বাচন করুন।' : 'Please select a product from the store before checking out.'}</p>
+                      <button type="button" class="btn-primary-accent" data-action="go-home">${l === 'bn' ? 'শপিং শুরু করুন' : 'Continue Shopping'}</button>
+                    </div>`
+                  : `<div class="card">
+                      <form id="checkout-form" class="grid-2" style="gap:24px;">
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                          <h2 style="font-size:15.5px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h2>
+                          <div>
+                            <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
+                            <input name="customerName" required value="${esc(cd.customerName || '')}" class="input" />
+                          </div>
+                          <div class="grid-2">
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
+                              <input name="phone" type="tel" required value="${esc(cd.phone || '')}" placeholder="01XXXXXXXXX" class="input" />
+                            </div>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
+                              <select id="checkout-district-select" name="district" required class="input">
+                                <option value="">${l === 'bn' ? '-- জেলা নির্বাচন করুন --' : '-- Select District --'}</option>
+                                ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${d.en === state.checkoutDistrict ? 'selected' : ''}>${esc(l === 'bn' ? `${d.bn} (${d.en})` : d.en)}</option>`).join('')}
+                              </select>
+                            </div>
+                          </div>
+                          ${
+                            state.checkoutDistrict
+                              ? `<div id="checkout-thana-wrap">
+                                  <label class="field-label">${l === 'bn' ? 'থানা / উপজেলা' : 'Thana / Upazila'} *</label>
+                                  <input name="thana" required value="${esc(cd.thana || '')}" placeholder="${l === 'bn' ? 'আপনার থানার নাম লিখুন (যেমন: মিরপুর, উত্তরা)' : 'Enter your Thana / Upazila name'}" class="input" />
+                                </div>`
+                              : `<div style="font-size:11.5px;color:var(--muted);background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px dashed var(--border);">
+                                  ${l === 'bn' ? 'জেলা নির্বাচন করলে আপনার থানার নাম লেখার ঘর আসবে।' : 'Select a district above to enter your Thana / Upazila.'}
+                                </div>`
+                          }
+                          <div>
+                            <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
+                            <textarea name="address" required rows="2" class="input">${esc(cd.address || '')}</textarea>
+                          </div>
+                          <div>
+                            <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
+                            <input name="note" value="${esc(cd.note || '')}" class="input" />
+                          </div>
+
+                          <div id="checkout-payment-section">
+                            ${renderCheckoutPaymentSection(s, l, cd)}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div class="card" style="background:#f8fafc;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                              <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}</h3>
+                              <button type="button" class="pill-btn" style="font-size:11px;padding:4px 8px;" data-action="open-cart">${l === 'bn' ? 'ব্যাগ এডিট' : 'Edit Bag'}</button>
+                            </div>
+                            <div style="max-height:280px;overflow-y:auto;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
+                              ${state.cart
+                                .map((it) => {
+                                  const imgSrc = safeUrl(
+                                    it.image || state.products.find((p) => p.id === it.productId)?.images?.[0] || ''
+                                  );
+                                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;">
+                                    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                                      ${
+                                        imgSrc
+                                          ? `<img src="${esc(imgSrc)}" alt="${esc(l === 'bn' ? it.titleBn : it.titleEn)}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--border);padding:2px;flex-shrink:0;" />`
+                                          : `<div style="width:48px;height:48px;border-radius:8px;background:#fff;border:1px solid var(--border);flex-shrink:0;"></div>`
+                                      }
+                                      <div style="min-width:0;">
+                                        <div style="font-weight:600;color:var(--primary);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</div>
+                                        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(it.color)} · ${esc(it.size)} × ${it.quantity}</div>
+                                      </div>
+                                    </div>
+                                    <strong class="font-mono-nums" style="flex-shrink:0;">৳${(it.price * it.quantity).toLocaleString()}</strong>
+                                  </div>`;
+                                })
+                                .join('')}
+                            </div>
+                            <div style="display:flex;gap:6px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+                              <input id="coupon-code-input" value="${esc(cd.couponCode || '')}" class="input font-mono-nums" placeholder="${l === 'bn' ? 'কুপন কোড' : 'Coupon code'}" style="text-transform:uppercase;font-size:12px;" />
+                              <button type="button" class="btn-dark" data-action="apply-coupon">${l === 'bn' ? 'অ্যাপ্লাই' : 'Apply'}</button>
+                            </div>
+                            ${state.checkoutCouponErr ? `<p style="color:#b91c1c;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCouponErr)}</p>` : ''}
+                            ${state.checkoutCoupon ? `<p style="color:#047857;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCoupon.code)}: -৳${state.checkoutCoupon.discount.toLocaleString()}</p>` : ''}
+
+                            <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+                              <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span><span class="font-mono-nums">৳${subtotal.toLocaleString()}</span></div>
+                              <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery'}</span><span class="font-mono-nums">${!state.checkoutDistrict ? (l === 'bn' ? 'জেলা সিলেক্ট করুন' : 'Select District') : delFee === 0 ? (l === 'bn' ? 'ফ্রি' : 'Free') : `৳${delFee}`}</span></div>
+                              ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#047857;"><span>${l === 'bn' ? 'ডিসকাউন্ট' : 'Discount'}</span><span class="font-mono-nums">-৳${disc.toLocaleString()}</span></div>` : ''}
+                              <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;font-weight:700;"><span>${l === 'bn' ? 'সর্বমোট' : 'Total'}</span><span class="font-mono-nums">৳${total.toLocaleString()}</span></div>
+                            </div>
+                            ${state.errorMsg ? `<div class="alert-err" style="margin-top:12px;">${esc(state.errorMsg)}</div>` : ''}
+                            <button type="submit" class="btn-primary-accent" style="width:100%;justify-content:center;margin-top:14px;touch-action:manipulation;">${l === 'bn' ? 'অর্ডার কনফার্ম করুন' : 'Confirm Order'}</button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>`
+            }
+          </section>
         `;
       }
 
@@ -5168,17 +5253,28 @@
           return;
         }
 
+        const prevWinX = window.scrollX || window.pageXOffset || 0;
+        const prevWinY = window.scrollY || window.pageYOffset || 0;
+        const prevOverlayScroll = document.querySelector('.overlay')?.scrollTop || 0;
+        const prevModalBodyScroll = document.querySelector('.modal-body')?.scrollTop || 0;
+        const prevCartBodyScroll = document.querySelector('.cart-drawer-body')?.scrollTop || 0;
+        const prevMobileMenuScroll = document.querySelector('.drawer-left-panel')?.scrollTop || 0;
+        const prevPdpVarScroll = document.querySelector('.pdp-var-list')?.scrollTop || 0;
+        const prevAdminSidebarScroll = document.querySelector('.admin-sidebar nav')?.scrollTop || 0;
+
         let content = '';
         if (state.route === 'admin') {
           content = renderAdminView();
         } else {
           const pageBody = state.activeProduct
             ? renderProductPage()
-            : state.route === 'track'
-              ? renderTrackPage()
-              : state.route === 'account'
-                ? renderAccountPage()
-                : renderStorefront();
+            : state.route === 'checkout'
+              ? renderCheckoutPage()
+              : state.route === 'track'
+                ? renderTrackPage()
+                : state.route === 'account'
+                  ? renderAccountPage()
+                  : renderStorefront();
           content = `
             <div style="min-height:100vh;display:flex;flex-direction:column;">
               ${renderHeader()}
@@ -5193,15 +5289,61 @@
         }
 
         const shouldLockScroll = Boolean(
-          state.cartOpen || state.checkoutOpen || state.compareOpen || state.lightboxUrl || state.mobileMenuOpen || state.adminViewOrder || state.adminInvoiceOrder
+          state.cartOpen || state.compareOpen || state.lightboxUrl || state.mobileMenuOpen || state.adminViewOrder || state.adminInvoiceOrder
         );
         document.body.style.overflow = shouldLockScroll ? 'hidden' : '';
 
-        if (state.toast) {
-          content += `<div style="position:fixed;top:16px;right:16px;z-index:80;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(state.toast)}</div>`;
+        const prevMinH = root.style.minHeight;
+        const prevH = root.offsetHeight;
+        if (!state._pendingScroll && prevH > 0) {
+          root.style.minHeight = `${prevH}px`;
         }
 
         root.innerHTML = content;
+
+        const pendingScroll = state._pendingScroll;
+        state._pendingScroll = null;
+
+        if (pendingScroll) {
+          root.style.minHeight = prevMinH;
+          try {
+            window.scrollTo({ left: 0, top: pendingScroll.top ?? 0, behavior: pendingScroll.behavior || 'auto' });
+          } catch {
+            window.scrollTo(0, pendingScroll.top ?? 0);
+          }
+        } else {
+          if (prevOverlayScroll) {
+            const ov = document.querySelector('.overlay');
+            if (ov) ov.scrollTop = prevOverlayScroll;
+          }
+          if (prevModalBodyScroll) {
+            const mb = document.querySelector('.modal-body');
+            if (mb) mb.scrollTop = prevModalBodyScroll;
+          }
+          if (prevCartBodyScroll) {
+            const cb = document.querySelector('.cart-drawer-body');
+            if (cb) cb.scrollTop = prevCartBodyScroll;
+          }
+          if (prevMobileMenuScroll) {
+            const mm = document.querySelector('.drawer-left-panel');
+            if (mm) mm.scrollTop = prevMobileMenuScroll;
+          }
+          if (prevPdpVarScroll) {
+            const pv = document.querySelector('.pdp-var-list');
+            if (pv) pv.scrollTop = prevPdpVarScroll;
+          }
+          if (prevAdminSidebarScroll) {
+            const an = document.querySelector('.admin-sidebar nav');
+            if (an) an.scrollTop = prevAdminSidebarScroll;
+          }
+          try {
+            window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
+          } catch {
+            window.scrollTo(prevWinX, prevWinY);
+          }
+          root.style.minHeight = prevMinH;
+        }
+
         bindDynamicInputs();
       }
 
@@ -5323,10 +5465,21 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (state.lightboxUrl) { state.lightboxUrl = ''; render(); return; }
-          if (state.checkoutOpen) { state.checkoutOpen = false; state.completedOrder = null; render(); return; }
           if (state.compareOpen) { state.compareOpen = false; render(); return; }
           if (state.cartOpen) { state.cartOpen = false; render(); return; }
-          if (state.activeProduct) { state.activeProduct = null; setProductHash(''); render(); return; }
+          if (state.route === 'checkout') {
+            state.checkoutOpen = false;
+            state.completedOrder = null;
+            navigate('', { top: state.storeScrollY || 0, behavior: 'auto' });
+            return;
+          }
+          if (state.activeProduct) {
+            state.activeProduct = null;
+            setProductHash('');
+            state._pendingScroll = { top: state.storeScrollY || 0, behavior: 'auto' };
+            render();
+            return;
+          }
           if (state.mobileMenuOpen) { state.mobileMenuOpen = false; render(); return; }
           if (state.adminInvoiceOrder) { state.adminInvoiceOrder = null; render(); return; }
           if (state.adminViewOrder) { state.adminViewOrder = null; render(); return; }
@@ -5406,7 +5559,14 @@
             state.activeProduct = null;
             state.mobileMenuOpen = false;
             state.route = '';
-            window.location.hash = '';
+            lastHandledHash = '';
+            if (window.location.hash) {
+              try {
+                window.history.replaceState(null, '', `${getCleanBasePath()}${window.location.search}`);
+              } catch {
+                window.location.hash = '';
+              }
+            }
             render();
             document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
             break;
@@ -5469,10 +5629,25 @@
             addItemsToCart([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], false);
             break;
           }
+          case 'quick-order': {
+            const p = state.products.find((x) => x.id === btn.dataset.id);
+            if (!p) break;
+            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
+            const slideIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
+            const colors = parseVariantList(p.colors, []);
+            const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
+            const size = parseVariantList(p.sizes, ['Free Size'])[0];
+            const img = imgs[slideIdx] || imgs[0] || '';
+            addItemsToCart([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], true);
+            break;
+          }
           case 'open-pdp': {
             if (Date.now() < suppressCardOpenUntil) break;
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
+            if (!state.activeProduct && state.route === '') {
+              state.storeScrollY = window.scrollY || window.pageYOffset || 0;
+            }
             const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
             const startIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
             const colors = parseVariantList(p.colors, []);
@@ -5489,14 +5664,14 @@
             state.pdpQty = 1;
             state.pdpVariants = [];
             setProductHash(p.id);
-            window.scrollTo({ top: 0, behavior: 'auto' });
+            state._pendingScroll = { top: 0, behavior: 'auto' };
             render();
             break;
           }
           case 'close-pdp':
             state.activeProduct = null;
             setProductHash('');
-            window.scrollTo({ top: 0, behavior: 'auto' });
+            state._pendingScroll = { top: state.storeScrollY || 0, behavior: 'auto' };
             render();
             break;
           case 'pdp-img': {
@@ -5595,7 +5770,6 @@
               : [{ key: `${p.id}__${state.pdpImgIdx}__${curColor}__${curSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: curImg, price: p.price, color: curColor, size: curSize, quantity: Math.max(1, state.pdpQty || 1), stock: p.stock }];
             if (buyNow) {
               state.activeProduct = null;
-              setProductHash('');
             }
             addItemsToCart(items, buyNow);
             break;
@@ -5630,21 +5804,38 @@
             render();
             break;
           case 'open-checkout':
+            if (!state.activeProduct && state.route === '') {
+              state.storeScrollY = window.scrollY || window.pageYOffset || 0;
+            }
             state.cartOpen = false;
-            state.checkoutOpen = true;
+            state.mobileMenuOpen = false;
+            state.compareOpen = false;
+            state.activeProduct = null;
+            state.checkoutOpen = false;
             state.completedOrder = null;
             state.errorMsg = '';
-            render();
+            navigate('checkout');
             break;
           case 'close-checkout':
             state.checkoutOpen = false;
             state.completedOrder = null;
-            render();
+            if (state.route === 'checkout') {
+              navigate('', { top: state.storeScrollY || 0, behavior: 'auto' });
+            } else {
+              render();
+            }
             break;
-          case 'checkout-pm':
+          case 'checkout-pm': {
+            syncAdminFormDraft();
             state.checkoutPayment = btn.dataset.pm || 'cod';
-            render();
+            const pmWrap = document.getElementById('checkout-payment-section');
+            if (pmWrap) {
+              pmWrap.innerHTML = renderCheckoutPaymentSection(state.settings, state.lang, state.checkoutDraft || {});
+            } else {
+              render();
+            }
             break;
+          }
           case 'apply-coupon': {
             const code = (document.getElementById('coupon-code-input')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const sub = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -6405,10 +6596,11 @@
           }
           state.cart = [];
           saveCart();
-          state.checkoutDraft = { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' };
+          state.checkoutDraft = { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '', couponCode: '' };
           state.checkoutDistrict = '';
           state.completedOrder = order;
           await fetchCatalogFromServer();
+          state._pendingScroll = { top: 0, behavior: 'smooth' };
           render(true);
         } else if (form.id === 'admin-courier-form') {
           const orderId = String(fd.get('orderId') || '').trim();
@@ -6892,6 +7084,8 @@
 
       // --- Boot App ---
       window.addEventListener('hashchange', () => {
+        if (window.location.hash === lastHandledHash) return;
+        lastHandledHash = window.location.hash;
         const nextR = getRouteFromHash();
         if (isAdminLocked() && (nextR !== 'admin' || window.location.hash.toLowerCase() !== '#admin')) {
           navigate('admin');
