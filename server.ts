@@ -1410,6 +1410,19 @@ app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets'))
 // --- Serve Vite Dev Middleware or Built Static Dist ---
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
+  app.use((req, res, next) => {
+    const reqPath = req.path || '';
+    if (
+      reqPath === '/' ||
+      reqPath.endsWith('.html') ||
+      (req.originalUrl && req.originalUrl.includes('html-proxy'))
+    ) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+    next();
+  });
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1418,8 +1431,17 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+          res.setHeader('Pragma', 'no-cache');
+        }
+      },
+    }));
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

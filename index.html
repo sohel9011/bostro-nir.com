@@ -1024,13 +1024,13 @@
         }
         .prod-card-btns {
           grid-template-columns: 1fr;
-          gap: 5px;
+          gap: 7px;
         }
         .prod-card-btns .bag-btn {
           width: 100%;
           justify-content: center;
-          padding: 7px 8px;
-          font-size: 11.5px;
+          padding: 9px 8px;
+          font-size: 12px;
         }
         .prod-float-actions {
           top: 6px;
@@ -3369,7 +3369,7 @@
         localStorage.setItem('bostronir_compare', JSON.stringify(state.compareIds));
       }
 
-      function addItemsToCart(items, openCheckout = false) {
+      function mergeItemsIntoCart(items) {
         for (const inc of items) {
           const idx = state.cart.findIndex((i) => i.key === inc.key);
           const maxStock = Number(inc.stock) > 0 ? Number(inc.stock) : 99;
@@ -3380,22 +3380,27 @@
           }
         }
         saveCart();
-        if (openCheckout) {
-          if (!state.activeProduct && state.route === '') {
-            state.storeScrollY = window.scrollY || window.pageYOffset || 0;
-          }
-          state.cartOpen = false;
-          state.mobileMenuOpen = false;
-          state.compareOpen = false;
-          state.activeProduct = null;
-          state.checkoutOpen = false;
-          state.completedOrder = null;
-          state.errorMsg = '';
-          navigate('checkout');
-          return;
-        }
+      }
+
+      function addToBagOnly(items) {
+        mergeItemsIntoCart(items);
         state.cartOpen = true;
         render(true);
+      }
+
+      function orderNowDirect(items) {
+        mergeItemsIntoCart(items);
+        if (!state.activeProduct && state.route === '') {
+          state.storeScrollY = window.scrollY || window.pageYOffset || 0;
+        }
+        state.cartOpen = false;
+        state.mobileMenuOpen = false;
+        state.compareOpen = false;
+        state.activeProduct = null;
+        state.checkoutOpen = false;
+        state.completedOrder = null;
+        state.errorMsg = '';
+        navigate('checkout');
       }
 
       // --- Hidden 3-Tap Footer Logo Trigger ---
@@ -4013,11 +4018,11 @@
                           : ''
                       }
 
-                      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-                        <button type="button" class="btn-dark" style="flex:1;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                        <button type="button" class="btn-dark" style="width:100%;min-height:44px;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-bag">
                           ${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}
                         </button>
-                        <button type="button" class="btn-primary-accent" style="flex:1;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
+                        <button type="button" class="btn-primary-accent" style="width:100%;min-height:44px;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-order">
                           ${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}
                         </button>
                       </div>
@@ -5493,7 +5498,8 @@
       });
 
       document.addEventListener('click', async (e) => {
-        const btn = e.target.closest('[data-action]');
+        const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
+        const btn = targetEl?.closest?.('[data-action]');
         if (!btn) return;
         if (btn.dataset.backdropClose === '1' && e.target !== btn) return;
         const action = btn.dataset.action;
@@ -5626,7 +5632,7 @@
             const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
             const size = parseVariantList(p.sizes, ['Free Size'])[0];
             const img = imgs[slideIdx] || imgs[0] || '';
-            addItemsToCart([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], false);
+            addToBagOnly([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }]);
             break;
           }
           case 'quick-order': {
@@ -5638,7 +5644,7 @@
             const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
             const size = parseVariantList(p.sizes, ['Free Size'])[0];
             const img = imgs[slideIdx] || imgs[0] || '';
-            addItemsToCart([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], true);
+            orderNowDirect([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }]);
             break;
           }
           case 'open-pdp': {
@@ -5756,10 +5762,11 @@
             }
             break;
           }
-          case 'pdp-add': {
+          case 'pdp-bag':
+          case 'pdp-order': {
             const p = state.activeProduct;
             if (!p) break;
-            const buyNow = btn.dataset.buy === '1';
+            const isDirectOrder = action === 'pdp-order';
             const colors = parseVariantList(p.colors, ['Standard']);
             const sizes = parseVariantList(p.sizes, ['Free Size']);
             const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
@@ -5768,10 +5775,11 @@
             const items = state.pdpVariants.length > 0
               ? state.pdpVariants.map((v) => ({ key: `${p.id}__${v.imgIdx ?? 0}__${v.color}__${v.size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: v.image || curImg, price: p.price, color: v.color, size: v.size, quantity: v.quantity, stock: p.stock }))
               : [{ key: `${p.id}__${state.pdpImgIdx}__${curColor}__${curSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: curImg, price: p.price, color: curColor, size: curSize, quantity: Math.max(1, state.pdpQty || 1), stock: p.stock }];
-            if (buyNow) {
-              state.activeProduct = null;
+            if (isDirectOrder) {
+              orderNowDirect(items);
+            } else {
+              addToBagOnly(items);
             }
-            addItemsToCart(items, buyNow);
             break;
           }
           case 'open-lightbox':
