@@ -28,7 +28,22 @@ const PORT =
     ? Number(process.env.PORT || 3000)
     : 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'sohel901190@gmail.com').trim().toLowerCase();
-let runtimeSessionSecret = (process.env.SESSION_SECRET || '').trim();
+const RUNTIME_STATE_FILE = path.resolve(process.cwd(), '.bostronir-runtime.json');
+let persistedSessionSecret = '';
+try {
+  if (fs.existsSync(RUNTIME_STATE_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(RUNTIME_STATE_FILE, 'utf8')) as { persistedSessionSecret?: string };
+    if (typeof raw.persistedSessionSecret === 'string' && raw.persistedSessionSecret.length >= 32) {
+      persistedSessionSecret = raw.persistedSessionSecret;
+    }
+  }
+} catch {
+  persistedSessionSecret = '';
+}
+if (!persistedSessionSecret) {
+  persistedSessionSecret = crypto.randomBytes(32).toString('hex');
+}
+const SESSION_SECRET = process.env.SESSION_SECRET || persistedSessionSecret;
 
 // Load Firebase project ID safely for ID token audience/issuer verification
 let FIREBASE_PROJECT_ID = '';
@@ -73,8 +88,6 @@ const ordersStore = new Map<string, Order>();
 const customersStore = new Map<string, CustomerProfile>();
 const newsletterStore = new Map<string, NewsletterSubscriber>();
 
-// Runtime state file (persists scrypt admin hash, catalog, orders across restarts)
-const RUNTIME_STATE_FILE = path.resolve(process.cwd(), '.bostronir-runtime.json');
 let claimedAdminHash: string | null = null;
 
 function normalizeCategories(list: Category[]): Category[] {
@@ -163,9 +176,6 @@ function loadRuntimeState() {
   try {
     if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
     const raw = JSON.parse(fs.readFileSync(RUNTIME_STATE_FILE, 'utf8'));
-    if (!runtimeSessionSecret && typeof raw.sessionSecret === 'string' && raw.sessionSecret.length >= 32) {
-      runtimeSessionSecret = raw.sessionSecret;
-    }
     if (typeof raw.claimedAdminHash === 'string' && raw.claimedAdminHash.includes(':')) {
       claimedAdminHash = raw.claimedAdminHash;
     }
@@ -253,8 +263,8 @@ function loadRuntimeState() {
 function saveRuntimeState() {
   try {
     const payload = {
-      sessionSecret: process.env.SESSION_SECRET ? undefined : runtimeSessionSecret,
       claimedAdminHash,
+      persistedSessionSecret,
       version: catalogCache.version,
       cloudVersion: catalogCache.cloudVersion,
       hydratedFromCloud: catalogCache.hydratedFromCloud,
@@ -276,10 +286,6 @@ function saveRuntimeState() {
 }
 
 loadRuntimeState();
-if (!runtimeSessionSecret) {
-  runtimeSessionSecret = crypto.randomBytes(32).toString('hex');
-  saveRuntimeState();
-}
 
 function hashPasscode(passcode: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -318,7 +324,7 @@ interface AdminTokenPayload {
 
 function signAdminToken(payload: AdminTokenPayload): string {
   const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', runtimeSessionSecret).update(body).digest('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
   return `${body}.${sig}`;
 }
 
@@ -326,7 +332,7 @@ function verifyAdminToken(token: string): AdminTokenPayload | null {
   try {
     const [body, sig] = token.split('.');
     if (!body || !sig) return null;
-    const expectedSig = crypto.createHmac('sha256', runtimeSessionSecret).update(body).digest('base64url');
+    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
     if (!safeTimingEqualStrings(sig, expectedSig)) return null;
     const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as AdminTokenPayload;
     if (!parsed || typeof parsed.exp !== 'number' || Date.now() > parsed.exp) return null;
@@ -1410,19 +1416,6 @@ app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets'))
 // --- Serve Vite Dev Middleware or Built Static Dist ---
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
-  app.use((req, res, next) => {
-    const reqPath = req.path || '';
-    if (
-      reqPath === '/' ||
-      reqPath.endsWith('.html') ||
-      (req.originalUrl && req.originalUrl.includes('html-proxy'))
-    ) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-    }
-    next();
-  });
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1431,17 +1424,8 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir, {
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.html')) {
-          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-          res.setHeader('Pragma', 'no-cache');
-        }
-      },
-    }));
+    app.use(express.static(distDir));
     app.get('*', (_req, res) => {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('Pragma', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

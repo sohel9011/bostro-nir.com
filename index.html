@@ -497,6 +497,8 @@
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
       }
 
       .btn-dark {
@@ -512,6 +514,8 @@
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
       }
 
       .btn-outline {
@@ -602,8 +606,8 @@
 
       .cat-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
       }
 
       @media (min-width: 640px) {
@@ -622,14 +626,14 @@
           margin: 4px 0 0;
         }
         .cat-grid {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(3, 1fr);
           gap: 14px;
         }
       }
 
       @media (min-width: 1024px) {
         .cat-grid {
-          grid-template-columns: repeat(6, minmax(0, 1fr));
+          grid-template-columns: repeat(6, 1fr);
         }
       }
 
@@ -642,7 +646,7 @@
         text-align: left;
         background: #fff;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        border-radius: 12px;
         overflow: hidden;
         padding: 0;
         cursor: pointer;
@@ -663,10 +667,10 @@
         position: relative;
         width: 100%;
         aspect-ratio: 1 / 1;
-        min-height: 0;
+        min-height: 110px;
         background: #f8fafc;
         border-bottom: 1px solid #f1f5f9;
-        padding: 4px;
+        padding: 6px;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -684,11 +688,11 @@
 
       .cat-meta {
         width: 100%;
-        padding: 7px 6px;
+        padding: 10px 12px;
       }
 
       .cat-name {
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 600;
         color: var(--primary);
         margin: 0;
@@ -698,32 +702,12 @@
       }
 
       .cat-sub {
-        font-size: 10.5px;
+        font-size: 12px;
         color: var(--muted);
-        margin: 1px 0 0;
+        margin: 2px 0 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-
-      @media (min-width: 640px) {
-        .cat-card {
-          border-radius: 12px;
-        }
-        .cat-img-box {
-          min-height: 110px;
-          padding: 6px;
-        }
-        .cat-meta {
-          padding: 10px 12px;
-        }
-        .cat-name {
-          font-size: 14px;
-        }
-        .cat-sub {
-          font-size: 12px;
-          margin: 2px 0 0;
-        }
       }
 
       .prod-grid {
@@ -775,7 +759,6 @@
         overflow: hidden;
         cursor: pointer;
         border-bottom: 1px solid #f1f5f9;
-        touch-action: pan-y;
       }
 
       .prod-img-wrap img {
@@ -785,110 +768,6 @@
         padding: 6px;
       }
 
-      .prod-slide-track {
-        display: flex;
-        width: 100%;
-        height: 100%;
-        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-        will-change: transform;
-      }
-
-      .prod-slide-item {
-        flex: 0 0 100%;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .prod-slide-count {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        padding: 2px 6px;
-        border-radius: 6px;
-        background: rgba(17, 24, 39, 0.78);
-        color: #fff;
-        font-size: 10px;
-        font-weight: 700;
-        line-height: 1.3;
-        pointer-events: none;
-        z-index: 2;
-      }
-
-      .prod-slide-arrow {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 28px;
-        height: 28px;
-        border-radius: 9999px;
-        background: rgba(255, 255, 255, 0.92);
-        border: 1px solid var(--border);
-        color: var(--primary);
-        font-size: 16px;
-        line-height: 1;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-        opacity: 0;
-        transition: opacity 0.2s;
-        z-index: 3;
-      }
-
-      @media (min-width: 640px) {
-        .prod-slide-arrow {
-          display: flex;
-        }
-        .prod-card:hover .prod-slide-arrow {
-          opacity: 1;
-        }
-      }
-
-      .prod-slide-dots {
-        position: absolute;
-        bottom: 7px;
-        left: 50%;
-        transform: translateX(-50%);
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 3px 6px;
-        border-radius: 9999px;
-        background: rgba(255, 255, 255, 0.88);
-        border: 1px solid rgba(226, 232, 240, 0.85);
-        z-index: 3;
-      }
-
-      .prod-slide-dot {
-        height: 5px;
-        border-radius: 9999px;
-        border: none;
-        padding: 0;
-        cursor: pointer;
-        transition: width 0.25s ease, background-color 0.25s ease;
-      }
-
-      @media (max-width: 639px) {
-        .prod-slide-count {
-          top: 6px;
-          left: 6px;
-          font-size: 9px;
-          padding: 1px 5px;
-        }
-        .prod-slide-dots {
-          bottom: 5px;
-          gap: 3px;
-          padding: 2px 5px;
-        }
-        .prod-slide-dot {
-          height: 4px;
-        }
-      }
-
       .prod-float-actions {
         position: absolute;
         top: 10px;
@@ -896,7 +775,6 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        z-index: 3;
       }
 
       .round-mini-btn {
@@ -950,35 +828,9 @@
       .prod-footer {
         padding: 0 14px 14px;
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
+        align-items: center;
+        justify-content: space-between;
         gap: 8px;
-      }
-
-      .prod-price-row {
-        display: flex;
-        align-items: baseline;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-
-      .prod-card-btns {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-        width: 100%;
-      }
-
-      .prod-card-btns .bag-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 8px 6px;
-        font-size: 11.5px;
-        touch-action: manipulation;
-      }
-
-      .prod-card-btns .prod-order-btn {
-        background: var(--accent);
       }
 
       .price-now {
@@ -1014,6 +866,8 @@
         }
         .prod-footer {
           padding: 0 10px 10px;
+          flex-direction: column;
+          align-items: stretch;
           gap: 6px;
         }
         .price-now {
@@ -1022,15 +876,11 @@
         .price-old {
           font-size: 11px;
         }
-        .prod-card-btns {
-          grid-template-columns: 1fr;
-          gap: 7px;
-        }
-        .prod-card-btns .bag-btn {
+        .prod-footer .bag-btn {
           width: 100%;
           justify-content: center;
-          padding: 9px 8px;
-          font-size: 12px;
+          padding: 6px 8px;
+          font-size: 11px;
         }
         .prod-float-actions {
           top: 6px;
@@ -1125,25 +975,27 @@
       .overlay {
         position: fixed;
         inset: 0;
-        z-index: 60;
+        z-index: 65;
         background: rgba(0, 0, 0, 0.58);
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
-        padding: 12px;
+        padding: 8px 8px 20px;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
       }
 
       .modal-card {
         background: #fff;
         width: 100%;
         max-width: 960px;
-        max-height: 92vh;
-        border-radius: 16px;
+        max-height: calc(100dvh - 16px);
+        border-radius: 14px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
         box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+        margin: auto 0;
       }
 
       .modal-head {
@@ -1153,14 +1005,24 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
+        flex-shrink: 0;
       }
 
       .modal-body {
         padding: 14px;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
       }
 
       @media (min-width: 640px) {
+        .overlay {
+          align-items: center;
+          padding: 16px;
+        }
+        .modal-card {
+          max-height: 92vh;
+          border-radius: 16px;
+        }
         .modal-head {
           padding: 14px 20px;
         }
@@ -1213,12 +1075,18 @@
         width: 100%;
         min-width: 0;
         padding: 9px 12px;
-        font-size: 14px;
+        font-size: 16px;
         border: 1px solid var(--border);
         border-radius: 8px;
         background: #fff;
         color: var(--primary);
         outline: none;
+      }
+
+      @media (min-width: 640px) {
+        .input {
+          font-size: 14px;
+        }
       }
 
       .input:focus {
@@ -1343,47 +1211,22 @@
         align-items: center;
         gap: 8px;
         padding: 10px 12px;
-        border-radius: 10px;
-        font-size: 12.5px;
+        border-radius: 8px;
+        font-size: 12px;
         font-weight: 600;
         color: #fff;
         border: none;
         cursor: pointer;
-        text-decoration: none;
-        transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-      }
-
-      .brand-btn:hover {
-        transform: translateY(-1px);
-        filter: brightness(1.06);
-      }
-
-      .brand-btn svg {
-        width: 18px;
-        height: 18px;
-        flex-shrink: 0;
       }
 
       .btn-whatsapp {
         background: #25d366;
-        box-shadow: 0 4px 14px rgba(37, 211, 102, 0.32);
-      }
-      .btn-whatsapp-full {
-        grid-column: 1 / -1;
-        justify-content: center;
       }
       .btn-facebook {
         background: #1877f2;
-        box-shadow: 0 4px 14px rgba(24, 119, 242, 0.32);
-      }
-      .btn-instagram {
-        background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
-        box-shadow: 0 4px 14px rgba(214, 36, 159, 0.32);
       }
       .btn-youtube {
         background: #ff0000;
-        box-shadow: 0 4px 14px rgba(255, 0, 0, 0.26);
       }
       .btn-tiktok {
         background: #010101;
@@ -1428,38 +1271,16 @@
       }
 
       .float-circle {
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
         border-radius: 9999px;
         display: flex;
         align-items: center;
         justify-content: center;
         color: #fff;
         border: none;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
         cursor: pointer;
-        transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
-      }
-
-      .float-circle:hover {
-        transform: scale(1.07);
-        filter: brightness(1.06);
-      }
-
-      .float-circle svg {
-        width: 21px;
-        height: 21px;
-        flex-shrink: 0;
-      }
-
-      .float-circle-main {
-        width: 44px;
-        height: 44px;
-      }
-
-      .float-circle-main svg {
-        width: 24px;
-        height: 24px;
       }
 
       @media (min-width: 640px) {
@@ -1468,16 +1289,8 @@
           right: 16px;
         }
         .float-circle {
-          width: 44px;
-          height: 44px;
-        }
-        .float-circle-main {
-          width: 48px;
-          height: 48px;
-        }
-        .float-circle-main svg {
-          width: 26px;
-          height: 26px;
+          width: 42px;
+          height: 42px;
         }
       }
 
@@ -1666,7 +1479,6 @@
   </head>
   <body>
     <div id="app"></div>
-    <div id="toast-root" class="no-print" style="position:fixed;top:16px;right:16px;z-index:80;pointer-events:none;"></div>
 
     <script type="module">
       let initializeApp, getApps, getApp;
@@ -2203,76 +2015,56 @@
         },
       ];
 
-      const ADMIN_LOCK_KEY = 'bostronir_admin_lock';
-      const ADMIN_SESSION_KEY = 'bostronir_admin_session_v1';
-      const ADMIN_TAB_KEY = 'bostronir_admin_tab_v1';
+      const ADMIN_SESSION_KEY = 'bostronir_admin_session';
 
-      function isAdminLocked() {
-        try {
-          return localStorage.getItem(ADMIN_LOCK_KEY) === '1';
-        } catch {
-          return false;
-        }
-      }
-
-      function setAdminLocked(locked) {
-        try {
-          if (locked) localStorage.setItem(ADMIN_LOCK_KEY, '1');
-          else localStorage.removeItem(ADMIN_LOCK_KEY);
-        } catch {}
-      }
-
-      function loadStoredAdminSession() {
+      function loadAdminSession() {
         try {
           const raw = sessionStorage.getItem(ADMIN_SESSION_KEY) || localStorage.getItem(ADMIN_SESSION_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.token === 'string' && parsed.token) {
-            return { token: parsed.token, email: String(parsed.email || '') };
-          }
-        } catch {}
-        return null;
+          return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch {
+          return null;
+        }
       }
 
-      function saveStoredAdminSession(token, email) {
+      function saveAdminSession(patch = {}) {
+        const prev = loadAdminSession() || {};
+        const next = {
+          stayInAdmin: patch.stayInAdmin !== undefined ? Boolean(patch.stayInAdmin) : Boolean(prev.stayInAdmin),
+          token: patch.token !== undefined ? patch.token : (prev.token || null),
+          email: patch.email !== undefined ? patch.email : (prev.email || ''),
+          tab: patch.tab !== undefined ? patch.tab : (prev.tab || 'overview'),
+          loggedOut: patch.loggedOut !== undefined ? Boolean(patch.loggedOut) : Boolean(prev.loggedOut),
+          updatedAt: Date.now(),
+        };
+        const raw = JSON.stringify(next);
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, raw); } catch {}
+        try { localStorage.setItem(ADMIN_SESSION_KEY, raw); } catch {}
+        return next;
+      }
+
+      const initialHashRoute = getRouteFromHash();
+      const initialProdHash = getProductIdFromHash();
+      const savedAdminSession = loadAdminSession();
+      const resumeAdminSession = Boolean(
+        savedAdminSession?.stayInAdmin &&
+          !savedAdminSession?.loggedOut &&
+          (!initialHashRoute || initialHashRoute === 'admin') &&
+          !initialProdHash
+      );
+
+      if (resumeAdminSession && window.location.hash !== '#admin') {
         try {
-          if (!token) {
-            sessionStorage.removeItem(ADMIN_SESSION_KEY);
-            localStorage.removeItem(ADMIN_SESSION_KEY);
-          } else {
-            const val = JSON.stringify({ token, email: email || '' });
-            sessionStorage.setItem(ADMIN_SESSION_KEY, val);
-            localStorage.setItem(ADMIN_SESSION_KEY, val);
-          }
-        } catch {}
+          window.history.replaceState(null, '', '#admin');
+        } catch {
+          window.location.hash = '#admin';
+        }
       }
-
-      function loadStoredAdminTab() {
-        try {
-          const t = sessionStorage.getItem(ADMIN_TAB_KEY) || localStorage.getItem(ADMIN_TAB_KEY);
-          if (t && ADMIN_TABS.some((tab) => tab.id === t)) return t;
-        } catch {}
-        return 'overview';
-      }
-
-      function saveStoredAdminTab(tab) {
-        try {
-          sessionStorage.setItem(ADMIN_TAB_KEY, tab);
-          localStorage.setItem(ADMIN_TAB_KEY, tab);
-        } catch {}
-      }
-
-      function getCleanBasePath() {
-        const p = window.location.pathname || '/';
-        const stripped = p.replace(/\/(admin|track|account|checkout)\/?$/i, '/');
-        return stripped || '/';
-      }
-
-      const restoredAdminSession = loadStoredAdminSession();
 
       // --- Application State ---
       const state = {
-        route: getRouteFromHash(),
+        route: resumeAdminSession ? 'admin' : initialHashRoute,
         lang: localStorage.getItem('bostronir_lang') === 'en' ? 'en' : 'bn',
         showAnnouncement: true,
         showSearch: false,
@@ -2314,19 +2106,19 @@
         firebaseUser: null,
         userProfile: null,
         userOrders: [],
-        adminToken: restoredAdminSession?.token || null,
-        adminEmail: restoredAdminSession?.email || '',
+        adminToken: (!savedAdminSession?.loggedOut && savedAdminSession?.token) ? savedAdminSession.token : null,
+        adminEmail: (!savedAdminSession?.loggedOut && savedAdminSession?.email) ? savedAdminSession.email : '',
         adminPassConfigured: null,
         adminSetupMode: false,
         adminAuthBusy: false,
-        adminInputEmail: '',
+        adminInputEmail: (!savedAdminSession?.loggedOut && savedAdminSession?.email) ? savedAdminSession.email : '',
         adminInputPass: '',
         adminShowPass: false,
-        adminLoggedOut: false,
+        adminLoggedOut: Boolean(savedAdminSession?.loggedOut),
         adminAuthErrorType: '',
         staticBackend: false,
         fbInitError: '',
-        adminTab: loadStoredAdminTab(),
+        adminTab: savedAdminSession?.tab || 'overview',
         adminSidebarOpen: false,
         adminOrders: [],
         adminCustomers: [],
@@ -2341,14 +2133,11 @@
         adminDraftSections: [],
         adminEditCategory: null,
         adminCatDraft: null,
-        checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '', couponCode: '' },
+        checkoutDraft: { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' },
         adminViewOrder: null,
         adminInvoiceOrder: null,
-        cardSlides: {},
         toast: '',
         errorMsg: '',
-        storeScrollY: 0,
-        _pendingScroll: null,
       };
 
       function safeJsonParse(key, fallback) {
@@ -2374,33 +2163,18 @@
 
       function getRouteFromHash() {
         const h = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-        if (h === 'admin') {
-          setAdminLocked(true);
-          return 'admin';
-        }
+        if (h === 'track' || h === 'account' || h === 'admin') return h;
         const p = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-        const tail = p.split('/').pop() || '';
-        if (tail === 'admin') {
-          setAdminLocked(true);
-          return 'admin';
-        }
-        if (isAdminLocked()) {
-          return 'admin';
-        }
-        if (h === 'track' || h === 'account' || h === 'checkout') return h;
-        return tail === 'track' || tail === 'account' || tail === 'checkout' ? tail : '';
+        return p === 'track' || p === 'account' || p === 'admin' ? p : '';
       }
-
-      let lastHandledHash = window.location.hash;
 
       function setProductHash(productId) {
         const nextHash = productId ? `#product/${encodeURIComponent(productId)}` : '';
         if (window.location.hash === nextHash) return;
-        lastHandledHash = nextHash;
-        const basePath = getCleanBasePath();
-        if (window.location.pathname !== basePath || !nextHash) {
+        const pLower = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        if (!nextHash && (pLower === 'track' || pLower === 'account' || pLower === 'admin')) {
           try {
-            window.history.replaceState(null, '', `${basePath}${window.location.search}${nextHash}`);
+            window.history.replaceState(null, '', '/');
             return;
           } catch {}
         }
@@ -2455,7 +2229,6 @@
         const cf = document.getElementById('checkout-form');
         if (cf) {
           const getCf = (name) => cf.querySelector(`[name="${name}"]`)?.value ?? '';
-          const couponEl = document.getElementById('coupon-code-input');
           state.checkoutDraft = {
             customerName: getCf('customerName'),
             phone: getCf('phone'),
@@ -2463,7 +2236,6 @@
             address: getCf('address'),
             note: getCf('note'),
             trxId: cf.querySelector('[name="trxId"]') ? getCf('trxId') : (state.checkoutDraft?.trxId || ''),
-            couponCode: couponEl ? couponEl.value : (state.checkoutDraft?.couponCode || ''),
           };
         }
 
@@ -2517,56 +2289,34 @@
         }
       }
 
-      function navigate(nextRoute, scrollTarget = { top: 0, behavior: 'auto' }) {
-        if (nextRoute === 'admin') {
-          setAdminLocked(true);
-        }
-        const nextHash = nextRoute ? `#${nextRoute}` : '';
-        const basePath = getCleanBasePath();
-        lastHandledHash = nextHash;
-        if (window.location.pathname !== basePath) {
+      function navigate(nextRoute) {
+        const pLower = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        if (pLower === 'track' || pLower === 'account' || pLower === 'admin') {
           try {
-            window.history.replaceState(null, '', `${basePath}${window.location.search}${nextHash}`);
+            window.history.replaceState(null, '', nextRoute ? `/#${nextRoute}` : '/');
           } catch {
-            window.location.hash = nextHash;
+            window.location.hash = nextRoute ? `#${nextRoute}` : '';
           }
-        } else if (!nextHash) {
-          if (window.location.hash) {
-            try {
-              window.history.replaceState(null, '', `${basePath}${window.location.search}`);
-            } catch {
-              window.location.hash = '';
-            }
-          }
-        } else if (window.location.hash !== nextHash) {
-          window.location.hash = nextHash;
+        } else {
+          window.location.hash = nextRoute ? `#${nextRoute}` : '';
         }
         state.route = nextRoute;
         if (nextRoute === 'admin') {
-          if (state.adminToken) {
-            loadAdminDashboard();
-          } else {
-            ensureAdminAuthStatus();
-          }
+          saveAdminSession({ stayInAdmin: true, loggedOut: false });
+          if (!state.adminToken) ensureAdminAuthStatus();
+        } else {
+          saveAdminSession({ stayInAdmin: false });
         }
-        state._pendingScroll = scrollTarget;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         render(true);
       }
 
-      let toastTimer = null;
       function notify(msg) {
         state.toast = msg;
-        const toastRoot = document.getElementById('toast-root');
-        if (toastRoot) {
-          toastRoot.innerHTML = msg
-            ? `<div style="background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(msg)}</div>`
-            : '';
-        }
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
+        render();
+        setTimeout(() => {
           state.toast = '';
-          const tr = document.getElementById('toast-root');
-          if (tr) tr.innerHTML = '';
+          render();
         }, 2400);
       }
 
@@ -2649,7 +2399,6 @@
               } catch {}
               if (res?.user) {
                 if (wasAdminRedirect || state.route === 'admin') {
-                  setAdminLocked(true);
                   state.route = 'admin';
                   await exchangeGoogleAdminToken(res.user);
                 }
@@ -2663,15 +2412,15 @@
           onAuthStateChanged(fbAuth, async (user) => {
             state.firebaseUser = user;
             if (user && state.route === 'account') loadAccountData();
-            if (state.route === 'admin' && !state.adminLoggedOut && user && isAuthorizedAdminEmail(user)) {
-              if (!state.adminToken) {
-                await exchangeGoogleAdminToken(user);
-                return;
-              }
-              if (state.staticBackend || state.adminToken === 'firebase-auth-admin') {
-                await loadAdminDashboard();
-                return;
-              }
+            const adminSess = loadAdminSession();
+            if (
+              (state.route === 'admin' || adminSess?.stayInAdmin) &&
+              !state.adminLoggedOut &&
+              !adminSess?.loggedOut &&
+              isAuthorizedAdminEmail(user) &&
+              (!state.adminToken || state.adminToken === 'firebase-auth-admin')
+            ) {
+              await exchangeGoogleAdminToken(user);
             }
             syncAdminFormDraft();
             render();
@@ -2693,7 +2442,7 @@
         state.firebaseUser = null;
         state.adminToken = null;
         state.adminEmail = '';
-        saveStoredAdminSession(null);
+        saveAdminSession({ token: null, email: '' });
         state.errorMsg = msg || (state.lang === 'bn'
           ? 'শুধু অনুমোদিত অ্যাডমিন (sohel901190@gmail.com) প্রবেশ করতে পারবেন।'
           : 'Access denied. Only authorized admin (sohel901190@gmail.com) is allowed.');
@@ -2709,8 +2458,9 @@
           if (state.staticBackend) {
             state.adminToken = 'firebase-auth-admin';
             state.adminEmail = user.email;
-            saveStoredAdminSession(state.adminToken, state.adminEmail);
+            state.adminLoggedOut = false;
             state.errorMsg = '';
+            saveAdminSession({ stayInAdmin: state.route === 'admin', token: state.adminToken, email: state.adminEmail, tab: state.adminTab, loggedOut: false });
             await loadAdminDashboard();
             render(true);
             return;
@@ -2725,8 +2475,9 @@
             state.staticBackend = true;
             state.adminToken = 'firebase-auth-admin';
             state.adminEmail = user.email;
-            saveStoredAdminSession(state.adminToken, state.adminEmail);
+            state.adminLoggedOut = false;
             state.errorMsg = '';
+            saveAdminSession({ stayInAdmin: state.route === 'admin', token: state.adminToken, email: state.adminEmail, tab: state.adminTab, loggedOut: false });
             await loadAdminDashboard();
             render(true);
             return;
@@ -2735,8 +2486,9 @@
           if (r.ok && d.token) {
             state.adminToken = d.token;
             state.adminEmail = d.email || user.email || '';
-            saveStoredAdminSession(state.adminToken, state.adminEmail);
+            state.adminLoggedOut = false;
             state.errorMsg = '';
+            saveAdminSession({ stayInAdmin: state.route === 'admin', token: state.adminToken, email: state.adminEmail, tab: state.adminTab, loggedOut: false });
             await loadAdminDashboard();
             render(true);
           } else {
@@ -2896,19 +2648,9 @@
           }
           if (!r.ok) return;
           const d = await r.json();
-          const nextVer = d.version || 1;
-          const nextCloudVer = d.cloudVersion || 0;
-          const nextHydrated = Boolean(d.hydratedFromCloud);
-          const nextProdLen = Array.isArray(d.products) ? d.products.length : 0;
-          const unchanged =
-            state.products.length === nextProdLen &&
-            state.products.length > 0 &&
-            state.version === nextVer &&
-            state.cloudVersion === nextCloudVer &&
-            state.hydratedFromCloud === nextHydrated;
-          state.version = nextVer;
-          state.cloudVersion = nextCloudVer;
-          state.hydratedFromCloud = nextHydrated;
+          state.version = d.version || 1;
+          state.cloudVersion = d.cloudVersion || 0;
+          state.hydratedFromCloud = Boolean(d.hydratedFromCloud);
           if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
           if (Array.isArray(d.categories) && d.categories.length) state.categories = normalizeCategories(d.categories);
           if (Array.isArray(d.banners) && d.banners.length) state.banners = d.banners;
@@ -2916,9 +2658,7 @@
           if (Array.isArray(d.reviews)) state.reviews = d.reviews;
           applyThemeVars();
           syncActiveProductFromHash();
-          if (!unchanged) {
-            render();
-          }
+          render();
         } catch {
           // Keep current cached storefront data intact
         }
@@ -3143,7 +2883,6 @@
           const d = await r.json().catch(() => ({}));
           if (r.status === 401 || r.status === 403) {
             state.adminToken = null;
-            saveStoredAdminSession(null);
           }
           throw new Error(d.error || 'Server sync failed');
         }
@@ -3223,10 +2962,6 @@
       }
 
       async function loadFirestoreAdminDashboard() {
-        if (!fbDb) await initFirebase().catch(() => {});
-        if (fbAuth && typeof fbAuth.authStateReady === 'function') {
-          await fbAuth.authStateReady().catch(() => {});
-        }
         if (!fbDb || !isGoogleAdmin()) return;
         try {
           const [metaSnap, setSnap, catSnap, banSnap, prodSnap, coupSnap, revSnap, ordSnap, custSnap, newsSnap] = await Promise.all([
@@ -3281,17 +3016,12 @@
             return;
           }
           if (r.status === 401 || r.status === 403) {
-            if (!fbAuth) await initFirebase().catch(() => {});
-            if (fbAuth && typeof fbAuth.authStateReady === 'function') {
-              await fbAuth.authStateReady().catch(() => {});
-            }
-            if (!state.adminLoggedOut && fbAuth?.currentUser && isAuthorizedAdminEmail(fbAuth.currentUser)) {
-              state.adminToken = null;
+            if (fbAuth?.currentUser && isAuthorizedAdminEmail(fbAuth.currentUser) && !state.adminLoggedOut) {
               await exchangeGoogleAdminToken(fbAuth.currentUser);
               return;
             }
             state.adminToken = null;
-            saveStoredAdminSession(null);
+            saveAdminSession({ token: null });
             state.errorMsg = state.lang === 'bn' ? 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' : 'Admin session expired, please sign in again.';
             render(true);
             return;
@@ -3358,18 +3088,36 @@
         }
       }
 
-      // --- Cart / Wishlist / Compare Persistence ---
-      function saveCart() {
-        localStorage.setItem('bostronir_cart', JSON.stringify(state.cart));
-      }
-      function saveWishlist() {
-        localStorage.setItem('bostronir_wishlist', JSON.stringify(state.wishlist));
-      }
-      function saveCompare() {
-        localStorage.setItem('bostronir_compare', JSON.stringify(state.compareIds));
+      function resolveItemImage(item) {
+        if (item?.image) return item.image;
+        const prod = state.products.find((p) => p.id === item?.productId);
+        return prod?.images?.[0] || '';
       }
 
-      function mergeItemsIntoCart(items) {
+      // --- Cart / Wishlist / Compare Persistence ---
+      function saveCart() {
+        try {
+          localStorage.setItem('bostronir_cart', JSON.stringify(state.cart));
+        } catch {
+          try {
+            const compact = state.cart.map((it) => ({
+              ...it,
+              image: String(it.image || '').startsWith('data:') ? '' : it.image,
+            }));
+            localStorage.setItem('bostronir_cart', JSON.stringify(compact));
+          } catch {
+            // Never let mobile localStorage quota errors block Add to Bag / Order Now
+          }
+        }
+      }
+      function saveWishlist() {
+        try { localStorage.setItem('bostronir_wishlist', JSON.stringify(state.wishlist)); } catch {}
+      }
+      function saveCompare() {
+        try { localStorage.setItem('bostronir_compare', JSON.stringify(state.compareIds)); } catch {}
+      }
+
+      function addItemsToCart(items, openCheckout = false) {
         for (const inc of items) {
           const idx = state.cart.findIndex((i) => i.key === inc.key);
           const maxStock = Number(inc.stock) > 0 ? Number(inc.stock) : 99;
@@ -3380,27 +3128,16 @@
           }
         }
         saveCart();
-      }
-
-      function addToBagOnly(items) {
-        mergeItemsIntoCart(items);
-        state.cartOpen = true;
-        render(true);
-      }
-
-      function orderNowDirect(items) {
-        mergeItemsIntoCart(items);
-        if (!state.activeProduct && state.route === '') {
-          state.storeScrollY = window.scrollY || window.pageYOffset || 0;
+        if (openCheckout) {
+          state.cartOpen = false;
+          state.completedOrder = null;
+          state.errorMsg = '';
+          state.checkoutOpen = true;
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else {
+          state.cartOpen = true;
         }
-        state.cartOpen = false;
-        state.mobileMenuOpen = false;
-        state.compareOpen = false;
-        state.activeProduct = null;
-        state.checkoutOpen = false;
-        state.completedOrder = null;
-        state.errorMsg = '';
-        navigate('checkout');
+        render(true);
       }
 
       // --- Hidden 3-Tap Footer Logo Trigger ---
@@ -3428,12 +3165,10 @@
       const svgHeart = (filled) =>
         `<svg width="16" height="16" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
       const svgCompare = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
-      const svgWa = `<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 3C8.86 3 3.04 8.82 3.04 16c0 2.45.69 4.85 1.98 6.92L3.3 29l6.24-1.64A12.95 12.95 0 0 0 16.04 29C23.22 29 29.04 23.18 29.04 16S23.22 3 16.04 3zm0 23.75c-2.06 0-4.08-.56-5.85-1.61l-.42-.25-3.7.97.99-3.61-.27-.44A10.7 10.7 0 0 1 5.3 16c0-5.92 4.82-10.74 10.74-10.74 5.93 0 10.75 4.82 10.75 10.74 0 5.93-4.82 10.75-10.75 10.75zm5.89-8.05c-.32-.16-1.91-.94-2.21-1.05-.29-.11-.51-.16-.72.16-.22.32-.83 1.05-1.02 1.26-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.6-1.6-.96-.86-1.61-1.92-1.8-2.24-.19-.32-.02-.5.14-.66.15-.15.32-.38.48-.56.16-.19.22-.32.33-.54.1-.22.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.39-.26-.63-.53-.54-.72-.55h-.62c-.21 0-.56.08-.86.4-.29.32-1.13 1.1-1.13 2.68s1.16 3.12 1.32 3.33c.16.22 2.27 3.47 5.5 4.86.77.33 1.37.53 1.84.68.77.24 1.47.21 2.02.13.62-.09 1.91-.78 2.18-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38z"/></svg>`;
-      const svgFb = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73z"/></svg>`;
-      const svgIg = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`;
-      const svgYt = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" fill="#ffffff"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#FF0000"/></svg>`;
-      const svgTk = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
-      const svgShare = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
+      const svgWa = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>`;
+      const svgFb = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`;
+      const svgYt = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" fill="#ffffff"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#FF0000"/></svg>`;
+      const svgTk = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
       const svgCopy = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 
       // --- Render Helpers ---
@@ -3448,10 +3183,7 @@
         const discPct = hasDisc ? Math.round(((cmpNum - priceNum) / cmpNum) * 100) : 0;
         const isWish = state.wishlist.includes(p.id);
         const isComp = state.compareIds.includes(p.id);
-        const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
-        const imgCount = imgs.length;
-        const curSlide = imgCount > 1 ? ((state.cardSlides[p.id] || 0) % imgCount) : 0;
-        const trackImgs = imgCount > 1 ? [...imgs, imgs[0]] : imgs;
+        const imgUrl = safeUrl(p.images?.[0] || '');
         const sizes = parseVariantList(p.sizes);
         const colors = parseVariantList(p.colors);
 
@@ -3460,29 +3192,9 @@
             <div>
               <div class="prod-img-wrap" data-action="open-pdp" data-id="${esc(p.id)}">
                 ${
-                  imgCount > 1
-                    ? `<div class="prod-slide-track" data-prod-track="${esc(p.id)}" style="transform:translateX(-${curSlide * 100}%);">
-                         ${trackImgs
-                           .map(
-                             (u, idx) =>
-                               `<div class="prod-slide-item"><img src="${esc(u)}" alt="${esc(title)} ${(idx % imgCount) + 1}" referrerpolicy="no-referrer" ${idx > 0 ? 'loading="lazy"' : ''} /></div>`
-                           )
-                           .join('')}
-                       </div>
-                       <span class="prod-slide-count font-mono-nums" data-prod-count="${esc(p.id)}">${curSlide + 1}/${imgCount}</span>
-                       <button type="button" class="prod-slide-arrow" style="left:8px;" data-action="card-slide-prev" data-id="${esc(p.id)}" aria-label="Previous photo">&#8249;</button>
-                       <button type="button" class="prod-slide-arrow" style="right:8px;" data-action="card-slide-next" data-id="${esc(p.id)}" aria-label="Next photo">&#8250;</button>
-                       <div class="prod-slide-dots" data-prod-dots="${esc(p.id)}">
-                         ${imgs
-                           .map(
-                             (_, idx) =>
-                               `<button type="button" class="prod-slide-dot" data-action="card-slide-dot" data-id="${esc(p.id)}" data-idx="${idx}" aria-label="Photo ${idx + 1}" style="width:${idx === curSlide ? '14px' : '5px'};background:${idx === curSlide ? 'var(--accent)' : 'rgba(100,116,139,0.55)'};"></button>`
-                           )
-                           .join('')}
-                       </div>`
-                    : imgCount === 1
-                      ? `<img src="${esc(imgs[0])}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
-                      : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
+                  imgUrl
+                    ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
+                    : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
                 }
                 <div class="prod-float-actions">
                   <button type="button" class="round-mini-btn ${isWish ? 'active-red' : ''}" data-action="toggle-wish" data-id="${esc(p.id)}" aria-label="Wishlist">${svgHeart(isWish)}</button>
@@ -3516,19 +3228,14 @@
               </div>
             </div>
             <div class="prod-footer">
-              <div class="prod-price-row">
+              <div>
                 <span class="price-now font-mono-nums">৳${priceNum.toLocaleString()}</span>
                 ${hasDisc ? `<span class="price-old font-mono-nums">৳${cmpNum.toLocaleString()}</span>` : ''}
               </div>
-              <div class="prod-card-btns">
-                <button type="button" class="bag-btn prod-bag-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
-                  ${svgBag}
-                  <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
-                </button>
-                <button type="button" class="bag-btn prod-order-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} data-action="quick-order" data-id="${esc(p.id)}">
-                  <span>${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}</span>
-                </button>
-              </div>
+              <button type="button" class="bag-btn" ${stockNum <= 0 ? 'disabled style="opacity:0.4;"' : ''} data-action="quick-add" data-id="${esc(p.id)}">
+                ${svgBag}
+                <span>${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}</span>
+              </button>
             </div>
           </article>
         `;
@@ -3786,9 +3493,8 @@
               <div>
                 <h3 style="font-size:14px;font-weight:600;color:#fff;margin:0 0 14px;">${l === 'bn' ? 'যোগাযোগ ও সোশ্যাল মিডিয়া' : 'Connect With Us'}</h3>
                 <div class="social-grid">
-                  <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-whatsapp btn-whatsapp-full">${svgWa}<span>WhatsApp</span></a>
+                  <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-whatsapp">${svgWa}<span>WhatsApp</span></a>
                   <a href="${esc(safeUrl(s.facebookUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-facebook">${svgFb}<span>Facebook</span></a>
-                  <a href="${esc(safeUrl(s.instagramUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-instagram">${svgIg}<span>Instagram</span></a>
                   <a href="${esc(safeUrl(s.youtubeUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-youtube">${svgYt}<span>YouTube</span></a>
                   <a href="${esc(safeUrl(s.tiktokUrl || '#'))}" target="_blank" rel="noopener noreferrer" class="brand-btn btn-tiktok"><span style="color:#25F4EE;display:inline-flex;">${svgTk}</span><span>TikTok</span></a>
                 </div>
@@ -3831,6 +3537,9 @@
       }
 
       function renderFloatingActions() {
+        if (state.cartOpen || state.checkoutOpen || state.compareOpen || state.mobileMenuOpen || state.lightboxUrl) {
+          return '';
+        }
         const s = state.settings;
         const waDigits = String(s.whatsappNumber || '').replace(/\D/g, '');
         const waUrl = waDigits.startsWith('88') ? `https://wa.me/${waDigits}` : `https://wa.me/88${waDigits}`;
@@ -3840,16 +3549,15 @@
             ${
               state.floatExpanded
                 ? `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
-                    ${s.tiktokUrl ? `<a href="${esc(safeUrl(s.tiktokUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-tiktok" style="color:#25F4EE;" aria-label="TikTok" title="TikTok">${svgTk}</a>` : ''}
-                    ${s.youtubeUrl ? `<a href="${esc(safeUrl(s.youtubeUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-youtube" aria-label="YouTube" title="YouTube">${svgYt}</a>` : ''}
-                    ${s.instagramUrl ? `<a href="${esc(safeUrl(s.instagramUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-instagram" aria-label="Instagram" title="Instagram">${svgIg}</a>` : ''}
-                    ${s.facebookUrl ? `<a href="${esc(safeUrl(s.facebookUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-facebook" aria-label="Facebook" title="Facebook">${svgFb}</a>` : ''}
+                    ${s.tiktokUrl ? `<a href="${esc(safeUrl(s.tiktokUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-tiktok" style="color:#25F4EE;" aria-label="TikTok">${svgTk}</a>` : ''}
+                    ${s.youtubeUrl ? `<a href="${esc(safeUrl(s.youtubeUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-youtube" aria-label="YouTube">${svgYt}</a>` : ''}
+                    ${s.facebookUrl ? `<a href="${esc(safeUrl(s.facebookUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-facebook" aria-label="Facebook">${svgFb}</a>` : ''}
                   </div>`
                 : ''
             }
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" class="float-circle" style="background:#fff;color:#111827;border:1px solid #e2e8f0;width:36px;height:36px;" data-action="toggle-float" aria-label="Social Channels">${state.floatExpanded ? svgClose : svgShare}</button>
-              <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle float-circle-main btn-whatsapp" aria-label="WhatsApp" title="WhatsApp">${svgWa}</a>
+              <button type="button" class="float-circle" style="background:#fff;color:#111827;border:1px solid #e2e8f0;" data-action="toggle-float" aria-label="Social Channels">${state.floatExpanded ? svgClose : svgCompare}</button>
+              <a href="${esc(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" class="float-circle btn-whatsapp" aria-label="WhatsApp">${svgWa}</a>
             </div>
           </div>
         `;
@@ -3948,7 +3656,7 @@
                                 <strong style="font-size:13px;color:var(--primary);">${l === 'bn' ? `নির্বাচিত কালার ও সাইজ (${state.pdpVariants.length}টি · মোট ${totalSelectedQty} পিস)` : `Selected Items (${state.pdpVariants.length} · ${totalSelectedQty} pcs)`}</strong>
                                 <span class="font-mono-nums" style="font-size:13.5px;font-weight:700;color:#b91c1c;">৳${(totalSelectedQty * priceNum).toLocaleString()}</span>
                               </div>
-                              <div class="pdp-var-list" style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;">
+                              <div style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;">
                                 ${state.pdpVariants
                                   .map(
                                     (vq, idx) => `
@@ -4018,11 +3726,11 @@
                           : ''
                       }
 
-                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-                        <button type="button" class="btn-dark" style="width:100%;min-height:44px;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-bag">
+                      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                        <button type="button" class="btn-dark" style="flex:1 1 135px;min-height:44px;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="0">
                           ${l === 'bn' ? 'ব্যাগে যোগ করুন' : 'Add to Bag'}
                         </button>
-                        <button type="button" class="btn-primary-accent" style="width:100%;min-height:44px;justify-content:center;touch-action:manipulation;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-order">
+                        <button type="button" class="btn-primary-accent" style="flex:1 1 135px;min-height:44px;justify-content:center;" ${stockNum <= 0 ? 'disabled' : ''} data-action="pdp-add" data-buy="1">
                           ${l === 'bn' ? 'অর্ডার করুন' : 'Order Now'}
                         </button>
                       </div>
@@ -4092,7 +3800,7 @@
                 <div style="padding:10px 18px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;">
                   ${rem > 0 ? (l === 'bn' ? `ফ্রি ডেলিভারি পেতে আর ৳${rem.toLocaleString()} যোগ করুন` : `Add ৳${rem.toLocaleString()} more for free delivery`) : `<span style="color:#047857;font-weight:600;">${l === 'bn' ? 'ফ্রি ডেলিভারি আনলক হয়েছে!' : 'FREE Delivery Unlocked!'}</span>`}
                 </div>
-                <div class="cart-drawer-body" style="flex:1;overflow-y:auto;padding:16px;">
+                <div style="flex:1;overflow-y:auto;padding:16px;">
                   ${
                     state.cart.length === 0
                       ? `<p style="text-align:center;color:var(--muted);padding:40px 0;">${l === 'bn' ? 'আপনার ব্যাগ খালি' : 'Your bag is empty'}</p>`
@@ -4100,7 +3808,7 @@
                           .map(
                             (it) => `
                             <div style="display:flex;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #f1f5f9;">
-                              <img src="${esc(safeUrl(it.image))}" style="width:70px;height:70px;border-radius:8px;object-fit:contain;background:#f8fafc;" />
+                              <img src="${esc(safeUrl(resolveItemImage(it)))}" style="width:70px;height:70px;border-radius:8px;object-fit:contain;background:#f8fafc;" />
                               <div style="flex:1;min-width:0;">
                                 <div style="display:flex;justify-content:space-between;gap:6px;">
                                   <strong style="font-size:13.5px;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</strong>
@@ -4128,11 +3836,148 @@
                           <span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span>
                           <strong class="font-mono-nums" style="font-size:18px;">৳${subtotal.toLocaleString()}</strong>
                         </div>
-                        <button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;touch-action:manipulation;" data-action="open-checkout">${l === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</button>
+                        <button type="button" class="btn-primary-accent" style="width:100%;justify-content:center;" data-action="open-checkout">${l === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</button>
                       </div>`
                     : ''
                 }
               </aside>
+            </div>
+          `;
+        }
+
+        // 3. Checkout Modal (1-Page Checkout + Printable Invoice)
+        if (state.checkoutOpen) {
+          const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+          const dObj = DISTRICTS.find((d) => d.en === state.checkoutDistrict);
+          const isDhaka = dObj ? dObj.dhaka : false;
+          const baseFee = !state.checkoutDistrict ? 0 : (isDhaka ? s.deliveryDhaka : s.deliveryOutside);
+          const delFee = !state.checkoutDistrict ? 0 : (s.freeDeliveryThreshold > 0 && subtotal >= s.freeDeliveryThreshold ? 0 : baseFee);
+          const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
+          const total = Math.max(0, subtotal - disc + delFee);
+
+          const cd = state.checkoutDraft || {};
+          html += `
+            <div class="overlay" data-action="close-checkout" data-backdrop-close="1">
+              <div class="modal-card">
+                <div class="modal-head no-print">
+                  <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট করুন' : 'Checkout')}</strong>
+                  <button type="button" class="modal-close-x" data-action="close-checkout" aria-label="Close">${svgClose}</button>
+                </div>
+                <div class="modal-body">
+                  ${
+                    state.completedOrder
+                      ? renderInvoiceBlock(state.completedOrder)
+                      : `<form id="checkout-form" class="grid-2" style="gap:24px;">
+                          <div style="display:flex;flex-direction:column;gap:12px;">
+                            <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h3>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
+                              <input name="customerName" required value="${esc(cd.customerName || '')}" class="input" />
+                            </div>
+                            <div class="grid-2">
+                              <div>
+                                <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
+                                <input name="phone" type="tel" required value="${esc(cd.phone || '')}" placeholder="01XXXXXXXXX" class="input" />
+                              </div>
+                              <div>
+                                <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
+                                <select id="checkout-district-select" name="district" required class="input">
+                                  <option value="">${l === 'bn' ? '-- জেলা নির্বাচন করুন --' : '-- Select District --'}</option>
+                                  ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${d.en === state.checkoutDistrict ? 'selected' : ''}>${esc(l === 'bn' ? `${d.bn} (${d.en})` : d.en)}</option>`).join('')}
+                                </select>
+                              </div>
+                            </div>
+                            ${
+                              state.checkoutDistrict
+                                ? `<div id="checkout-thana-wrap">
+                                    <label class="field-label">${l === 'bn' ? 'থানা / উপজেলা' : 'Thana / Upazila'} *</label>
+                                    <input name="thana" required value="${esc(cd.thana || '')}" placeholder="${l === 'bn' ? 'আপনার থানার নাম লিখুন (যেমন: মিরপুর, উত্তরা)' : 'Enter your Thana / Upazila name'}" class="input" />
+                                  </div>`
+                                : `<div style="font-size:11.5px;color:var(--muted);background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px dashed var(--border);">
+                                    ${l === 'bn' ? 'জেলা নির্বাচন করলে আপনার থানার নাম লেখার ঘর আসবে।' : 'Select a district above to enter your Thana / Upazila.'}
+                                  </div>`
+                            }
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
+                              <textarea name="address" required rows="2" class="input">${esc(cd.address || '')}</textarea>
+                            </div>
+                            <div>
+                              <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
+                              <input name="note" value="${esc(cd.note || '')}" class="input" />
+                            </div>
+
+                            <h3 style="font-size:15px;margin:8px 0 0;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                              ${['cod', 'bkash', 'nagad', 'rocket', ...(s.bankEnabled ? ['bank'] : [])]
+                                .map((pm) => `<button type="button" class="pill-btn ${state.checkoutPayment === pm ? 'active' : ''}" data-action="checkout-pm" data-pm="${pm}">${pm.toUpperCase()}</button>`)
+                                .join('')}
+                            </div>
+
+                            ${
+                              state.checkoutPayment === 'cod'
+                                ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin:0;">${l === 'bn' ? 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' : 'Cash on Delivery — Pay upon receiving your parcel.'}</p>`
+                                : `<div class="card" style="background:#f8fafc;padding:14px;">
+                                    ${
+                                      state.checkoutPayment === 'bkash'
+                                        ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                            <div><div style="font-size:11px;color:var(--muted);">bKash (${esc(s.bkashType)})</div><strong class="font-mono-nums">${esc(s.bkashNumber)}</strong></div>
+                                            <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.bkashNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                          </div>`
+                                        : state.checkoutPayment === 'nagad'
+                                          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                              <div><div style="font-size:11px;color:var(--muted);">Nagad (${esc(s.nagadType)})</div><strong class="font-mono-nums">${esc(s.nagadNumber)}</strong></div>
+                                              <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.nagadNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                            </div>`
+                                          : state.checkoutPayment === 'rocket'
+                                            ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                                <div><div style="font-size:11px;color:var(--muted);">Rocket (${esc(s.rocketType)})</div><strong class="font-mono-nums">${esc(s.rocketNumber)}</strong></div>
+                                                <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.rocketNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
+                                              </div>`
+                                            : `<div style="font-size:12px;margin-bottom:10px;">
+                                                <strong>${esc(s.bankName || 'Bank Account')}</strong>
+                                                <div>${esc(s.bankAccountName)} · <span class="font-mono-nums">${esc(s.bankAccountNumber)}</span></div>
+                                              </div>`
+                                    }
+                                    <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
+                                    <input name="trxId" required value="${esc(cd.trxId || '')}" placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
+                                  </div>`
+                            }
+                          </div>
+
+                          <div>
+                            <div class="card" style="background:#f8fafc;">
+                              <h3 style="font-size:15px;margin:0 0 12px;">${l === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}</h3>
+                              <div style="max-height:180px;overflow-y:auto;margin-bottom:12px;">
+                                ${state.cart
+                                  .map(
+                                    (it) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
+                                      <span>${esc(l === 'bn' ? it.titleBn : it.titleEn)} (${esc(it.color)} · ${esc(it.size)}) × ${it.quantity}</span>
+                                      <strong class="font-mono-nums">৳${(it.price * it.quantity).toLocaleString()}</strong>
+                                    </div>`
+                                  )
+                                  .join('')}
+                              </div>
+                              <div style="display:flex;gap:6px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+                                <input id="coupon-code-input" class="input font-mono-nums" placeholder="${l === 'bn' ? 'কুপন কোড' : 'Coupon code'}" style="text-transform:uppercase;font-size:12px;" />
+                                <button type="button" class="btn-dark" data-action="apply-coupon">${l === 'bn' ? 'অ্যাপ্লাই' : 'Apply'}</button>
+                              </div>
+                              ${state.checkoutCouponErr ? `<p style="color:#b91c1c;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCouponErr)}</p>` : ''}
+                              ${state.checkoutCoupon ? `<p style="color:#047857;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCoupon.code)}: -৳${state.checkoutCoupon.discount.toLocaleString()}</p>` : ''}
+
+                              <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span><span class="font-mono-nums">৳${subtotal.toLocaleString()}</span></div>
+                                <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery'}</span><span class="font-mono-nums">${!state.checkoutDistrict ? (l === 'bn' ? 'জেলা সিলেক্ট করুন' : 'Select District') : delFee === 0 ? (l === 'bn' ? 'ফ্রি' : 'Free') : `৳${delFee}`}</span></div>
+                                ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#047857;"><span>${l === 'bn' ? 'ডিসকাউন্ট' : 'Discount'}</span><span class="font-mono-nums">-৳${disc.toLocaleString()}</span></div>` : ''}
+                                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;font-weight:700;"><span>${l === 'bn' ? 'সর্বমোট' : 'Total'}</span><span class="font-mono-nums">৳${total.toLocaleString()}</span></div>
+                              </div>
+                              ${state.errorMsg ? `<div class="alert-err" style="margin-top:12px;">${esc(state.errorMsg)}</div>` : ''}
+                              <button type="submit" class="btn-primary-accent" style="width:100%;justify-content:center;margin-top:14px;">${l === 'bn' ? 'অর্ডার কনফার্ম করুন' : 'Confirm Order'}</button>
+                            </div>
+                          </div>
+                        </form>`
+                  }
+                </div>
+              </div>
             </div>
           `;
         }
@@ -4236,172 +4081,6 @@
               <div style="font-size:17px;font-weight:700;margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">${l === 'bn' ? 'সর্বমোট' : 'Total'}: <span class="font-mono-nums">৳${Number(ord.total).toLocaleString()}</span></div>
             </div>
           </div>
-        `;
-      }
-
-      function renderCheckoutPaymentSection(s, l, cd) {
-        return `
-          <h3 style="font-size:15px;margin:8px 0 6px;">${l === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</h3>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-            ${['cod', 'bkash', 'nagad', 'rocket', ...(s.bankEnabled ? ['bank'] : [])]
-              .map((pm) => `<button type="button" class="pill-btn ${state.checkoutPayment === pm ? 'active' : ''}" data-action="checkout-pm" data-pm="${pm}">${pm.toUpperCase()}</button>`)
-              .join('')}
-          </div>
-          ${
-            state.checkoutPayment === 'cod'
-              ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin:0;">${l === 'bn' ? 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' : 'Cash on Delivery — Pay upon receiving your parcel.'}</p>`
-              : `<div class="card" style="background:#f8fafc;padding:14px;">
-                  ${
-                    state.checkoutPayment === 'bkash'
-                      ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                          <div><div style="font-size:11px;color:var(--muted);">bKash (${esc(s.bkashType)})</div><strong class="font-mono-nums">${esc(s.bkashNumber)}</strong></div>
-                          <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.bkashNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                        </div>`
-                      : state.checkoutPayment === 'nagad'
-                        ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                            <div><div style="font-size:11px;color:var(--muted);">Nagad (${esc(s.nagadType)})</div><strong class="font-mono-nums">${esc(s.nagadNumber)}</strong></div>
-                            <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.nagadNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                          </div>`
-                        : state.checkoutPayment === 'rocket'
-                          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                              <div><div style="font-size:11px;color:var(--muted);">Rocket (${esc(s.rocketType)})</div><strong class="font-mono-nums">${esc(s.rocketNumber)}</strong></div>
-                              <button type="button" class="btn-outline" data-action="copy-text" data-val="${esc(s.rocketNumber)}">${l === 'bn' ? 'নম্বর কপি' : 'Copy'}</button>
-                            </div>`
-                          : `<div style="font-size:12px;margin-bottom:10px;">
-                              <strong>${esc(s.bankName || 'Bank Account')}</strong>
-                              <div>${esc(s.bankAccountName)} · <span class="font-mono-nums">${esc(s.bankAccountNumber)}</span></div>
-                            </div>`
-                  }
-                  <label class="field-label">${l === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *</label>
-                  <input name="trxId" required value="${esc(cd.trxId || '')}" placeholder="e.g. 9K7A2B1C4D" class="input font-mono-nums" />
-                </div>`
-          }
-        `;
-      }
-
-      function renderCheckoutPage() {
-        const l = state.lang;
-        const s = state.settings;
-        const subtotal = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
-        const dObj = DISTRICTS.find((d) => d.en === state.checkoutDistrict);
-        const isDhaka = dObj ? dObj.dhaka : false;
-        const baseFee = !state.checkoutDistrict ? 0 : (isDhaka ? s.deliveryDhaka : s.deliveryOutside);
-        const delFee = !state.checkoutDistrict ? 0 : (s.freeDeliveryThreshold > 0 && subtotal >= s.freeDeliveryThreshold ? 0 : baseFee);
-        const disc = state.checkoutCoupon ? state.checkoutCoupon.discount : 0;
-        const total = Math.max(0, subtotal - disc + delFee);
-        const cd = state.checkoutDraft || {};
-
-        return `
-          <section class="container" style="max-width:1060px;padding:18px 12px 48px;">
-            <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
-              <button type="button" class="btn-outline" data-action="close-checkout">&larr; ${l === 'bn' ? 'শপে ফিরে যান' : 'Back to Store'}</button>
-              <strong style="font-size:17px;">${state.completedOrder ? (l === 'bn' ? 'অর্ডার ইনভয়েস' : 'Order Invoice') : (l === 'bn' ? 'চেকআউট' : 'Checkout')}</strong>
-              ${!state.completedOrder && state.cart.length > 0 ? `<button type="button" class="btn-outline" data-action="open-cart">${svgBag}<span>${l === 'bn' ? 'ব্যাগ দেখুন' : 'View Bag'} (${state.cart.reduce((a, b) => a + b.quantity, 0)})</span></button>` : '<span></span>'}
-            </div>
-            ${
-              state.completedOrder
-                ? `<div class="card">${renderInvoiceBlock(state.completedOrder)}</div>`
-                : state.cart.length === 0
-                  ? `<div class="empty-box">
-                      <h1 style="font-size:20px;margin:0 0 8px;">${l === 'bn' ? 'আপনার ব্যাগ খালি' : 'Your Bag is Empty'}</h1>
-                      <p style="font-size:13.5px;color:var(--muted);margin:0 0 18px;">${l === 'bn' ? 'অর্ডার করতে আগে শপ থেকে পছন্দের পণ্য নির্বাচন করুন।' : 'Please select a product from the store before checking out.'}</p>
-                      <button type="button" class="btn-primary-accent" data-action="go-home">${l === 'bn' ? 'শপিং শুরু করুন' : 'Continue Shopping'}</button>
-                    </div>`
-                  : `<div class="card">
-                      <form id="checkout-form" class="grid-2" style="gap:24px;">
-                        <div style="display:flex;flex-direction:column;gap:12px;">
-                          <h2 style="font-size:15.5px;margin:0;">${l === 'bn' ? 'ডেলিভারি তথ্য' : 'Delivery Details'}</h2>
-                          <div>
-                            <label class="field-label">${l === 'bn' ? 'আপনার পূর্ণ নাম' : 'Full Name'} *</label>
-                            <input name="customerName" required value="${esc(cd.customerName || '')}" class="input" />
-                          </div>
-                          <div class="grid-2">
-                            <div>
-                              <label class="field-label">${l === 'bn' ? 'মোবাইল নম্বর' : 'Mobile'} *</label>
-                              <input name="phone" type="tel" required value="${esc(cd.phone || '')}" placeholder="01XXXXXXXXX" class="input" />
-                            </div>
-                            <div>
-                              <label class="field-label">${l === 'bn' ? 'জেলা (৬৪ জেলা)' : 'District (64)'} *</label>
-                              <select id="checkout-district-select" name="district" required class="input">
-                                <option value="">${l === 'bn' ? '-- জেলা নির্বাচন করুন --' : '-- Select District --'}</option>
-                                ${DISTRICTS.map((d) => `<option value="${esc(d.en)}" ${d.en === state.checkoutDistrict ? 'selected' : ''}>${esc(l === 'bn' ? `${d.bn} (${d.en})` : d.en)}</option>`).join('')}
-                              </select>
-                            </div>
-                          </div>
-                          ${
-                            state.checkoutDistrict
-                              ? `<div id="checkout-thana-wrap">
-                                  <label class="field-label">${l === 'bn' ? 'থানা / উপজেলা' : 'Thana / Upazila'} *</label>
-                                  <input name="thana" required value="${esc(cd.thana || '')}" placeholder="${l === 'bn' ? 'আপনার থানার নাম লিখুন (যেমন: মিরপুর, উত্তরা)' : 'Enter your Thana / Upazila name'}" class="input" />
-                                </div>`
-                              : `<div style="font-size:11.5px;color:var(--muted);background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px dashed var(--border);">
-                                  ${l === 'bn' ? 'জেলা নির্বাচন করলে আপনার থানার নাম লেখার ঘর আসবে।' : 'Select a district above to enter your Thana / Upazila.'}
-                                </div>`
-                          }
-                          <div>
-                            <label class="field-label">${l === 'bn' ? 'বিস্তারিত ঠিকানা' : 'Full Address'} *</label>
-                            <textarea name="address" required rows="2" class="input">${esc(cd.address || '')}</textarea>
-                          </div>
-                          <div>
-                            <label class="field-label">${l === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
-                            <input name="note" value="${esc(cd.note || '')}" class="input" />
-                          </div>
-
-                          <div id="checkout-payment-section">
-                            ${renderCheckoutPaymentSection(s, l, cd)}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div class="card" style="background:#f8fafc;">
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                              <h3 style="font-size:15px;margin:0;">${l === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}</h3>
-                              <button type="button" class="pill-btn" style="font-size:11px;padding:4px 8px;" data-action="open-cart">${l === 'bn' ? 'ব্যাগ এডিট' : 'Edit Bag'}</button>
-                            </div>
-                            <div style="max-height:280px;overflow-y:auto;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
-                              ${state.cart
-                                .map((it) => {
-                                  const imgSrc = safeUrl(
-                                    it.image || state.products.find((p) => p.id === it.productId)?.images?.[0] || ''
-                                  );
-                                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;">
-                                    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-                                      ${
-                                        imgSrc
-                                          ? `<img src="${esc(imgSrc)}" alt="${esc(l === 'bn' ? it.titleBn : it.titleEn)}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--border);padding:2px;flex-shrink:0;" />`
-                                          : `<div style="width:48px;height:48px;border-radius:8px;background:#fff;border:1px solid var(--border);flex-shrink:0;"></div>`
-                                      }
-                                      <div style="min-width:0;">
-                                        <div style="font-weight:600;color:var(--primary);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(l === 'bn' ? it.titleBn : it.titleEn)}</div>
-                                        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(it.color)} · ${esc(it.size)} × ${it.quantity}</div>
-                                      </div>
-                                    </div>
-                                    <strong class="font-mono-nums" style="flex-shrink:0;">৳${(it.price * it.quantity).toLocaleString()}</strong>
-                                  </div>`;
-                                })
-                                .join('')}
-                            </div>
-                            <div style="display:flex;gap:6px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
-                              <input id="coupon-code-input" value="${esc(cd.couponCode || '')}" class="input font-mono-nums" placeholder="${l === 'bn' ? 'কুপন কোড' : 'Coupon code'}" style="text-transform:uppercase;font-size:12px;" />
-                              <button type="button" class="btn-dark" data-action="apply-coupon">${l === 'bn' ? 'অ্যাপ্লাই' : 'Apply'}</button>
-                            </div>
-                            ${state.checkoutCouponErr ? `<p style="color:#b91c1c;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCouponErr)}</p>` : ''}
-                            ${state.checkoutCoupon ? `<p style="color:#047857;font-size:12px;margin:6px 0 0;">${esc(state.checkoutCoupon.code)}: -৳${state.checkoutCoupon.discount.toLocaleString()}</p>` : ''}
-
-                            <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
-                              <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span><span class="font-mono-nums">৳${subtotal.toLocaleString()}</span></div>
-                              <div style="display:flex;justify-content:space-between;"><span>${l === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery'}</span><span class="font-mono-nums">${!state.checkoutDistrict ? (l === 'bn' ? 'জেলা সিলেক্ট করুন' : 'Select District') : delFee === 0 ? (l === 'bn' ? 'ফ্রি' : 'Free') : `৳${delFee}`}</span></div>
-                              ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#047857;"><span>${l === 'bn' ? 'ডিসকাউন্ট' : 'Discount'}</span><span class="font-mono-nums">-৳${disc.toLocaleString()}</span></div>` : ''}
-                              <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;font-weight:700;"><span>${l === 'bn' ? 'সর্বমোট' : 'Total'}</span><span class="font-mono-nums">৳${total.toLocaleString()}</span></div>
-                            </div>
-                            ${state.errorMsg ? `<div class="alert-err" style="margin-top:12px;">${esc(state.errorMsg)}</div>` : ''}
-                            <button type="submit" class="btn-primary-accent" style="width:100%;justify-content:center;margin-top:14px;touch-action:manipulation;">${l === 'bn' ? 'অর্ডার কনফার্ম করুন' : 'Confirm Order'}</button>
-                          </div>
-                        </div>
-                      </form>
-                    </div>`
-            }
-          </section>
         `;
       }
 
@@ -4519,10 +4198,7 @@
           return `
             <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#fafafa;">
               <div class="card" style="max-width:420px;width:100%;padding:28px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-                  <button type="button" class="btn-outline" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
-                  <button type="button" class="modal-close-x" data-action="go-home" aria-label="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}" title="${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Close Admin'}">${svgClose}</button>
-                </div>
+                <button type="button" class="btn-outline" style="margin-bottom:16px;" data-action="go-home">&larr; ${l === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</button>
                 <h1 style="font-size:20px;margin:0 0 4px;">${l === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Portal Sign In'}</h1>
                 <p style="font-size:12px;color:var(--muted);margin:0 0 16px;">
                   ${state.adminSetupMode ? (l === 'bn' ? 'প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট ও লগইন করুন' : 'First-run admin passcode setup & login') : (l === 'bn' ? 'অনুমোদিত অ্যাডমিন তথ্য দিয়ে প্রবেশ করুন' : 'Enter authorized administrator credentials')}
@@ -5258,28 +4934,17 @@
           return;
         }
 
-        const prevWinX = window.scrollX || window.pageXOffset || 0;
-        const prevWinY = window.scrollY || window.pageYOffset || 0;
-        const prevOverlayScroll = document.querySelector('.overlay')?.scrollTop || 0;
-        const prevModalBodyScroll = document.querySelector('.modal-body')?.scrollTop || 0;
-        const prevCartBodyScroll = document.querySelector('.cart-drawer-body')?.scrollTop || 0;
-        const prevMobileMenuScroll = document.querySelector('.drawer-left-panel')?.scrollTop || 0;
-        const prevPdpVarScroll = document.querySelector('.pdp-var-list')?.scrollTop || 0;
-        const prevAdminSidebarScroll = document.querySelector('.admin-sidebar nav')?.scrollTop || 0;
-
         let content = '';
         if (state.route === 'admin') {
           content = renderAdminView();
         } else {
           const pageBody = state.activeProduct
             ? renderProductPage()
-            : state.route === 'checkout'
-              ? renderCheckoutPage()
-              : state.route === 'track'
-                ? renderTrackPage()
-                : state.route === 'account'
-                  ? renderAccountPage()
-                  : renderStorefront();
+            : state.route === 'track'
+              ? renderTrackPage()
+              : state.route === 'account'
+                ? renderAccountPage()
+                : renderStorefront();
           content = `
             <div style="min-height:100vh;display:flex;flex-direction:column;">
               ${renderHeader()}
@@ -5294,61 +4959,15 @@
         }
 
         const shouldLockScroll = Boolean(
-          state.cartOpen || state.compareOpen || state.lightboxUrl || state.mobileMenuOpen || state.adminViewOrder || state.adminInvoiceOrder
+          state.cartOpen || state.checkoutOpen || state.compareOpen || state.lightboxUrl || state.mobileMenuOpen || state.adminViewOrder || state.adminInvoiceOrder
         );
         document.body.style.overflow = shouldLockScroll ? 'hidden' : '';
 
-        const prevMinH = root.style.minHeight;
-        const prevH = root.offsetHeight;
-        if (!state._pendingScroll && prevH > 0) {
-          root.style.minHeight = `${prevH}px`;
+        if (state.toast) {
+          content += `<div style="position:fixed;top:16px;right:16px;z-index:80;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.2);">${esc(state.toast)}</div>`;
         }
 
         root.innerHTML = content;
-
-        const pendingScroll = state._pendingScroll;
-        state._pendingScroll = null;
-
-        if (pendingScroll) {
-          root.style.minHeight = prevMinH;
-          try {
-            window.scrollTo({ left: 0, top: pendingScroll.top ?? 0, behavior: pendingScroll.behavior || 'auto' });
-          } catch {
-            window.scrollTo(0, pendingScroll.top ?? 0);
-          }
-        } else {
-          if (prevOverlayScroll) {
-            const ov = document.querySelector('.overlay');
-            if (ov) ov.scrollTop = prevOverlayScroll;
-          }
-          if (prevModalBodyScroll) {
-            const mb = document.querySelector('.modal-body');
-            if (mb) mb.scrollTop = prevModalBodyScroll;
-          }
-          if (prevCartBodyScroll) {
-            const cb = document.querySelector('.cart-drawer-body');
-            if (cb) cb.scrollTop = prevCartBodyScroll;
-          }
-          if (prevMobileMenuScroll) {
-            const mm = document.querySelector('.drawer-left-panel');
-            if (mm) mm.scrollTop = prevMobileMenuScroll;
-          }
-          if (prevPdpVarScroll) {
-            const pv = document.querySelector('.pdp-var-list');
-            if (pv) pv.scrollTop = prevPdpVarScroll;
-          }
-          if (prevAdminSidebarScroll) {
-            const an = document.querySelector('.admin-sidebar nav');
-            if (an) an.scrollTop = prevAdminSidebarScroll;
-          }
-          try {
-            window.scrollTo({ left: prevWinX, top: prevWinY, behavior: 'instant' });
-          } catch {
-            window.scrollTo(prevWinX, prevWinY);
-          }
-          root.style.minHeight = prevMinH;
-        }
-
         bindDynamicInputs();
       }
 
@@ -5470,21 +5089,10 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (state.lightboxUrl) { state.lightboxUrl = ''; render(); return; }
+          if (state.checkoutOpen) { state.checkoutOpen = false; state.completedOrder = null; render(); return; }
           if (state.compareOpen) { state.compareOpen = false; render(); return; }
           if (state.cartOpen) { state.cartOpen = false; render(); return; }
-          if (state.route === 'checkout') {
-            state.checkoutOpen = false;
-            state.completedOrder = null;
-            navigate('', { top: state.storeScrollY || 0, behavior: 'auto' });
-            return;
-          }
-          if (state.activeProduct) {
-            state.activeProduct = null;
-            setProductHash('');
-            state._pendingScroll = { top: state.storeScrollY || 0, behavior: 'auto' };
-            render();
-            return;
-          }
+          if (state.activeProduct) { state.activeProduct = null; setProductHash(''); render(); return; }
           if (state.mobileMenuOpen) { state.mobileMenuOpen = false; render(); return; }
           if (state.adminInvoiceOrder) { state.adminInvoiceOrder = null; render(); return; }
           if (state.adminViewOrder) { state.adminViewOrder = null; render(); return; }
@@ -5498,8 +5106,7 @@
       });
 
       document.addEventListener('click', async (e) => {
-        const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
-        const btn = targetEl?.closest?.('[data-action]');
+        const btn = e.target.closest('[data-action]');
         if (!btn) return;
         if (btn.dataset.backdropClose === '1' && e.target !== btn) return;
         const action = btn.dataset.action;
@@ -5510,7 +5117,6 @@
             render();
             break;
           case 'go-home':
-            setAdminLocked(false);
             state.selectedCategoryId = 'all';
             state.activeProduct = null;
             state.cartOpen = false;
@@ -5565,14 +5171,7 @@
             state.activeProduct = null;
             state.mobileMenuOpen = false;
             state.route = '';
-            lastHandledHash = '';
-            if (window.location.hash) {
-              try {
-                window.history.replaceState(null, '', `${getCleanBasePath()}${window.location.search}`);
-              } catch {
-                window.location.hash = '';
-              }
-            }
+            window.location.hash = '';
             render();
             document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
             break;
@@ -5598,86 +5197,38 @@
             state.compareOpen = false;
             render();
             break;
-          case 'card-slide-prev': {
-            const pid = btn.dataset.id;
-            if (pid) {
-              manualSlideCooldown[pid] = Date.now() + 4500;
-              advanceProdCardSlide(pid, -1);
-            }
-            break;
-          }
-          case 'card-slide-next': {
-            const pid = btn.dataset.id;
-            if (pid) {
-              manualSlideCooldown[pid] = Date.now() + 4500;
-              advanceProdCardSlide(pid, 1);
-            }
-            break;
-          }
-          case 'card-slide-dot': {
-            const pid = btn.dataset.id;
-            const idx = Number(btn.dataset.idx || 0);
-            if (pid) {
-              manualSlideCooldown[pid] = Date.now() + 4500;
-              setProdCardSlideIndex(pid, idx);
-            }
-            break;
-          }
           case 'quick-add': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
-            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
-            const slideIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
-            const colors = parseVariantList(p.colors, []);
-            const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
+            const color = parseVariantList(p.colors, ['Standard'])[0];
             const size = parseVariantList(p.sizes, ['Free Size'])[0];
-            const img = imgs[slideIdx] || imgs[0] || '';
-            addToBagOnly([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }]);
-            break;
-          }
-          case 'quick-order': {
-            const p = state.products.find((x) => x.id === btn.dataset.id);
-            if (!p) break;
-            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
-            const slideIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
-            const colors = parseVariantList(p.colors, []);
-            const color = colors.length > 0 || slideIdx > 0 ? getColorForImage(p, slideIdx) : 'Standard';
-            const size = parseVariantList(p.sizes, ['Free Size'])[0];
-            const img = imgs[slideIdx] || imgs[0] || '';
-            orderNowDirect([{ key: `${p.id}__${slideIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }]);
+            addItemsToCart([{ key: `${p.id}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color, size, quantity: 1, stock: p.stock }], false);
             break;
           }
           case 'open-pdp': {
-            if (Date.now() < suppressCardOpenUntil) break;
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
-            if (!state.activeProduct && state.route === '') {
-              state.storeScrollY = window.scrollY || window.pageYOffset || 0;
-            }
-            const imgs = (Array.isArray(p.images) ? p.images : []).map(safeUrl).filter(Boolean);
-            const startIdx = imgs.length > 1 ? ((state.cardSlides[p.id] || 0) % imgs.length) : 0;
-            const colors = parseVariantList(p.colors, []);
             state.route = '';
             state.compareOpen = false;
             state.cartOpen = false;
             state.mobileMenuOpen = false;
             state.showSearch = false;
             state.activeProduct = p;
-            state.pdpImgIdx = startIdx;
+            state.pdpImgIdx = 0;
             state.pdpShowVideo = false;
-            state.pdpColor = colors.length > 0 || startIdx > 0 ? getColorForImage(p, startIdx) : 'Standard';
+            state.pdpColor = parseVariantList(p.colors, ['Standard'])[0];
             state.pdpSize = parseVariantList(p.sizes, ['Free Size'])[0];
             state.pdpQty = 1;
             state.pdpVariants = [];
             setProductHash(p.id);
-            state._pendingScroll = { top: 0, behavior: 'auto' };
+            window.scrollTo({ top: 0, behavior: 'auto' });
             render();
             break;
           }
           case 'close-pdp':
             state.activeProduct = null;
             setProductHash('');
-            state._pendingScroll = { top: state.storeScrollY || 0, behavior: 'auto' };
+            window.scrollTo({ top: 0, behavior: 'auto' });
             render();
             break;
           case 'pdp-img': {
@@ -5762,11 +5313,16 @@
             }
             break;
           }
-          case 'pdp-bag':
-          case 'pdp-order': {
+          case 'pdp-add': {
             const p = state.activeProduct;
             if (!p) break;
-            const isDirectOrder = action === 'pdp-order';
+            document.querySelectorAll('.pdp-var-size-select').forEach((sel) => {
+              const vIdx = Number(sel.dataset.idx);
+              if (state.pdpVariants[vIdx] && sel.value) {
+                state.pdpVariants[vIdx].size = sel.value;
+              }
+            });
+            const buyNow = btn.dataset.buy === '1';
             const colors = parseVariantList(p.colors, ['Standard']);
             const sizes = parseVariantList(p.sizes, ['Free Size']);
             const curColor = colors.includes(state.pdpColor) ? state.pdpColor : colors[0];
@@ -5775,11 +5331,11 @@
             const items = state.pdpVariants.length > 0
               ? state.pdpVariants.map((v) => ({ key: `${p.id}__${v.imgIdx ?? 0}__${v.color}__${v.size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: v.image || curImg, price: p.price, color: v.color, size: v.size, quantity: v.quantity, stock: p.stock }))
               : [{ key: `${p.id}__${state.pdpImgIdx}__${curColor}__${curSize}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: curImg, price: p.price, color: curColor, size: curSize, quantity: Math.max(1, state.pdpQty || 1), stock: p.stock }];
-            if (isDirectOrder) {
-              orderNowDirect(items);
-            } else {
-              addToBagOnly(items);
+            if (buyNow) {
+              state.activeProduct = null;
+              setProductHash('');
             }
+            addItemsToCart(items, buyNow);
             break;
           }
           case 'open-lightbox':
@@ -5812,38 +5368,21 @@
             render();
             break;
           case 'open-checkout':
-            if (!state.activeProduct && state.route === '') {
-              state.storeScrollY = window.scrollY || window.pageYOffset || 0;
-            }
             state.cartOpen = false;
-            state.mobileMenuOpen = false;
-            state.compareOpen = false;
-            state.activeProduct = null;
-            state.checkoutOpen = false;
+            state.checkoutOpen = true;
             state.completedOrder = null;
             state.errorMsg = '';
-            navigate('checkout');
+            render();
             break;
           case 'close-checkout':
             state.checkoutOpen = false;
             state.completedOrder = null;
-            if (state.route === 'checkout') {
-              navigate('', { top: state.storeScrollY || 0, behavior: 'auto' });
-            } else {
-              render();
-            }
+            render();
             break;
-          case 'checkout-pm': {
-            syncAdminFormDraft();
+          case 'checkout-pm':
             state.checkoutPayment = btn.dataset.pm || 'cod';
-            const pmWrap = document.getElementById('checkout-payment-section');
-            if (pmWrap) {
-              pmWrap.innerHTML = renderCheckoutPaymentSection(state.settings, state.lang, state.checkoutDraft || {});
-            } else {
-              render();
-            }
+            render();
             break;
-          }
           case 'apply-coupon': {
             const code = (document.getElementById('coupon-code-input')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const sub = state.cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -5976,7 +5515,6 @@
             break;
           case 'admin-tab':
             state.adminTab = btn.dataset.tab || 'overview';
-            saveStoredAdminTab(state.adminTab);
             if (state.adminTab === 'add_product') {
               state.adminEditProduct = null;
               state.adminDraftForm = null;
@@ -5985,6 +5523,7 @@
             }
             state.adminSidebarOpen = false;
             state.errorMsg = '';
+            saveAdminSession({ tab: state.adminTab });
             render(true);
             break;
           case 'admin-refresh':
@@ -6001,7 +5540,7 @@
             if (fbAuth) await signOut(fbAuth).catch(() => {});
             state.adminToken = null;
             state.adminEmail = '';
-            saveStoredAdminSession(null);
+            saveAdminSession({ stayInAdmin: false, token: null, email: '', tab: 'overview', loggedOut: true });
             render();
             break;
           case 'admin-new-product':
@@ -6010,7 +5549,7 @@
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'add_product';
-            saveStoredAdminTab('add_product');
+            saveAdminSession({ tab: state.adminTab });
             render(true);
             break;
           case 'admin-edit-prod': {
@@ -6021,7 +5560,7 @@
             state.adminDraftImages = [...(p.images || [])];
             state.adminDraftSections = [...(p.sections || [])];
             state.adminTab = 'add_product';
-            saveStoredAdminTab('add_product');
+            saveAdminSession({ tab: state.adminTab });
             render(true);
             break;
           }
@@ -6519,8 +6058,19 @@
             render(true);
             return;
           }
+          const resolvedItems = state.cart.map((i) => ({
+            productId: i.productId,
+            titleBn: i.titleBn,
+            titleEn: i.titleEn,
+            image: resolveItemImage(i),
+            price: Number(i.price),
+            quantity: Number(i.quantity),
+            size: i.size || 'Free Size',
+            color: i.color || 'Standard',
+          }));
+          const safeUid = fbAuth?.currentUser && fbAuth.currentUser.emailVerified ? fbAuth.currentUser.uid : 'guest';
           const payload = {
-            userId: fbAuth?.currentUser?.uid || 'guest',
+            userId: safeUid,
             customerName: fd.get('customerName'),
             phone: fd.get('phone'),
             district: districtVal,
@@ -6530,85 +6080,91 @@
             paymentMethod: state.checkoutPayment,
             trxId: state.checkoutPayment === 'cod' ? '' : (fd.get('trxId') || ''),
             couponCode: state.checkoutCoupon?.code || '',
-            items: state.cart.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size, color: i.color, image: i.image })),
+            items: resolvedItems.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size, color: i.color, image: i.image })),
           };
           let order = null;
           if (!state.staticBackend) {
-            const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            if (isMissingApiResponse(r)) {
+            try {
+              const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+              if (isMissingApiResponse(r)) {
+                state.staticBackend = true;
+              } else {
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok || !d.order) {
+                  state.errorMsg = d.error || 'Order failed';
+                  render(true);
+                  return;
+                }
+                order = d.order;
+                if (fbDb) {
+                  await setDoc(doc(fbDb, 'orders', order.id), { ...order, userId: safeUid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {});
+                }
+              }
+            } catch {
               state.staticBackend = true;
-            } else {
-              const d = await r.json().catch(() => ({}));
-              if (!r.ok || !d.order) {
-                state.errorMsg = d.error || 'Order failed';
-                render();
-                return;
-              }
-              order = d.order;
-              if (fbDb && fbAuth?.currentUser?.emailVerified) {
-                await setDoc(doc(fbDb, 'orders', order.id), { ...order, userId: fbAuth.currentUser.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).catch(() => {});
-              }
             }
           }
           if (state.staticBackend) {
-            if (!fbDb || !fbAuth?.currentUser?.emailVerified) {
+            if (!fbDb) await initFirebase();
+            if (!fbDb) {
               state.errorMsg = state.lang === 'bn'
-                ? 'এই স্ট্যাটিক হোস্টে অর্ডার করতে Account-এ Google সাইন-ইন করুন অথবা WhatsApp-এ অর্ডার করুন।'
-                : 'On this static host, please sign in with Google in Account first or order via WhatsApp.';
-              render();
+                ? 'অর্ডার সার্ভারে সংযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।'
+                : 'Could not connect to order database. Please try again.';
+              render(true);
               return;
             }
-            const itemsDetailed = state.cart.map((i) => ({
-              productId: i.productId,
-              titleBn: i.titleBn,
-              titleEn: i.titleEn,
-              image: i.image || '',
-              price: Number(i.price),
-              quantity: Number(i.quantity),
-              size: i.size || 'Free Size',
-              color: i.color || 'Standard',
-            }));
-            const subtotal = itemsDetailed.reduce((sum, i) => sum + i.price * i.quantity, 0);
+            const subtotal = resolvedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
             const discount = Math.min(subtotal, Number(state.checkoutCoupon?.discount || 0));
             const rawDelivery = String(payload.district) === 'Dhaka' ? Number(state.settings.deliveryDhaka) : Number(state.settings.deliveryOutside);
             const freeThresh = Number(state.settings.freeDeliveryThreshold || 0);
             const deliveryFee = freeThresh > 0 && subtotal >= freeThresh ? 0 : rawDelivery;
             const total = Math.max(0, subtotal - discount + deliveryFee);
-            const orderId = `BN-${Date.now().toString(36).toUpperCase()}`;
+            const orderId = `BN-${Math.floor(10000 + Math.random() * 89999)}`;
+            const nowIso = new Date().toISOString();
             order = {
               id: orderId,
-              userId: fbAuth.currentUser.uid,
-              customerName: String(payload.customerName || '').trim(),
-              phone: String(payload.phone || '').trim(),
-              district: districtVal,
-              thana: thanaVal,
-              address: String(payload.address || '').trim(),
-              note: String(payload.note || '').trim(),
-              items: itemsDetailed,
+              userId: safeUid,
+              customerName: String(payload.customerName || '').trim().slice(0, 100),
+              phone: String(payload.phone || '').trim().slice(0, 30),
+              email: (fbAuth?.currentUser?.email || '').trim().slice(0, 120),
+              district: districtVal.slice(0, 60),
+              thana: thanaVal.slice(0, 80),
+              address: String(payload.address || '').trim().slice(0, 300),
+              note: String(payload.note || '').trim().slice(0, 300),
+              items: resolvedItems.slice(0, 50),
               subtotal,
               deliveryFee,
               discount,
-              couponCode: String(payload.couponCode || ''),
+              couponCode: String(payload.couponCode || '').slice(0, 32),
               total,
               paymentMethod: payload.paymentMethod,
-              trxId: String(payload.trxId || '').trim(),
+              trxId: String(payload.trxId || '').trim().slice(0, 80),
               status: 'pending',
+              steadfastConsignmentId: '',
+              steadfastTrackingCode: '',
+              steadfastStatus: '',
+              createdAt: nowIso,
+              updatedAt: nowIso,
             };
             try {
               await setDoc(doc(fbDb, 'orders', order.id), { ...order, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
             } catch {
-              state.errorMsg = state.lang === 'bn' ? 'অর্ডার জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' : 'Could not save order. Please retry.';
-              render();
+              state.errorMsg = state.lang === 'bn' ? 'অর্ডার জমা দেওয়া যায়নি। দয়া করে আবার চেষ্টা করুন।' : 'Could not save order. Please retry.';
+              render(true);
               return;
             }
           }
+          try {
+            const recentRaw = localStorage.getItem('bostronir_recent_orders');
+            const recent = recentRaw ? JSON.parse(recentRaw) : [];
+            localStorage.setItem('bostronir_recent_orders', JSON.stringify([order, ...recent.filter((x) => x.id !== order.id)].slice(0, 20)));
+          } catch {}
           state.cart = [];
           saveCart();
-          state.checkoutDraft = { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '', couponCode: '' };
+          state.checkoutDraft = { customerName: '', phone: '', thana: '', address: '', note: '', trxId: '' };
           state.checkoutDistrict = '';
           state.completedOrder = order;
           await fetchCatalogFromServer();
-          state._pendingScroll = { top: 0, behavior: 'smooth' };
           render(true);
         } else if (form.id === 'admin-courier-form') {
           const orderId = String(fd.get('orderId') || '').trim();
@@ -6756,9 +6312,11 @@
                 }
                 state.adminToken = 'firebase-auth-admin';
                 state.adminEmail = cred.user.email || emailVal;
-                saveStoredAdminSession(state.adminToken, state.adminEmail);
                 state.adminInputPass = '';
                 state.adminShowPass = false;
+                state.adminLoggedOut = false;
+                saveAdminSession({ stayInAdmin: true, token: state.adminToken, email: state.adminEmail, tab: state.adminTab, loggedOut: false });
+                if (window.location.hash !== '#admin') window.location.hash = '#admin';
                 await loadAdminDashboard();
               } catch (fbErr) {
                 const code = fbErr?.code || '';
@@ -6788,9 +6346,11 @@
             }
             state.adminToken = d.token;
             state.adminEmail = d.email || emailVal;
-            saveStoredAdminSession(state.adminToken, state.adminEmail);
             state.adminInputPass = '';
             state.adminShowPass = false;
+            state.adminLoggedOut = false;
+            saveAdminSession({ stayInAdmin: true, token: state.adminToken, email: state.adminEmail, tab: state.adminTab, loggedOut: false });
+            if (window.location.hash !== '#admin') window.location.hash = '#admin';
             if (!fbAuth) await initFirebase().catch(() => {});
             if (fbAuth && !isGoogleAdmin()) {
               await signInWithEmailAndPassword(fbAuth, emailVal, passVal).catch(() => {});
@@ -6865,7 +6425,6 @@
             state.adminDraftImages = [];
             state.adminDraftSections = [];
             state.adminTab = 'products';
-            saveStoredAdminTab('products');
             await pushRamSync({ products: next, ...(cloudOk ? { cloudVersion: state.cloudVersion } : {}) });
             notify(cloudOk ? 'Product published & synced across devices!' : 'Published on server (Connect Google Cloud Sync for all devices)');
           } catch (err) {
@@ -7092,21 +6651,26 @@
 
       // --- Boot App ---
       window.addEventListener('hashchange', () => {
-        if (window.location.hash === lastHandledHash) return;
-        lastHandledHash = window.location.hash;
-        const nextR = getRouteFromHash();
-        if (isAdminLocked() && (nextR !== 'admin' || window.location.hash.toLowerCase() !== '#admin')) {
-          navigate('admin');
-          return;
+        const nextHashRoute = getRouteFromHash();
+        const prodHash = getProductIdFromHash();
+        if (nextHashRoute && nextHashRoute !== 'admin') {
+          saveAdminSession({ stayInAdmin: false });
+          state.route = nextHashRoute;
+        } else if (prodHash) {
+          saveAdminSession({ stayInAdmin: false });
+          state.route = '';
+        } else if (!nextHashRoute && loadAdminSession()?.stayInAdmin && !state.adminLoggedOut) {
+          state.route = 'admin';
+          if (window.location.hash !== '#admin') {
+            try { window.history.replaceState(null, '', '#admin'); } catch {}
+          }
+        } else {
+          state.route = nextHashRoute;
         }
-        state.route = nextR;
         syncActiveProductFromHash();
         if (state.route === 'admin') {
-          if (state.adminToken) {
-            loadAdminDashboard();
-          } else {
-            ensureAdminAuthStatus();
-          }
+          if (state.adminToken) loadAdminDashboard();
+          else ensureAdminAuthStatus();
         }
         render();
       });
@@ -7151,14 +6715,6 @@
 
       render();
       if (state.route === 'admin') {
-        const basePath = getCleanBasePath();
-        if (window.location.hash.toLowerCase() !== '#admin') {
-          try {
-            window.history.replaceState(null, '', `${basePath}${window.location.search}#admin`);
-          } catch {
-            window.location.hash = '#admin';
-          }
-        }
         if (state.adminToken) {
           loadAdminDashboard();
         } else {
@@ -7193,119 +6749,6 @@
           setHeroSlide(state.heroSlide + 1);
         }
       }, 4500);
-
-      // --- Product Card Multi-Image Banner-Style Auto Slider ---
-      const manualSlideCooldown = Object.create(null);
-      let suppressCardOpenUntil = 0;
-      let cardSwipeTouch = null;
-
-      function updateProdCardUi(prodId, realIdx, imgCount, slideTargetIdx, instantResetOnWrap) {
-        document.querySelectorAll('.prod-slide-count[data-prod-count]').forEach((el) => {
-          if (el.getAttribute('data-prod-count') === prodId) {
-            el.textContent = `${realIdx + 1}/${imgCount}`;
-          }
-        });
-        document.querySelectorAll('.prod-slide-dots[data-prod-dots]').forEach((wrap) => {
-          if (wrap.getAttribute('data-prod-dots') !== prodId) return;
-          wrap.querySelectorAll('.prod-slide-dot').forEach((dot, idx) => {
-            dot.style.width = idx === realIdx ? '14px' : '5px';
-            dot.style.background = idx === realIdx ? 'var(--accent)' : 'rgba(100,116,139,0.55)';
-          });
-        });
-        document.querySelectorAll('.prod-slide-track[data-prod-track]').forEach((track) => {
-          if (track.getAttribute('data-prod-track') !== prodId) return;
-          if (track._wrapTimer) {
-            clearTimeout(track._wrapTimer);
-            track._wrapTimer = null;
-          }
-          track.style.transition = '';
-          track.style.transform = `translateX(-${slideTargetIdx * 100}%)`;
-          if (instantResetOnWrap) {
-            track._wrapTimer = setTimeout(() => {
-              track._wrapTimer = null;
-              track.style.transition = 'none';
-              track.style.transform = 'translateX(0%)';
-              void track.offsetWidth;
-              track.style.transition = '';
-            }, 720);
-          }
-        });
-      }
-
-      function setProdCardSlideIndex(prodId, targetIdx) {
-        const p = state.products.find((x) => x.id === prodId);
-        const imgs = (Array.isArray(p?.images) ? p.images : []).map(safeUrl).filter(Boolean);
-        const n = imgs.length;
-        if (n <= 1) return;
-        const nextReal = ((targetIdx % n) + n) % n;
-        state.cardSlides[prodId] = nextReal;
-        updateProdCardUi(prodId, nextReal, n, nextReal, false);
-      }
-
-      function advanceProdCardSlide(prodId, delta) {
-        const p = state.products.find((x) => x.id === prodId);
-        const imgs = (Array.isArray(p?.images) ? p.images : []).map(safeUrl).filter(Boolean);
-        const n = imgs.length;
-        if (n <= 1) return;
-        const cur = ((state.cardSlides[prodId] || 0) % n + n) % n;
-        if (delta > 0 && cur === n - 1) {
-          state.cardSlides[prodId] = 0;
-          updateProdCardUi(prodId, 0, n, n, true);
-          return;
-        }
-        const nextReal = ((cur + delta) % n + n) % n;
-        state.cardSlides[prodId] = nextReal;
-        updateProdCardUi(prodId, nextReal, n, nextReal, false);
-      }
-
-      document.addEventListener('touchstart', (e) => {
-        const wrap = e.target?.closest?.('.prod-img-wrap[data-id]');
-        if (!wrap || !e.touches || e.touches.length !== 1) return;
-        const pid = wrap.getAttribute('data-id');
-        if (!pid || !wrap.querySelector('.prod-slide-track')) return;
-        cardSwipeTouch = { pid, x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }, { passive: true });
-
-      document.addEventListener('touchend', (e) => {
-        if (!cardSwipeTouch || !e.changedTouches || e.changedTouches.length === 0) {
-          cardSwipeTouch = null;
-          return;
-        }
-        const dx = e.changedTouches[0].clientX - cardSwipeTouch.x;
-        const dy = e.changedTouches[0].clientY - cardSwipeTouch.y;
-        const pid = cardSwipeTouch.pid;
-        cardSwipeTouch = null;
-        if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
-          suppressCardOpenUntil = Date.now() + 380;
-          manualSlideCooldown[pid] = Date.now() + 4500;
-          advanceProdCardSlide(pid, dx < 0 ? 1 : -1);
-        }
-      }, { passive: true });
-
-      setInterval(() => {
-        if (
-          document.hidden ||
-          state.route !== '' ||
-          state.activeProduct ||
-          state.checkoutOpen ||
-          state.cartOpen ||
-          state.compareOpen
-        ) {
-          return;
-        }
-        const now = Date.now();
-        const tracks = document.querySelectorAll('.prod-slide-track[data-prod-track]');
-        const seen = new Set();
-        tracks.forEach((tr) => {
-          const pid = tr.getAttribute('data-prod-track');
-          if (!pid || seen.has(pid)) return;
-          seen.add(pid);
-          if ((manualSlideCooldown[pid] || 0) > now) return;
-          const card = tr.closest('.prod-card');
-          if (card && card.matches(':hover')) return;
-          advanceProdCardSlide(pid, 1);
-        });
-      }, 2800);
     </script>
   </body>
 </html>

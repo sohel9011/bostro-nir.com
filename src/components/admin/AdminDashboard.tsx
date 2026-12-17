@@ -106,6 +106,39 @@ const TABS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ cla
   { id: 'security', label: 'Security & Backup', icon: Shield },
 ];
 
+const VALID_ADMIN_TABS = new Set<AdminTab>(TABS.map((t) => t.id));
+const ADMIN_SESSION_KEY = 'bostronir_admin_session';
+
+function loadSavedAdminTab(): AdminTab {
+  try {
+    const raw =
+      window.sessionStorage.getItem(ADMIN_SESSION_KEY) ||
+      window.localStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return 'overview';
+    const parsed = JSON.parse(raw) as { tab?: string };
+    if (parsed.tab && VALID_ADMIN_TABS.has(parsed.tab as AdminTab)) {
+      return parsed.tab as AdminTab;
+    }
+  } catch {
+    // ignore
+  }
+  return 'overview';
+}
+
+function saveAdminTabPreference(tab: AdminTab) {
+  try {
+    const raw =
+      window.sessionStorage.getItem(ADMIN_SESSION_KEY) ||
+      window.localStorage.getItem(ADMIN_SESSION_KEY);
+    const prev = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const serialized = JSON.stringify({ ...prev, tab, stayInAdmin: true });
+    window.sessionStorage.setItem(ADMIN_SESSION_KEY, serialized);
+    window.localStorage.setItem(ADMIN_SESSION_KEY, serialized);
+  } catch {
+    // ignore
+  }
+}
+
 interface AdminDashboardProps {
   lang: Language;
   adminToken: string;
@@ -116,6 +149,8 @@ interface AdminDashboardProps {
   banners: Banner[];
   products: Product[];
   onRefreshCatalog: () => Promise<void>;
+  onTokenRefreshed?: (token: string, email: string) => void;
+  onTokenExpired?: () => void;
   onLogout: () => void;
   onBackToStore: () => void;
 }
@@ -130,26 +165,16 @@ export function AdminDashboard({
   banners: initialBanners,
   products: initialProducts,
   onRefreshCatalog,
+  onTokenRefreshed,
+  onTokenExpired,
   onLogout,
   onBackToStore,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
-    try {
-      const saved = sessionStorage.getItem('bostronir_admin_tab_v1') || localStorage.getItem('bostronir_admin_tab_v1');
-      if (saved && TABS.some((t) => t.id === saved)) return saved as AdminTab;
-    } catch {
-      // ignore
-    }
-    return 'overview';
-  });
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('bostronir_admin_tab_v1', activeTab);
-      localStorage.setItem('bostronir_admin_tab_v1', activeTab);
-    } catch {
-      // ignore
-    }
-  }, [activeTab]);
+  const [activeTab, setActiveTabState] = useState<AdminTab>(loadSavedAdminTab);
+  const setActiveTab = (tab: AdminTab) => {
+    setActiveTabState(tab);
+    saveAdminTabPreference(tab);
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
@@ -215,11 +240,38 @@ export function AdminDashboard({
     setTimeout(() => setToast(''), 2600);
   };
 
-  const loadAdminDashboard = async () => {
+  const loadAdminDashboard = async (overrideToken?: string) => {
+    const activeToken = overrideToken || adminToken;
     try {
       const res = await fetch('/api/admin/dashboard', {
-        headers: { Authorization: `Bearer ${adminToken}` },
+        headers: { Authorization: `Bearer ${activeToken}` },
       });
+      if ((res.status === 401 || res.status === 403) && !overrideToken) {
+        const currentUser = auth.currentUser;
+        if (currentUser && currentUser.email?.toLowerCase() === 'sohel901190@gmail.com') {
+          try {
+            const idToken = await currentUser.getIdToken();
+            const gRes = await fetch('/api/admin/google-session', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ idToken }),
+            });
+            const gData = (await gRes.json().catch(() => ({}))) as {
+              token?: string;
+              email?: string;
+            };
+            if (gRes.ok && gData.token) {
+              onTokenRefreshed?.(gData.token, gData.email || currentUser.email || adminEmail);
+              await loadAdminDashboard(gData.token);
+              return;
+            }
+          } catch {
+            // fall through to expiration handler
+          }
+        }
+        onTokenExpired?.();
+        return;
+      }
       if (!res.ok) throw new Error('Session expired');
       const data = (await res.json()) as {
         settings: SiteSettings;
@@ -972,7 +1024,7 @@ export function AdminDashboard({
             )}
             <button
               type="button"
-              onClick={loadAdminDashboard}
+              onClick={() => loadAdminDashboard()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -981,9 +1033,9 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={onBackToStore}
-              aria-label={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}
-              title={lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Exit to Store'}
-              className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#111827] hover:bg-slate-50 cursor-pointer"
+              aria-label="Close Admin Panel"
+              title="Close Admin Panel"
+              className="inline-flex items-center justify-center w-8 h-8 text-slate-600 hover:text-[#B91C1C] hover:bg-red-50 border border-slate-200 rounded-lg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

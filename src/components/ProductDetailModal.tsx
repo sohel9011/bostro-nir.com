@@ -764,7 +764,7 @@ export function ProductDetailModal({
                     onClick={() => {
                       onAddMultipleToCart(buildCartItems(), false);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
+                    className="flex-1 min-w-[135px] min-h-[44px] touch-manipulation inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
                     style={{ backgroundColor: settings.primaryColor || '#111827' }}
                   >
                     <ShoppingBag className="w-4 h-4" />
@@ -781,7 +781,7 @@ export function ProductDetailModal({
                     onClick={() => {
                       onAddMultipleToCart(buildCartItems(), true);
                     }}
-                    className="px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
+                    className="flex-1 sm:flex-initial min-w-[135px] min-h-[44px] touch-manipulation px-5 py-3 text-sm font-semibold text-white rounded-lg disabled:opacity-40 cursor-pointer"
                     style={{ backgroundColor: settings.accentColor || '#B91C1C' }}
                   >
                     {t(lang, 'buyNow')}

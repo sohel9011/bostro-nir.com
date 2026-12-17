@@ -39,68 +39,60 @@ const SECTION_ORDER: ProductSection[] = [
   'you_may_like',
 ];
 
-const ADMIN_LOCK_KEY = 'bostronir_admin_lock';
-const ADMIN_SESSION_KEY = 'bostronir_admin_session_v1';
+const ADMIN_SESSION_KEY = 'bostronir_admin_session';
 
-function isAdminLocked(): boolean {
+interface PersistedAdminSession {
+  token: string;
+  email: string;
+  tab: string;
+  stayInAdmin: boolean;
+  loggedOut: boolean;
+}
+
+function loadAdminSession(): PersistedAdminSession | null {
   try {
-    return localStorage.getItem(ADMIN_LOCK_KEY) === '1';
+    const raw =
+      window.sessionStorage.getItem(ADMIN_SESSION_KEY) ||
+      window.localStorage.getItem(ADMIN_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as PersistedAdminSession) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function setAdminLocked(locked: boolean): void {
+function saveAdminSession(patch: Partial<PersistedAdminSession>) {
   try {
-    if (locked) localStorage.setItem(ADMIN_LOCK_KEY, '1');
-    else localStorage.removeItem(ADMIN_LOCK_KEY);
+    const prev = loadAdminSession() || {
+      token: '',
+      email: '',
+      tab: 'overview',
+      stayInAdmin: false,
+      loggedOut: false,
+    };
+    const next: PersistedAdminSession = { ...prev, ...patch };
+    const serialized = JSON.stringify(next);
+    window.sessionStorage.setItem(ADMIN_SESSION_KEY, serialized);
+    window.localStorage.setItem(ADMIN_SESSION_KEY, serialized);
   } catch {
-    // ignore storage restriction
+    // ignore storage limits
   }
 }
 
-function loadStoredAdminSession(): { token: string; email: string } | null {
+function safeSetStorage(key: string, value: string) {
   try {
-    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY) || localStorage.getItem(ADMIN_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { token?: string; email?: string };
-    if (parsed && typeof parsed.token === 'string' && parsed.token) {
-      return { token: parsed.token, email: String(parsed.email || '') };
-    }
+    localStorage.setItem(key, value);
   } catch {
-    // ignore
-  }
-  return null;
-}
-
-function saveStoredAdminSession(token: string | null, email?: string): void {
-  try {
-    if (!token) {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      localStorage.removeItem(ADMIN_SESSION_KEY);
-    } else {
-      const val = JSON.stringify({ token, email: email || '' });
-      sessionStorage.setItem(ADMIN_SESSION_KEY, val);
-      localStorage.setItem(ADMIN_SESSION_KEY, val);
-    }
-  } catch {
-    // ignore
+    // ignore storage quota errors
   }
 }
 
 function getRouteFromHash(): string {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  const raw = window.location.hash.replace(/^#/, '').trim();
   const lower = raw.toLowerCase();
-  if (lower === 'admin') {
-    setAdminLocked(true);
-    return 'admin';
-  }
-  if (isAdminLocked()) {
-    return 'admin';
-  }
   if (
     lower === 'track' ||
     lower === 'account' ||
+    lower === 'admin' ||
     lower === 'cart' ||
     lower === 'checkout' ||
     lower === 'compare'
@@ -113,11 +105,32 @@ function getRouteFromHash(): string {
   return '';
 }
 
+function getInitialRoute(): string {
+  const hashRoute = getRouteFromHash();
+  if (hashRoute) return hashRoute;
+  const saved = loadAdminSession();
+  if (saved?.stayInAdmin && !saved.loggedOut) {
+    try {
+      if (window.location.hash !== '#admin') {
+        window.history.replaceState(null, '', '#admin');
+      }
+    } catch {
+      window.location.hash = '#admin';
+    }
+    return 'admin';
+  }
+  return '';
+}
+
 export default function App() {
-  const [route, setRoute] = useState<string>(getRouteFromHash);
+  const [route, setRoute] = useState<string>(getInitialRoute);
   const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('bostronir_lang');
-    return saved === 'en' || saved === 'bn' ? saved : 'bn';
+    try {
+      const saved = localStorage.getItem('bostronir_lang');
+      return saved === 'en' || saved === 'bn' ? saved : 'bn';
+    } catch {
+      return 'bn';
+    }
   });
 
   // Catalog state (loaded from Express RAM Cache + SSE + Firestore 1-doc hydration)
@@ -167,61 +180,68 @@ export default function App() {
 
   // Firebase Auth & Admin Session Token
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [adminToken, setAdminToken] = useState<string | null>(() => loadStoredAdminSession()?.token || null);
-  const [adminEmail, setAdminEmail] = useState<string>(() => loadStoredAdminSession()?.email || '');
+  const [adminToken, setAdminToken] = useState<string | null>(() => {
+    const saved = loadAdminSession();
+    return saved && !saved.loggedOut && saved.token ? saved.token : null;
+  });
+  const [adminEmail, setAdminEmail] = useState<string>(() => {
+    const saved = loadAdminSession();
+    return saved && !saved.loggedOut ? saved.email || '' : '';
+  });
 
   const navigate = useCallback((nextRoute: string) => {
     if (nextRoute === 'admin') {
-      setAdminLocked(true);
+      saveAdminSession({ stayInAdmin: true });
+    } else {
+      saveAdminSession({ stayInAdmin: false });
     }
-    const nextHash = nextRoute ? `#${nextRoute}` : '';
-    if (!nextHash && window.location.hash) {
-      try {
-        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-      } catch {
-        window.location.hash = '';
-      }
-    } else if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    }
+    window.location.hash = nextRoute ? `#${nextRoute}` : '';
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: nextRoute === 'checkout' ? 'auto' : 'smooth' });
   }, []);
 
   useEffect(() => {
-    if (route === 'admin' && window.location.hash.toLowerCase() !== '#admin') {
-      window.location.hash = '#admin';
-    }
-  }, [route]);
-
-  useEffect(() => {
     const onHashChange = () => {
-      const nextR = getRouteFromHash();
-      if (isAdminLocked() && window.location.hash.toLowerCase() !== '#admin') {
-        window.location.hash = '#admin';
+      const next = getRouteFromHash();
+      if (next === 'admin') {
+        saveAdminSession({ stayInAdmin: true });
+      } else {
+        saveAdminSession({ stayInAdmin: false });
       }
-      setRoute(nextR);
+      setRoute(next);
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Persist customer preferences
+  // Persist customer preferences safely without throwing QuotaExceededError on mobile
   useEffect(() => {
-    localStorage.setItem('bostronir_cart', JSON.stringify(cart));
+    try {
+      localStorage.setItem('bostronir_cart', JSON.stringify(cart));
+    } catch {
+      try {
+        const compact = cart.map((item) => ({
+          ...item,
+          image: item.image && item.image.startsWith('data:') ? '' : item.image,
+        }));
+        localStorage.setItem('bostronir_cart', JSON.stringify(compact));
+      } catch {
+        // ignore if storage is completely full
+      }
+    }
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem('bostronir_wishlist', JSON.stringify(wishlist));
+    safeSetStorage('bostronir_wishlist', JSON.stringify(wishlist));
   }, [wishlist]);
 
   useEffect(() => {
-    localStorage.setItem('bostronir_compare', JSON.stringify(compareIds));
+    safeSetStorage('bostronir_compare', JSON.stringify(compareIds));
   }, [compareIds]);
 
   useEffect(() => {
-    localStorage.setItem('bostronir_lang', lang);
+    safeSetStorage('bostronir_lang', lang);
   }, [lang]);
 
   // Apply catalog payload to state
@@ -300,32 +320,44 @@ export default function App() {
     };
   }, [applyCatalogPayload, refreshFromServer]);
 
-  // Firebase Auth listener + Mobile Google Redirect handler
+  // Firebase Auth listener + Mobile Google Redirect handler + Auto Admin Restore
   useEffect(() => {
-    checkGoogleRedirectResult().then(async (redirectedUser) => {
-      if (redirectedUser && redirectedUser.email?.toLowerCase() === 'sohel901190@gmail.com') {
-        try {
-          const idToken = await redirectedUser.getIdToken();
-          const res = await fetch('/api/admin/google-session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken }),
-          });
-          const data = (await res.json()) as { token?: string; email?: string };
-          if (res.ok && data.token) {
-            const email = data.email || redirectedUser.email || '';
-            setAdminToken(data.token);
-            setAdminEmail(email);
-            saveStoredAdminSession(data.token, email);
-          }
-        } catch {
-          // ignore
+    const exchangeGoogleUser = async (user: User) => {
+      if (user.email?.toLowerCase() !== 'sohel901190@gmail.com') return;
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/admin/google-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        });
+        const data = (await res.json()) as { token?: string; email?: string };
+        if (res.ok && data.token) {
+          const email = data.email || user.email || '';
+          setAdminToken(data.token);
+          setAdminEmail(email);
+          saveAdminSession({ token: data.token, email, loggedOut: false });
         }
+      } catch {
+        // ignore transient exchange failures
+      }
+    };
+
+    checkGoogleRedirectResult().then((redirectedUser) => {
+      if (redirectedUser) {
+        exchangeGoogleUser(redirectedUser);
       }
     });
 
     const unsub = onAuthStateChanged(auth, (u) => {
       setFirebaseUser(u);
+      if (u && u.email?.toLowerCase() === 'sohel901190@gmail.com') {
+        const saved = loadAdminSession();
+        const inAdmin = getRouteFromHash() === 'admin' || saved?.stayInAdmin;
+        if (inAdmin && !saved?.loggedOut && !saved?.token) {
+          exchangeGoogleUser(u);
+        }
+      }
     });
     return unsub;
   }, []);
@@ -459,22 +491,17 @@ export default function App() {
   );
 
   // Admin Route View
-  const exitAdminToStore = () => {
-    setAdminLocked(false);
-    navigate('');
-  };
-
   if (route === 'admin') {
     if (!adminToken) {
       return (
         <AdminLogin
           lang={lang}
           onSuccess={(token, email) => {
+            saveAdminSession({ token, email, stayInAdmin: true, loggedOut: false });
             setAdminToken(token);
             setAdminEmail(email);
-            saveStoredAdminSession(token, email);
           }}
-          onBack={exitAdminToStore}
+          onBack={() => navigate('')}
         />
       );
     }
@@ -489,17 +516,42 @@ export default function App() {
         banners={banners}
         products={products}
         onRefreshCatalog={refreshFromServer}
+        onTokenRefreshed={(token, email) => {
+          saveAdminSession({ token, email, stayInAdmin: true, loggedOut: false });
+          setAdminToken(token);
+          setAdminEmail(email);
+        }}
+        onTokenExpired={() => {
+          saveAdminSession({ token: '', stayInAdmin: true });
+          setAdminToken(null);
+        }}
         onLogout={() => {
+          saveAdminSession({
+            token: '',
+            email: '',
+            tab: 'overview',
+            stayInAdmin: false,
+            loggedOut: true,
+          });
           setAdminToken(null);
           setAdminEmail('');
-          saveStoredAdminSession(null);
         }}
-        onBackToStore={exitAdminToStore}
+        onBackToStore={() => navigate('')}
       />
     );
   }
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const resolvedCart = useMemo(
+    () =>
+      cart.map((item) => {
+        if (item.image) return item;
+        const matched = products.find((p) => p.id === item.productId);
+        return matched?.images[0] ? { ...item, image: matched.images[0] } : item;
+      }),
+    [cart, products]
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#111827]">
@@ -539,7 +591,7 @@ export default function App() {
         ) : route === 'cart' ? (
           <CartDrawer
             open={true}
-            items={cart}
+            items={resolvedCart}
             lang={lang}
             settings={settings}
             onClose={() => navigate('')}
@@ -550,7 +602,7 @@ export default function App() {
         ) : route === 'checkout' ? (
           <CheckoutModal
             open={true}
-            items={cart}
+            items={resolvedCart}
             lang={lang}
             settings={settings}
             onClose={() => navigate('')}
