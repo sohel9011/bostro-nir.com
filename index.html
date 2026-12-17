@@ -606,8 +606,8 @@
 
       .cat-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
       }
 
       @media (min-width: 640px) {
@@ -626,14 +626,14 @@
           margin: 4px 0 0;
         }
         .cat-grid {
-          grid-template-columns: repeat(3, 1fr);
-          gap: 14px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px;
         }
       }
 
       @media (min-width: 1024px) {
         .cat-grid {
-          grid-template-columns: repeat(6, 1fr);
+          grid-template-columns: repeat(6, minmax(0, 1fr));
         }
       }
 
@@ -667,10 +667,10 @@
         position: relative;
         width: 100%;
         aspect-ratio: 1 / 1;
-        min-height: 110px;
+        min-height: 0;
         background: #f8fafc;
         border-bottom: 1px solid #f1f5f9;
-        padding: 6px;
+        padding: 4px;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -688,11 +688,11 @@
 
       .cat-meta {
         width: 100%;
-        padding: 10px 12px;
+        padding: 8px;
       }
 
       .cat-name {
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 600;
         color: var(--primary);
         margin: 0;
@@ -702,12 +702,27 @@
       }
 
       .cat-sub {
-        font-size: 12px;
+        font-size: 10.5px;
         color: var(--muted);
         margin: 2px 0 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+
+      @media (min-width: 640px) {
+        .cat-img-box {
+          padding: 6px;
+        }
+        .cat-meta {
+          padding: 12px;
+        }
+        .cat-name {
+          font-size: 14px;
+        }
+        .cat-sub {
+          font-size: 12px;
+        }
       }
 
       .prod-grid {
@@ -733,6 +748,140 @@
         .prod-grid {
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 20px;
+        }
+      }
+
+      .card-img-track {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+
+      .card-img-slide {
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .card-color-badge {
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        z-index: 3;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(17, 24, 39, 0.85);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.3;
+        pointer-events: none;
+      }
+
+      .card-img-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+        width: 26px;
+        height: 26px;
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--primary);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.15s, background 0.15s;
+      }
+
+      @media (min-width: 640px) {
+        .card-img-arrow {
+          display: flex;
+        }
+        .prod-card:hover .card-img-arrow {
+          opacity: 1;
+        }
+      }
+
+      .card-img-dots {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.88);
+        padding: 3px 6px;
+        border-radius: 9999px;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+      }
+
+      .card-img-dot {
+        height: 5px;
+        border-radius: 9999px;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: width 0.2s, background 0.2s;
+      }
+
+      .card-thumbs {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 8px 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .card-thumbs::-webkit-scrollbar {
+        display: none;
+      }
+
+      @media (min-width: 640px) {
+        .card-thumbs {
+          padding: 10px 12px 0;
+          gap: 6px;
+        }
+      }
+
+      .card-thumb-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        padding: 0;
+        background: #fff;
+        flex-shrink: 0;
+        cursor: pointer;
+        opacity: 0.72;
+        transition: opacity 0.15s, border-color 0.15s;
+      }
+
+      .card-thumb-btn.active {
+        opacity: 1;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+
+      @media (min-width: 640px) {
+        .card-thumb-btn {
+          width: 30px;
+          height: 30px;
+          border-radius: 6px;
         }
       }
 
@@ -2071,6 +2220,8 @@
         mobileMenuOpen: false,
         floatExpanded: false,
         heroSlide: 0,
+        cardImgSlides: {},
+        cardImgPaused: {},
         selectedCategoryId: 'all',
         searchQuery: '',
         version: 1,
@@ -3183,24 +3334,63 @@
         const discPct = hasDisc ? Math.round(((cmpNum - priceNum) / cmpNum) * 100) : 0;
         const isWish = state.wishlist.includes(p.id);
         const isComp = state.compareIds.includes(p.id);
-        const imgUrl = safeUrl(p.images?.[0] || '');
+        const images = (Array.isArray(p.images) ? p.images : []).map((u) => safeUrl(u)).filter(Boolean);
+        const imgCount = images.length;
+        const rawIdx = Number(state.cardImgSlides[p.id] || 0);
+        const safeIdx = imgCount > 0 ? rawIdx % imgCount : 0;
+        const trackImages = imgCount > 1 ? [...images, images[0]] : images;
         const sizes = parseVariantList(p.sizes);
         const colors = parseVariantList(p.colors);
 
         return `
-          <article class="prod-card">
+          <article class="prod-card" data-card-id="${esc(p.id)}" data-img-count="${imgCount}">
             <div>
               <div class="prod-img-wrap" data-action="open-pdp" data-id="${esc(p.id)}">
                 ${
-                  imgUrl
-                    ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
-                    : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
+                  imgCount > 1
+                    ? `<div class="card-img-track" data-card-track="${esc(p.id)}" data-img-count="${imgCount}" style="transform:translateX(-${rawIdx * 100}%);">
+                        ${trackImages
+                          .map(
+                            (url, idx) =>
+                              `<div class="card-img-slide"><img src="${esc(url)}" alt="${esc(title)} ${(idx % imgCount) + 1}" referrerpolicy="no-referrer" /></div>`
+                          )
+                          .join('')}
+                      </div>
+                      <span class="card-color-badge font-mono-nums" data-card-badge="${esc(p.id)}">${safeIdx + 1}/${imgCount} ${l === 'bn' ? 'কালার' : 'Colors'}</span>
+                      <button type="button" class="card-img-arrow" style="left:6px;" data-action="card-img-prev" data-id="${esc(p.id)}" data-count="${imgCount}" aria-label="Previous photo">&#8249;</button>
+                      <button type="button" class="card-img-arrow" style="right:6px;" data-action="card-img-next" data-id="${esc(p.id)}" data-count="${imgCount}" aria-label="Next photo">&#8250;</button>
+                      <div class="card-img-dots" data-card-dots="${esc(p.id)}">
+                        ${images
+                          .map(
+                            (_, idx) =>
+                              `<button type="button" class="card-img-dot" data-action="card-img-dot" data-id="${esc(p.id)}" data-count="${imgCount}" data-idx="${idx}" style="width:${idx === safeIdx ? '14px' : '5px'};background:${idx === safeIdx ? 'var(--accent)' : 'rgba(148,163,184,0.75)'};" aria-label="Color ${idx + 1}"></button>`
+                          )
+                          .join('')}
+                      </div>`
+                    : imgCount === 1
+                      ? `<img src="${esc(images[0])}" alt="${esc(title)}" referrerpolicy="no-referrer" />`
+                      : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px;">${esc(title)}</div>`
                 }
-                <div class="prod-float-actions">
+                <div class="prod-float-actions" style="z-index:5;">
                   <button type="button" class="round-mini-btn ${isWish ? 'active-red' : ''}" data-action="toggle-wish" data-id="${esc(p.id)}" aria-label="Wishlist">${svgHeart(isWish)}</button>
                   <button type="button" class="round-mini-btn ${isComp ? 'active-dark' : ''}" data-action="toggle-comp" data-id="${esc(p.id)}" aria-label="Compare">${svgCompare}</button>
                 </div>
               </div>
+              ${
+                imgCount > 1
+                  ? `<div class="card-thumbs" data-card-thumbs="${esc(p.id)}">
+                      ${images
+                        .slice(0, 6)
+                        .map(
+                          (thumb, idx) =>
+                            `<button type="button" class="card-thumb-btn ${idx === safeIdx ? 'active' : ''}" data-action="card-img-dot" data-id="${esc(p.id)}" data-count="${imgCount}" data-idx="${idx}" aria-label="Preview ${idx + 1}">
+                              <img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                            </button>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
               <div class="prod-body">
                 <div class="prod-meta-line">
                   <span>${esc(catName)}</span>
@@ -5166,6 +5356,15 @@
           case 'hero-dot':
             setHeroSlide(Number(btn.dataset.idx || 0));
             break;
+          case 'card-img-prev':
+            stepCardImgSlide(btn.dataset.id, Number(btn.dataset.count || 0), -1);
+            break;
+          case 'card-img-next':
+            stepCardImgSlide(btn.dataset.id, Number(btn.dataset.count || 0), 1);
+            break;
+          case 'card-img-dot':
+            setCardImgSlide(btn.dataset.id, Number(btn.dataset.idx || 0), Number(btn.dataset.count || 0), false);
+            break;
           case 'filter-cat':
             state.selectedCategoryId = btn.dataset.id || 'all';
             state.activeProduct = null;
@@ -5200,23 +5399,37 @@
           case 'quick-add': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
-            const color = parseVariantList(p.colors, ['Standard'])[0];
+            const imgCount = Math.max(1, (p.images || []).length);
+            const curImgIdx = Number(state.cardImgSlides[p.id] || 0) % imgCount;
+            const colors = parseVariantList(p.colors, ['Standard']);
+            const namedColor = colors[curImgIdx];
+            const color =
+              namedColor && namedColor.trim() && namedColor.trim().toLowerCase() !== 'standard'
+                ? namedColor.trim()
+                : imgCount > 1 && (!colors[0] || colors[0].toLowerCase() === 'standard')
+                  ? state.lang === 'bn'
+                    ? `কালার ${curImgIdx + 1}`
+                    : `Color ${curImgIdx + 1}`
+                  : colors[0] || 'Standard';
             const size = parseVariantList(p.sizes, ['Free Size'])[0];
-            addItemsToCart([{ key: `${p.id}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: p.images?.[0] || '', price: p.price, color, size, quantity: 1, stock: p.stock }], false);
+            const img = p.images?.[curImgIdx] || p.images?.[0] || '';
+            addItemsToCart([{ key: `${p.id}__${curImgIdx}__${color}__${size}`, productId: p.id, titleBn: p.titleBn, titleEn: p.titleEn, image: img, price: p.price, color, size, quantity: 1, stock: p.stock }], false);
             break;
           }
           case 'open-pdp': {
             const p = state.products.find((x) => x.id === btn.dataset.id);
             if (!p) break;
+            const imgCount = Math.max(1, (p.images || []).length);
+            const curImgIdx = Number(state.cardImgSlides[p.id] || 0) % imgCount;
             state.route = '';
             state.compareOpen = false;
             state.cartOpen = false;
             state.mobileMenuOpen = false;
             state.showSearch = false;
             state.activeProduct = p;
-            state.pdpImgIdx = 0;
+            state.pdpImgIdx = curImgIdx;
             state.pdpShowVideo = false;
-            state.pdpColor = parseVariantList(p.colors, ['Standard'])[0];
+            state.pdpColor = parseVariantList(p.colors, ['Standard'])[curImgIdx] || parseVariantList(p.colors, ['Standard'])[0];
             state.pdpSize = parseVariantList(p.sizes, ['Free Size'])[0];
             state.pdpQty = 1;
             state.pdpVariants = [];
@@ -6742,13 +6955,116 @@
         }
       }
 
-      // Auto hero slider (slides one by one every 4.5s)
+      function setCardImgSlide(pid, nextIdx, count, instant = false) {
+        if (!pid || count <= 1) return;
+        const safePid = CSS.escape(pid);
+        const norm = ((nextIdx % count) + count) % count;
+        state.cardImgSlides[pid] = nextIdx;
+        document.querySelectorAll(`[data-card-track="${safePid}"]`).forEach((track) => {
+          if (instant) {
+            track.style.transition = 'none';
+            track.style.transform = `translateX(-${nextIdx * 100}%)`;
+            void track.offsetWidth;
+            track.style.transition = '';
+          } else {
+            track.style.transform = `translateX(-${nextIdx * 100}%)`;
+          }
+        });
+        document.querySelectorAll(`[data-card-badge="${safePid}"]`).forEach((badge) => {
+          badge.textContent = `${norm + 1}/${count} ${state.lang === 'bn' ? 'কালার' : 'Colors'}`;
+        });
+        document.querySelectorAll(`[data-card-dots="${safePid}"]`).forEach((dotsWrap) => {
+          dotsWrap.querySelectorAll('.card-img-dot').forEach((dot, idx) => {
+            dot.style.width = idx === norm ? '14px' : '5px';
+            dot.style.background = idx === norm ? 'var(--accent)' : 'rgba(148,163,184,0.75)';
+          });
+        });
+        document.querySelectorAll(`[data-card-thumbs="${safePid}"]`).forEach((thumbsWrap) => {
+          thumbsWrap.querySelectorAll('.card-thumb-btn').forEach((tBtn, idx) => {
+            tBtn.classList.toggle('active', idx === norm);
+          });
+        });
+      }
+
+      function stepCardImgSlide(pid, count, delta) {
+        if (!pid || count <= 1) return;
+        const cur = Number(state.cardImgSlides[pid] || 0);
+        if (delta > 0) {
+          const next = cur >= count ? 1 : cur + 1;
+          setCardImgSlide(pid, next, count, false);
+        } else {
+          if (cur <= 0) {
+            setCardImgSlide(pid, count, count, true);
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                setCardImgSlide(pid, count - 1, count, false);
+              });
+            });
+          } else {
+            setCardImgSlide(pid, cur - 1, count, false);
+          }
+        }
+      }
+
+      document.addEventListener('transitionend', (e) => {
+        const track = e.target;
+        if (!track || !track.classList || !track.classList.contains('card-img-track')) return;
+        if (e.propertyName && e.propertyName !== 'transform') return;
+        const pid = track.dataset.cardTrack;
+        const count = Number(track.dataset.imgCount || 0);
+        if (pid && count > 1 && Number(state.cardImgSlides[pid] || 0) >= count) {
+          setCardImgSlide(pid, 0, count, true);
+        }
+      });
+
+      document.addEventListener('mouseover', (e) => {
+        const card = e.target?.closest?.('.prod-card[data-card-id]');
+        if (card?.dataset.cardId) state.cardImgPaused[card.dataset.cardId] = true;
+      });
+
+      document.addEventListener('mouseout', (e) => {
+        const card = e.target?.closest?.('.prod-card[data-card-id]');
+        if (card?.dataset.cardId && !card.contains(e.relatedTarget)) {
+          state.cardImgPaused[card.dataset.cardId] = false;
+        }
+      });
+
+      document.addEventListener('touchstart', (e) => {
+        const card = e.target?.closest?.('.prod-card[data-card-id]');
+        if (card?.dataset.cardId) state.cardImgPaused[card.dataset.cardId] = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        const card = e.target?.closest?.('.prod-card[data-card-id]');
+        const pid = card?.dataset.cardId;
+        if (pid) {
+          setTimeout(() => { state.cardImgPaused[pid] = false; }, 1200);
+        }
+      }, { passive: true });
+
+      // Auto hero banner slider (every 4.5s)
       setInterval(() => {
+        if (state.route !== '' || state.activeProduct || state.checkoutOpen || state.cartOpen || state.mobileMenuOpen) return;
         const len = state.banners.filter((b) => b.active).length;
-        if (len > 1 && state.route === '' && !state.activeProduct && !state.checkoutOpen) {
+        if (len > 1) {
           setHeroSlide(state.heroSlide + 1);
         }
       }, 4500);
+
+      // Auto per-product-card color/design image slider (every 2.5s)
+      setInterval(() => {
+        if (state.route !== '' || state.activeProduct || state.checkoutOpen || state.cartOpen || state.mobileMenuOpen) return;
+        const seen = new Set();
+        document.querySelectorAll('.prod-card[data-card-id]').forEach((card) => {
+          const pid = card.dataset.cardId;
+          const count = Number(card.dataset.imgCount || 0);
+          if (!pid || count <= 1 || seen.has(pid)) return;
+          seen.add(pid);
+          if (!state.cardImgPaused[pid]) {
+            stepCardImgSlide(pid, count, 1);
+          }
+        });
+      }, 2500);
     </script>
   </body>
 </html>

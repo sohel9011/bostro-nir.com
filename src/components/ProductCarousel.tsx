@@ -51,7 +51,7 @@ export function ProductCarousel({
 }: ProductCarouselProps) {
   const count = products.length;
   const visibleCols = useVisibleCols();
-  const canSlide = count > visibleCols;
+  const canSlide = count > 1;
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [animateTransition, setAnimateTransition] = useState(true);
@@ -105,7 +105,10 @@ export function ProductCarousel({
 
   if (count === 0) return null;
 
-  const trackProducts = canSlide ? [...products, ...products] : products;
+  const repeatCopies = canSlide ? Math.max(2, Math.ceil((visibleCols + count) / count)) : 1;
+  const trackProducts = canSlide
+    ? Array.from({ length: repeatCopies }, () => products).flat()
+    : products;
   const activeDot = count > 0 ? slideIdx % count : 0;
 
   return (
